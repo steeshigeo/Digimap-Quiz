@@ -2192,3 +2192,13 @@ html body [data-quiz-type],
 html body [data-mode] {
   border-radius: 999px !important;
 }
+
+/* v27 Session Dropdown Capsule Sync */
+html body #session-selector,
+html body #session-manager-bar select,
+html body .session-bar-wrap select {
+  border-radius: 999px !important;
+  padding-left: 18px !important;
+  padding-right: 36px !important;
+  min-height: 40px !important;
+}
