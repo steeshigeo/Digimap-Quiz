@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark light" />
+  <title>Kuis Test Digimap Knowledege Staff</title>
+  <script>
+    try {
+      var saved = localStorage.getItem('kuis_theme');
+      var t = saved || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      document.documentElement.setAttribute('data-theme', t);
+      document.documentElement.style.colorScheme = t;
+    } catch (e) {}
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell" id="app">
+    <!-- Hub Header (Activity Performance Hub Style) -->
+    <header class="hub-header" id="topbar">
+      <div class="brand">
+        <h1 id="topbar-title">Kuis Test Digimap Knowledege Staff</h1>
+        <p>Portal Evaluasi Pre-Test &amp; Post-Test Staff</p>
+      </div>
+
+      <div class="header-actions">
+        <div class="status-pill" id="hub-status-pill">
+          <span>Online</span>
+        </div>
+        <button class="btn-primary-pill" id="btn-copy-student-link" type="button" title="Salin link khusus staff tanpa menu admin">
+          <svg class="ui-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          <span>Link Staff</span>
+        </button>
+        <button class="btn-theme" id="btn-theme-toggle" type="button" title="Ganti Tema Terang / Gelap" aria-label="Ganti Tema">
+          <svg class="ui-icon i-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+          <svg class="ui-icon i-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Segmented Glass Navigation -->
+    <nav class="nav-tabs" id="nav-tabs" aria-label="Menu Utama">
+      <button class="tab-btn active" data-tab="form" type="button">
+        <svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>
+        <span>Form Kuis</span>
+      </button>
+      <button class="tab-btn" data-tab="builder" type="button">
+        <svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+        <span>Kelola Soal</span>
+      </button>
+      <button class="tab-btn" data-tab="settings" type="button">
+        <svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>Menu Set &amp; Time</span>
+      </button>
+      <button class="tab-btn" data-tab="results" type="button">
+        <svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+        <span>Hasil &amp; Rekap</span>
+      </button>
+    </nav>
+
+    <!-- Sticky Timer & Live Progress Banner -->
+    <div class="timer-bar hidden" id="timer-bar" role="status" aria-live="polite">
+      <div class="timer-bar-inner">
+        <div class="timer-meta">
+          <span class="badge badge-pill" id="timer-quiz-badge">PRE-TEST</span>
+          <span id="timer-participant-name" class="timer-name"></span>
+          <span id="timer-progress-text" class="timer-progress-text">0 / 0 terjawab</span>
+        </div>
+        <div class="timer-clock" id="timer-clock">
+          <svg class="ui-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span id="timer-display">00:00</span>
+        </div>
+      </div>
+      <div class="timer-progress-track">
+        <div class="timer-progress-fill" id="timer-progress-fill" style="width:0%"></div>
+      </div>
+    </div>
+
+    <!-- Main Container -->
+    <main class="main-wrap">
+      <!-- TAB 1: STAFF QUIZ FORM -->
+      <section id="tab-form" class="tab-panel active">
+        <div class="form-column">
+          <!-- Hero Quiz Header Card -->
+          <div class="panel-card header-card">
+            <div class="quiz-mode-row">
+              <div class="mode-pills" role="tablist" aria-label="Pilih Jenis Kuis">
+                <button type="button" class="mode-pill active" id="pill-pre" data-quiz-type="pre">
+                  <svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+                  <span>Pre-Test</span>
+                </button>
+                <button type="button" class="mode-pill" id="pill-post" data-quiz-type="post">
+                  <svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+                  <span>Post-Test</span>
+                </button>
+              </div>
+              <span class="question-count-pill" id="form-question-count">0 Pertanyaan</span>
+            </div>
+
+            <h2 class="form-title" id="form-title">Kuis Test Digimap Knowledege Staff</h2>
+            <p class="form-desc" id="form-description"></p>
+
+            <div class="form-info-chips" id="form-info-chips"></div>
+          </div>
+
+          <!-- Staff Lookup & Auto-fill Card -->
+          <div class="panel-card" id="participant-card">
+            <div class="field-header">
+              <label for="name-search-input" class="field-label">
+                Identitas Staff <span class="req">*</span>
+              </label>
+              <span class="field-hint">Ketik nama lengkap Anda, lalu pilih nama yang muncul untuk mengisi detail secara otomatis.</span>
+            </div>
+
+            <div class="autocomplete-wrap" id="autocomplete-wrap">
+              <div class="search-input-box">
+                <span class="search-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                </span>
+                <input
+                  type="text"
+                  id="name-search-input"
+                  class="search-box search-input"
+                  placeholder="Ketik nama lengkap Anda (mis. Riad Solihin, Heni Afriani)..."
+                  autocomplete="off"
+                  aria-autocomplete="list"
+                  aria-controls="suggest-dropdown"
+                />
+                <button type="button" class="clear-search-btn hidden" id="btn-clear-participant" title="Ganti Nama" aria-label="Hapus Pilihan">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+              </div>
+              <div class="suggest-dropdown hidden" id="suggest-dropdown" role="listbox"></div>
+            </div>
+
+            <!-- Auto-filled Details Bento Grid -->
+            <div class="autofill-panel hidden" id="autofill-panel">
+              <div class="autofill-header">
+                <div class="autofill-title-group">
+                  <span class="autofill-avatar" id="autofill-avatar">RS</span>
+                  <div>
+                    <div class="autofill-title" id="autofill-hero-name">Nama Staff</div>
+                    <div class="autofill-sub" id="autofill-source-badge">Detail Staff</div>
+                  </div>
+                </div>
+                <button type="button" class="btn btn-glass btn-xs" id="btn-change-name">
+                  <svg class="ui-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+                  <span>Ganti Nama</span>
+                </button>
+              </div>
+
+              <div class="autofill-grid" id="autofill-grid"></div>
+            </div>
+          </div>
+
+          <!-- Gate / Readiness / Blocked Status Card -->
+          <div id="gate-card" class="panel-card hidden">
+            <div id="gate-card-body"></div>
+          </div>
+
+          <!-- Active Quiz Questions Container -->
+          <form id="quiz-form" class="hidden" novalidate>
+            <div id="questions-render-list"></div>
+
+            <div class="form-submit-row">
+              <button type="submit" class="btn btn-accent btn-lg" id="btn-submit-quiz">
+                <svg class="ui-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                <span>Kirim Jawaban</span>
+              </button>
+              <button type="button" class="btn btn-ghost" id="btn-reset-answers">
+                Kosongkan pilihan
+              </button>
+            </div>
+          </form>
+
+          <!-- Submission Result Card -->
+          <div id="result-card" class="panel-card hidden">
+            <div id="result-card-body"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: QUESTION BUILDER -->
+      <section id="tab-builder" class="tab-panel">
+        <div class="admin-column">
+          <div class="section-toolbar panel-card">
+            <div>
+              <h2 class="section-heading">Customisasi Soal Pre-Test &amp; Post-Test</h2>
+              <p class="section-sub">Tambah, edit, acak, atau atur target soal (Pre-Test, Post-Test, atau Keduanya), tipe pertanyaan, dan kunci jawaban.</p>
+            </div>
+            <div class="toolbar-actions">
+              <button type="button" class="btn btn-glass" id="btn-add-question">
+                <svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                <span>Tambah Pertanyaan</span>
+              </button>
+              <button type="button" class="btn btn-accent" id="btn-save-questions">
+                <svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                <span>Simpan Semua Soal</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="builder-unsaved-banner" class="alert-banner warning hidden">
+            <span class="inline-icon-text">
+              <svg class="ui-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+              <span>Ada perubahan soal yang belum disimpan.</span>
+            </span>
+            <button type="button" class="btn btn-accent btn-xs" id="btn-save-questions-inline">Simpan Sekarang</button>
+          </div>
+
+          <div id="builder-list" class="builder-list"></div>
+
+          <div class="builder-footer-add">
+            <button type="button" class="btn btn-glass btn-lg" id="btn-add-question-bottom">
+              <svg class="ui-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              <span>Tambah Pertanyaan Baru</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: SETTINGS & TIME MENU -->
+      <section id="tab-settings" class="tab-panel">
+        <div class="admin-column">
+          <div class="section-toolbar panel-card">
+            <div>
+              <h2 class="section-heading">Menu Set: Waktu, Aturan &amp; Tampilan</h2>
+              <p class="section-sub">Atur timer pengerjaan, jadwal buka/tutup, syarat wajib Pre-Test sebelum Post-Test, dan sinkronisasi data Recap.</p>
+            </div>
+            <div class="toolbar-actions">
+              <button type="button" class="btn btn-accent" id="btn-save-settings">
+                <svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                <span>Simpan Pengaturan</span>
+              </button>
+            </div>
+          </div>
+
+          <form id="settings-form" class="settings-grid">
+            <!-- Timer & Schedule Card -->
+            <div class="panel-card settings-card">
+              <h3 class="card-title inline-icon-text">
+                <svg class="ui-icon accent-svg" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                <span>Pengaturan Waktu (Time &amp; Schedule)</span>
+              </h3>
+
+              <div class="toggle-row">
+                <div>
+                  <div class="toggle-label">Aktifkan Timer Hitung Mundur</div>
+                  <div class="toggle-desc">Menampilkan jam hitung mundur saat staff mengerjakan kuis.</div>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="set-timerEnabled" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+
+              <div class="form-row-2">
+                <div class="input-group">
+                  <label for="set-preTestDurationMinutes">Durasi Pre-Test (menit)</label>
+                  <input type="number" min="1" max="300" id="set-preTestDurationMinutes" class="std-input" />
+                </div>
+                <div class="input-group">
+                  <label for="set-postTestDurationMinutes">Durasi Post-Test (menit)</label>
+                  <input type="number" min="1" max="300" id="set-postTestDurationMinutes" class="std-input" />
+                </div>
+              </div>
+
+              <div class="toggle-row">
+                <div>
+                  <div class="toggle-label">Auto-Submit Saat Waktu Habis</div>
+                  <div class="toggle-desc">Otomatis mengirim jawaban staff jika timer mencapai 00:00.</div>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="set-autoSubmitOnTimeout" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+
+              <hr class="divider" />
+
+              <div class="form-row-2">
+                <div class="toggle-row compact">
+                  <div>
+                    <div class="toggle-label">Buka Pre-Test</div>
+                    <div class="toggle-desc">Aktifkan akses form Pre-Test.</div>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" id="set-preTestEnabled" />
+                    <span class="slider"></span>
+                  </label>
+                </div>
+                <div class="toggle-row compact">
+                  <div>
+                    <div class="toggle-label">Buka Post-Test</div>
+                    <div class="toggle-desc">Aktifkan akses form Post-Test.</div>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" id="set-postTestEnabled" />
+                    <span class="slider"></span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="form-row-2">
+                <div class="input-group">
+                  <label for="set-preTestStartAt">Jadwal Buka Pre-Test (Opsional)</label>
+                  <input type="datetime-local" id="set-preTestStartAt" class="std-input" />
+                </div>
+                <div class="input-group">
+                  <label for="set-preTestEndAt">Jadwal Tutup Pre-Test (Opsional)</label>
+                  <input type="datetime-local" id="set-preTestEndAt" class="std-input" />
+                </div>
+              </div>
+
+              <div class="form-row-2">
+                <div class="input-group">
+                  <label for="set-postTestStartAt">Jadwal Buka Post-Test (Opsional)</label>
+                  <input type="datetime-local" id="set-postTestStartAt" class="std-input" />
+                </div>
+                <div class="input-group">
+                  <label for="set-postTestEndAt">Jadwal Tutup Post-Test (Opsional)</label>
+                  <input type="datetime-local" id="set-postTestEndAt" class="std-input" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Rules Card -->
+            <div class="panel-card settings-card">
+              <h3 class="card-title inline-icon-text">
+                <svg class="ui-icon accent-svg" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+                <span>Aturan Pre-Test &amp; Post-Test</span>
+              </h3>
+
+              <div class="toggle-row highlight-row">
+                <div>
+                  <div class="toggle-label">Wajib Kerjakan Pre-Test Sebelum Post-Test</div>
+                  <div class="toggle-desc">Jika aktif, staff tidak dapat membuka Post-Test sebelum mengirimkan Pre-Test.</div>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="set-requirePreTestForPostTest" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+
+              <div class="toggle-row">
+                <div>
+                  <div class="toggle-label">Izinkan Mengulang Pre-Test</div>
+                  <div class="toggle-desc">Staff dapat mengerjakan Pre-Test lebih dari satu kali.</div>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="set-allowRetakePre" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+
+              <div class="toggle-row">
+                <div>
+                  <div class="toggle-label">Izinkan Mengulang Post-Test</div>
+                  <div class="toggle-desc">Staff dapat mengerjakan Post-Test lebih dari satu kali.</div>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="set-allowRetakePost" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+
+              <div class="toggle-row">
+                <div>
+                  <div class="toggle-label">Acak Urutan Soal (Shuffle Questions)</div>
+                  <div class="toggle-desc">Urutan soal diacak untuk setiap staff.</div>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="set-shuffleQuestions" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+
+              <div class="toggle-row">
+                <div>
+                  <div class="toggle-label">Acak Urutan Pilihan Jawaban</div>
+                  <div class="toggle-desc">Opsi A/B/C/D diacak secara otomatis.</div>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="set-shuffleOptions" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+
+              <div class="toggle-row">
+                <div>
+                  <div class="toggle-label">Tampilkan Skor Setelah Submit</div>
+                  <div class="toggle-desc">Staff langsung melihat nilai setelah selesai.</div>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="set-showScoreAfterSubmit" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+
+              <div class="toggle-row">
+                <div>
+                  <div class="toggle-label">Tampilkan Kunci Jawaban &amp; Pembahasan</div>
+                  <div class="toggle-desc">Menampilkan jawaban benar setelah kuis dikirim.</div>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="set-showCorrectAnswers" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+
+              <div class="input-group">
+                <label for="set-passingScore">Nilai Minimum Kelulusan / KKM (%)</label>
+                <input type="number" min="0" max="100" id="set-passingScore" class="std-input" />
+              </div>
+            </div>
+
+            <!-- Appearance & Database Card -->
+            <div class="panel-card settings-card full-span">
+              <h3 class="card-title inline-icon-text">
+                <svg class="ui-icon accent-svg" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+                <span>Tampilan Form, Keamanan &amp; Sinkronisasi Tab Recap</span>
+              </h3>
+              <div class="form-row-2">
+                <div class="input-group">
+                  <label for="set-title">Judul Form Kuis</label>
+                  <input type="text" id="set-title" class="std-input" />
+                </div>
+                <div class="input-group">
+                  <label for="set-adminPin">PIN Akses Trainer / Admin</label>
+                  <input type="text" id="set-adminPin" class="std-input" placeholder="Mis. 1234" />
+                </div>
+              </div>
+              <div class="input-group">
+                <label for="set-description">Deskripsi / Instruksi Form</label>
+                <textarea id="set-description" rows="3" class="std-input"></textarea>
+              </div>
+
+              <div class="theme-picker-row">
+                <span class="theme-label">Warna Aksen:</span>
+                <div class="theme-swatches" id="theme-swatches">
+                  <button type="button" class="swatch" data-color="#0a84ff" style="background:#0a84ff" title="Apple Blue"></button>
+                  <button type="button" class="swatch" data-color="#6366f1" style="background:#6366f1" title="Indigo"></button>
+                  <button type="button" class="swatch" data-color="#10b981" style="background:#10b981" title="Emerald"></button>
+                  <button type="button" class="swatch" data-color="#0ea5e9" style="background:#0ea5e9" title="Sky"></button>
+                  <button type="button" class="swatch" data-color="#f59e0b" style="background:#f59e0b" title="Amber"></button>
+                  <button type="button" class="swatch" data-color="#f43f5e" style="background:#f43f5e" title="Rose"></button>
+                </div>
+              </div>
+
+              <hr class="divider" />
+
+              <div class="sync-row">
+                <div>
+                  <div class="toggle-label">Sinkronisasi Data Staff (Tab Recap)</div>
+                  <div class="toggle-desc" id="sync-status-desc">Perbarui data staff dari tab Recap pada Google Sheet sumber.</div>
+                </div>
+                <button type="button" class="btn btn-glass" id="btn-sync-sheet">
+                  <svg class="ui-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                  <span>Sinkronisasi Sekarang</span>
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- TAB 4: RESULTS & ANALYTICS -->
+      <section id="tab-results" class="tab-panel">
+        <div class="admin-column">
+          <div class="section-toolbar panel-card">
+            <div>
+              <h2 class="section-heading">Rekap Hasil Pre-Test &amp; Post-Test</h2>
+              <p class="section-sub">Pantau staff yang sudah Pre-Test, Post-Test, peningkatan nilai (Gain), dan ekspor ke Excel/CSV.</p>
+            </div>
+            <div class="toolbar-actions">
+              <button type="button" class="btn btn-glass" id="btn-refresh-results">
+                <svg class="ui-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+                <span>Refresh</span>
+              </button>
+              <button type="button" class="btn btn-accent" id="btn-export-csv">
+                <svg class="ui-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span>Export CSV</span>
+              </button>
+              <button type="button" class="btn btn-danger-outline" id="btn-clear-results">
+                <svg class="ui-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                <span>Reset Semua Hasil</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="kpi-grid" id="kpi-grid"></div>
+
+          <div class="panel-card results-table-card">
+            <div class="table-filters">
+              <input type="text" id="results-filter-q" class="search-box" placeholder="Cari nama, NIK, atau store..." />
+              <select id="results-filter-status" class="select-box">
+                <option value="all">Semua Status</option>
+                <option value="both">Sudah Pre &amp; Post</option>
+                <option value="pre_only">Baru Pre-Test (Belum Post)</option>
+              </select>
+              <select id="results-filter-trainer" class="select-box">
+                <option value="all">Semua Trainer HO</option>
+              </select>
+            </div>
+
+            <div class="table-container">
+              <table class="results-table">
+                <thead>
+                  <tr>
+                    <th>Staff</th>
+                    <th>Store &amp; Jabatan</th>
+                    <th>Trainer HO / AM</th>
+                    <th>Pre-Test</th>
+                    <th>Post-Test</th>
+                    <th>Peningkatan</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="results-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Admin PIN Modal -->
+    <div class="modal-ov hidden" id="pin-modal">
+      <div class="modal modal-sm">
+        <h3 class="inline-icon-text" style="margin-bottom:6px;">
+          <svg class="ui-icon accent-svg" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
+          <span>Masukkan PIN Trainer</span>
+        </h3>
+        <p class="modal-sub">Area ini untuk mengatur soal, waktu, dan melihat rekap hasil staff. (PIN default: <code>1234</code>)</p>
+        <input type="password" id="pin-input" class="std-input" placeholder="Masukkan PIN..." />
+        <div id="pin-error" class="pin-error hidden">PIN salah, coba lagi.</div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" id="btn-pin-cancel">Batal</button>
+          <button type="button" class="btn btn-accent" id="btn-pin-submit">Masuk</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Submission Detail Modal -->
+    <div class="modal-ov hidden" id="detail-modal">
+      <div class="modal modal-lg">
+        <div class="modal-h">
+          <h3 id="detail-modal-title" class="modal-t">Detail Jawaban Staff</h3>
+          <button type="button" class="btn btn-ghost btn-xs" id="btn-detail-close" aria-label="Tutup">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+        <div id="detail-modal-body" class="detail-modal-body"></div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden" role="status"></div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
