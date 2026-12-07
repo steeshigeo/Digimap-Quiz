@@ -2402,7 +2402,8 @@ html body .nav-tab {
   }
 }
 
-/* v43 Banner Crop, Pan & Cross-Device Auto-Sync */
+/* v44 Banner Crop, Pan & Cross-Device Auto-Sync */
+html body #quiz-hero-banner,
 html body .quiz-hero-banner {
   position: relative !important;
   overflow: hidden !important;
@@ -2410,18 +2411,23 @@ html body .quiz-hero-banner {
   -webkit-user-select: none !important;
 }
 
-html body .quiz-hero-banner-bg {
-  position: absolute;
-  inset: 0;
-  background-size: cover;
-  background-position: 50% 50%;
-  background-repeat: no-repeat;
-  transform-origin: 50% 50%;
-  transition: transform 0.08s ease-out;
-  z-index: 0;
-  pointer-events: none;
+html body #quiz-hero-banner > *:not(.quiz-hero-banner-bg):not(.quiz-banner-grid-overlay):not(.quiz-banner-edit-trigger),
+html body .quiz-hero-banner > *:not(.quiz-hero-banner-bg):not(.quiz-banner-grid-overlay):not(.quiz-banner-edit-trigger) {
+  position: relative;
+  z-index: 3;
 }
 
+html body .quiz-hero-banner-bg {
+  position: absolute !important;
+  inset: 0 !important;
+  background-size: cover !important;
+  background-repeat: no-repeat !important;
+  transition: transform 0.08s ease-out !important;
+  z-index: 0 !important;
+  pointer-events: none !important;
+}
+
+html body #quiz-hero-banner.is-cropping,
 html body .quiz-hero-banner.is-cropping {
   cursor: grab !important;
   outline: 2px solid var(--accent, #0a84ff) !important;
@@ -2429,51 +2435,49 @@ html body .quiz-hero-banner.is-cropping {
   touch-action: none !important;
 }
 
+html body #quiz-hero-banner.is-cropping:active,
 html body .quiz-hero-banner.is-cropping:active {
   cursor: grabbing !important;
 }
 
 .quiz-banner-grid-overlay {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 2 !important;
+  pointer-events: none !important;
   opacity: 0;
   transition: opacity 0.2s ease;
   background-image:
-    linear-gradient(to right, rgba(255,255,255,0.22) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255,255,255,0.22) 1px, transparent 1px);
+    linear-gradient(to right, rgba(255,255,255,0.24) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255,255,255,0.24) 1px, transparent 1px);
   background-size: 33.333% 33.333%;
 }
 
+html body #quiz-hero-banner.is-cropping .quiz-banner-grid-overlay,
 html body .quiz-hero-banner.is-cropping .quiz-banner-grid-overlay {
-  opacity: 1;
+  opacity: 1 !important;
 }
 
 .quiz-banner-edit-trigger {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  z-index: 4;
+  position: absolute !important;
+  top: 12px !important;
+  right: 12px !important;
+  z-index: 5 !important;
   height: 32px !important;
   min-height: 32px !important;
   padding: 0 13px !important;
   border-radius: 999px !important;
   font-size: 12px !important;
   font-weight: 600 !important;
-  background: rgba(15, 18, 26, 0.65) !important;
+  background: rgba(15, 18, 26, 0.68) !important;
   backdrop-filter: blur(12px) !important;
   -webkit-backdrop-filter: blur(12px) !important;
-  border: 1px solid rgba(255, 255, 255, 0.24) !important;
+  border: 1px solid rgba(255, 255, 255, 0.26) !important;
   color: #ffffff !important;
   display: inline-flex !important;
   align-items: center !important;
   gap: 6px !important;
   cursor: pointer !important;
-}
-
-.quiz-banner-edit-trigger:hover {
-  background: rgba(15, 18, 26, 0.85) !important;
 }
 
 .quiz-banner-crop-bar {
