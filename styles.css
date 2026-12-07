@@ -2259,3 +2259,111 @@ body .results-table-wrap,
 body .modal-card {
   border-radius: 20px !important;
 }
+
+
+/* v19 Universal Full-Pill Columns & Inputs Everywhere */
+
+/* 1. Seluruh kolom input satu baris, search, select, opsi jawaban & kotak detail staff -> 999px (full pill seperti screenshot) */
+body input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+body select,
+body .std-input,
+body .form-control,
+body .form-input,
+body .form-select,
+body .filter-select,
+body .search-box,
+body .search-input-wrap,
+body .autocomplete-wrap,
+body .autocomplete-wrap input,
+body #name-search-input,
+body #results-filter-q,
+body #session-selector,
+body #results-filter-session,
+body #results-filter-trainer,
+body #results-filter-status,
+body .detail-field,
+body .autofill-field,
+body .staff-meta-box,
+body .info-field,
+body .meta-field,
+body .readonly-field,
+body .option-row,
+body .choice-item,
+body .answer-option,
+body .opt-row,
+body .builder-opt-row,
+body .q-option-label {
+  border-radius: 999px !important;
+}
+
+/* 2. Seluruh tombol, tab switcher (Pre-Test / Post-Test), badge, chip, dan capsule di semua area -> 999px */
+body button:not(.export-popup-option),
+body .btn,
+body .btn-glass,
+body .btn-ghost,
+body .btn-primary,
+body .btn-secondary,
+body .btn-danger,
+body .btn-danger-outline,
+body .btn-xs,
+body .btn-sm,
+body .tab-btn,
+body .nav-pill,
+body .quiz-type-switch,
+body .quiz-type-switch > *,
+body .quiz-mode-switch,
+body .quiz-mode-switch > *,
+body .mode-switch,
+body .mode-switch > *,
+body .segmented,
+body .segmented > *,
+body .segmented-control,
+body .segmented-control > *,
+body .mode-pill,
+body .mode-btn,
+body .quiz-mode-pill,
+body [data-quiz-type],
+body [data-mode],
+body #btn-mode-pre,
+body #btn-mode-post,
+body .pill,
+body .badge,
+body .status-badge,
+body .score-pill,
+body .gain-pill,
+body .chip,
+body .tag,
+body .session-pill,
+body .session-date-pill,
+body .session-badge,
+body .rt-sync-pill-mini,
+body .rt-sync-track,
+body .rt-sync-fill {
+  border-radius: 999px !important;
+}
+
+/* 3. Textarea multi-baris, dropdown autocomplete, popup & container kartu/tabel -> rounded besar (24px) agar proporsional */
+body textarea,
+body .autocomplete-list,
+body .autocomplete-dropdown,
+body .export-popup-option {
+  border-radius: 22px !important;
+}
+
+body .card,
+body .panel-card,
+body .settings-card,
+body .glass-card,
+body .stat-card,
+body .kpi-card,
+body .info-box,
+body .detail-box,
+body .question-card,
+body .builder-card,
+body .table-wrap,
+body .results-table-wrap,
+body .modal-card,
+body .rt-sync-banner,
+body #session-manager-bar {
+  border-radius: 24px !important;
+}
