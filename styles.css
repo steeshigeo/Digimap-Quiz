@@ -1878,3 +1878,8 @@ body.student-only .admin-only-controls {
     transform: translateY(0) scale(1);
   }
 }
+
+body.student-only #session-manager-bar,
+body.student-only .session-bar-wrap {
+  display: none !important;
+}

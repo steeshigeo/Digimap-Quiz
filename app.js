@@ -421,6 +421,11 @@
   }
 
   function injectSessionBarUI() {
+    const p = new URLSearchParams(window.location.search);
+    if (document.body.classList.contains('student-only') || p.get('mode') === 'staff' || p.get('mode') === 'student') {
+      document.querySelector('#session-manager-bar')?.remove();
+      return;
+    }
     if ($('#session-manager-bar')) return;
     const tabsNav =
       document.querySelector('.tabs-nav, .nav-tabs, [role="tablist"], nav.tabs, #tabs-nav, .tab-bar') ||
@@ -646,8 +651,10 @@
 
   async function init() {
     const params = new URLSearchParams(window.location.search);
-    if (params.get('mode') === 'student' || params.get('mode') === 'staff') {
+    const isStaffMode = params.get('mode') === 'student' || params.get('mode') === 'staff';
+    if (isStaffMode) {
       document.body.classList.add('student-only');
+      document.querySelector('#session-manager-bar')?.remove();
     }
     if (params.get('quiz') === 'post') state.quizType = 'post';
 
