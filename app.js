@@ -2515,5 +2515,339 @@ document.addEventListener('click', (e) => {
 })();
 // --- REALTIME SYNC MONITOR END ---
 
+
+// --- V25 UI ENHANCEMENTS START ---
+(() => {
+  const BANNER_PRESETS = [
+    {
+      id: 'none',
+      label: 'Tanpa Banner',
+      bg: 'linear-gradient(135deg, rgba(255,255,255,0.08), rgba(255,255,255,0.03))',
+    },
+    {
+      id: 'midnight-apple',
+      label: 'Midnight Pro',
+      bg: 'linear-gradient(135deg, #0f172a 0%, #1d4ed8 55%, #38bdf8 100%)',
+    },
+    {
+      id: 'titanium-sunset',
+      label: 'Titanium Sunset',
+      bg: 'linear-gradient(135deg, #1f1c2c 0%, #923cb5 48%, #f97316 100%)',
+    },
+    {
+      id: 'emerald-store',
+      label: 'Emerald Retail',
+      bg: 'linear-gradient(135deg, #064e3b 0%, #059669 52%, #34d399 100%)',
+    },
+    {
+      id: 'royal-violet',
+      label: 'Royal Studio',
+      bg: 'linear-gradient(135deg, #1e1b4b 0%, #6d28d9 55%, #ec4899 100%)',
+    },
+    {
+      id: 'desert-titanium',
+      label: 'Desert Titanium',
+      bg: 'linear-gradient(135deg, #292524 0%, #78716c 52%, #d6d3d1 100%)',
+    },
+  ];
+
+  const BANNER_STORAGE_KEY = 'digimap_quiz_session_banners_v1';
+
+  function getActiveSessionKey() {
+    const sel = document.querySelector('#session-selector');
+    const urlSess = new URLSearchParams(window.location.search).get('session');
+    return (sel && sel.value) || urlSess || localStorage.getItem('digimap_quiz_active_session_v2') || 'default';
+  }
+
+  function loadAllBanners() {
+    try {
+      return JSON.parse(localStorage.getItem(BANNER_STORAGE_KEY) || '{}') || {};
+    } catch {
+      return {};
+    }
+  }
+
+  function getSessionBannerConfig(sessionKey) {
+    const all = loadAllBanners();
+    return all[sessionKey] || all['default'] || {
+      preset: 'none',
+      title: '',
+      subtitle: '',
+      customImageUrl: '',
+    };
+  }
+
+  function saveSessionBannerConfig(sessionKey, cfg) {
+    const all = loadAllBanners();
+    all[sessionKey] = cfg;
+    all['default'] = cfg;
+    localStorage.setItem(BANNER_STORAGE_KEY, JSON.stringify(all));
+  }
+
+  // 1. Tukar posisi tab Preferences dengan tab Hasil & Rekap
+  function swapPreferencesAndResultsTabs() {
+    const allBtns = Array.from(document.querySelectorAll('button, [role="tab"]'));
+    const prefBtn = allBtns.find((b) => /^preferences$/i.test((b.textContent || '').trim()));
+    const resBtn = allBtns.find((b) => /^hasil\s*&\s*rekap$/i.test((b.textContent || '').trim()));
+    if (prefBtn && resBtn && prefBtn.parentElement === resBtn.parentElement) {
+      const parent = prefBtn.parentElement;
+      const children = Array.from(parent.children);
+      if (children.indexOf(prefBtn) < children.indexOf(resBtn)) {
+        parent.insertBefore(resBtn, prefBtn);
+      }
+    }
+  }
+
+  // 2. Matikan efek warna aksen selected pada Aturan Pre-Test & Post-Test
+  function neutralizeQuizRulesStyling() {
+    const candidates = Array.from(document.querySelectorAll('button, .card, .panel-card, [role="button"], .accordion-header, summary'));
+    candidates.forEach((el) => {
+      const txt = (el.textContent || '').trim();
+      if (/aturan\s+pre-test\s*&\s*post-test/i.test(txt)) {
+        el.classList.add('rules-neutral-btn');
+        el.style.removeProperty('background');
+        el.style.removeProperty('background-color');
+        el.style.removeProperty('border-color');
+        el.style.removeProperty('color');
+      }
+    });
+  }
+
+  // 3. Sinkronkan warna link akses mode staff dengan Warna Aksen yang aktif
+  function syncStaffLinkAccentColor() {
+    const rootStyle = getComputedStyle(document.documentElement);
+    const accent =
+      rootStyle.getPropertyValue('--accent').trim() ||
+      rootStyle.getPropertyValue('--primary').trim() ||
+      '#0a84ff';
+
+    const staffTargets = new Set();
+    document
+      .querySelectorAll('#staff-mode-link, #staff-link-url, #btn-copy-staff-link, [data-staff-link], a[href*="mode=staff"], input[value*="mode=staff"]')
+      .forEach((el) => staffTargets.add(el));
+
+    document.querySelectorAll('a, code, span, div, input, button').forEach((el) => {
+      const val = el.value || el.textContent || '';
+      if (typeof val === 'string' && val.includes('?mode=staff') && val.length < 220) {
+        staffTargets.add(el);
+      }
+    });
+
+    staffTargets.forEach((el) => {
+      el.style.setProperty('color', accent, 'important');
+      if (el.tagName === 'INPUT' || el.tagName === 'CODE' || el.classList.contains('staff-link-box')) {
+        el.style.setProperty('border-color', accent, 'important');
+      }
+    });
+  }
+
+  // 4. Render & kelola Theme Background Banner di Kelola Soal, View Form Kuis, & Mode Staff
+  function renderHeroBannerPreview() {
+    const formTab =
+      document.querySelector('#tab-form') ||
+      document.querySelector('[data-tab-panel="form"]') ||
+      document.querySelector('#quiz-form-view') ||
+      document.querySelector('main');
+    if (!formTab) return;
+
+    let bannerEl = document.querySelector('#quiz-hero-banner');
+    if (!bannerEl) {
+      bannerEl = document.createElement('div');
+      bannerEl.id = 'quiz-hero-banner';
+      bannerEl.className = 'quiz-hero-banner hidden';
+      bannerEl.innerHTML = `
+        <div class="quiz-hero-banner-content">
+          <span class="quiz-hero-banner-tag" id="quiz-hero-banner-tag">Digimap Assessment</span>
+          <h3 class="quiz-hero-banner-title" id="quiz-hero-banner-title"></h3>
+          <p class="quiz-hero-banner-sub" id="quiz-hero-banner-sub"></p>
+        </div>
+      `;
+      const firstCard = formTab.querySelector('.card, .panel-card, .glass-card, form') || formTab.firstElementChild;
+      if (firstCard && firstCard.parentElement) {
+        firstCard.parentElement.insertBefore(bannerEl, firstCard);
+      } else {
+        formTab.prepend(bannerEl);
+      }
+    }
+
+    const sessionKey = getActiveSessionKey();
+    const cfg = getSessionBannerConfig(sessionKey);
+    const presetObj = BANNER_PRESETS.find((p) => p.id === cfg.preset) || BANNER_PRESETS[0];
+
+    const hasCustomImg = Boolean((cfg.customImageUrl || '').trim());
+    const isEnabled = cfg.preset !== 'none' || hasCustomImg || Boolean((cfg.title || '').trim());
+
+    if (!isEnabled) {
+      bannerEl.classList.add('hidden');
+      return;
+    }
+
+    bannerEl.classList.remove('hidden');
+    if (hasCustomImg) {
+      bannerEl.style.backgroundImage = `url("${cfg.customImageUrl.trim()}")`;
+    } else {
+      bannerEl.style.backgroundImage = presetObj.bg;
+    }
+
+    const sel = document.querySelector('#session-selector');
+    const defaultSessionTitle = sel && sel.selectedOptions?.[0]
+      ? sel.selectedOptions[0].textContent.trim()
+      : 'Materi Kuis Digimap';
+
+    const titleEl = document.querySelector('#quiz-hero-banner-title');
+    const subEl = document.querySelector('#quiz-hero-banner-sub');
+    if (titleEl) titleEl.textContent = (cfg.title || '').trim() || defaultSessionTitle;
+    if (subEl) {
+      subEl.textContent = (cfg.subtitle || '').trim() || 'Lengkapi identitas staff dengan benar sebelum memulai pengerjaan soal.';
+    }
+  }
+
+  function ensureBannerCustomizerUI() {
+    const builderTab =
+      document.querySelector('#tab-builder') ||
+      document.querySelector('[data-tab-panel="builder"]') ||
+      document.querySelector('#builder-view');
+    if (!builderTab || document.querySelector('#banner-config-card')) return;
+
+    const card = document.createElement('div');
+    card.id = 'banner-config-card';
+    card.className = 'banner-config-card card';
+
+    const sessionKey = getActiveSessionKey();
+    const cfg = getSessionBannerConfig(sessionKey);
+
+    card.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+        <div>
+          <strong style="font-size:14px;">Theme Background Banner Soal (Mode Staff &amp; Pratinjau)</strong>
+          <div style="font-size:12px;opacity:0.75;margin-top:2px;">Tampilkan banner tema materi di atas soal agar lebih relevan dengan kuis yang dikerjakan.</div>
+        </div>
+        <button type="button" class="btn btn-glass btn-xs" id="btn-preview-banner-form">Lihat Pratinjau di View Form</button>
+      </div>
+      <div class="banner-preset-grid" id="banner-preset-grid">
+        ${BANNER_PRESETS.map(
+          (p) => `
+          <button type="button" class="banner-preset-chip ${cfg.preset === p.id ? 'is-selected' : ''}" data-banner-preset="${p.id}" style="background:${p.bg};">
+            ${p.label}
+          </button>`
+        ).join('')}
+      </div>
+      <div class="banner-custom-fields">
+        <input type="text" class="std-input" id="banner-input-title" placeholder="Judul Banner (opsional, otomatis ikut nama sesi)..." value="${(cfg.title || '').replace(/"/g, '&quot;')}" />
+        <input type="text" class="std-input" id="banner-input-subtitle" placeholder="Subjudul / Keterangan singkat banner..." value="${(cfg.subtitle || '').replace(/"/g, '&quot;')}" />
+        <input type="url" class="std-input" id="banner-input-image" placeholder="URL Gambar Background (opsional, https://...)" value="${(cfg.customImageUrl || '').replace(/"/g, '&quot;')}" />
+      </div>
+    `;
+
+    const anchor = builderTab.querySelector('.card, .panel-card, .builder-card') || builderTab.firstElementChild;
+    if (anchor && anchor.parentElement) {
+      anchor.parentElement.insertBefore(card, anchor);
+    } else {
+      builderTab.prepend(card);
+    }
+
+    const syncFromInputs = () => {
+      const key = getActiveSessionKey();
+      const current = getSessionBannerConfig(key);
+      const selectedChip = card.querySelector('.banner-preset-chip.is-selected');
+      const nextCfg = {
+        preset: selectedChip ? selectedChip.getAttribute('data-banner-preset') : current.preset || 'none',
+        title: document.querySelector('#banner-input-title')?.value || '',
+        subtitle: document.querySelector('#banner-input-subtitle')?.value || '',
+        customImageUrl: document.querySelector('#banner-input-image')?.value || '',
+      };
+      saveSessionBannerConfig(key, nextCfg);
+      renderHeroBannerPreview();
+    };
+
+    card.querySelectorAll('.banner-preset-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        card.querySelectorAll('.banner-preset-chip').forEach((c) => c.classList.remove('is-selected'));
+        chip.classList.add('is-selected');
+        syncFromInputs();
+      });
+    });
+
+    ['#banner-input-title', '#banner-input-subtitle', '#banner-input-image'].forEach((sel) => {
+      document.querySelector(sel)?.addEventListener('input', syncFromInputs);
+    });
+
+    document.querySelector('#btn-preview-banner-form')?.addEventListener('click', () => {
+      syncFromInputs();
+      const formBtn = Array.from(document.querySelectorAll('button, [role="tab"]')).find((b) =>
+        /view form kuis/i.test((b.textContent || '').trim())
+      );
+      formBtn?.click();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  }
+
+  function refreshBannerInputsForSession() {
+    const card = document.querySelector('#banner-config-card');
+    if (!card) return;
+    const cfg = getSessionBannerConfig(getActiveSessionKey());
+    card.querySelectorAll('.banner-preset-chip').forEach((c) => {
+      c.classList.toggle('is-selected', c.getAttribute('data-banner-preset') === (cfg.preset || 'none'));
+    });
+    const t = document.querySelector('#banner-input-title');
+    const s = document.querySelector('#banner-input-subtitle');
+    const u = document.querySelector('#banner-input-image');
+    if (t) t.value = cfg.title || '';
+    if (s) s.value = cfg.subtitle || '';
+    if (u) u.value = cfg.customImageUrl || '';
+  }
+
+  function applyAllV25Enhancements() {
+    swapPreferencesAndResultsTabs();
+    neutralizeQuizRulesStyling();
+    syncStaffLinkAccentColor();
+    ensureBannerCustomizerUI();
+    renderHeroBannerPreview();
+  }
+
+  // Pantau perubahan warna aksen pada atribut style/data-accent di html/body maupun klik swatch warna
+  const attrObserver = new MutationObserver(() => {
+    syncStaffLinkAccentColor();
+    neutralizeQuizRulesStyling();
+  });
+  attrObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'data-accent', 'data-theme'] });
+  if (document.body) {
+    attrObserver.observe(document.body, { attributes: true, attributeFilter: ['style', 'data-accent', 'data-theme'] });
+  }
+
+  document.addEventListener('click', (e) => {
+    const el = e.target instanceof Element ? e.target : null;
+    if (!el) return;
+    if (el.closest('[data-accent], .accent-swatch, .color-swatch, input[type="color"]')) {
+      setTimeout(syncStaffLinkAccentColor, 30);
+    }
+    setTimeout(() => {
+      neutralizeQuizRulesStyling();
+      renderHeroBannerPreview();
+    }, 40);
+  });
+
+  document.addEventListener('change', (e) => {
+    const el = e.target instanceof Element ? e.target : null;
+    if (!el) return;
+    if (el.id === 'session-selector') {
+      refreshBannerInputsForSession();
+      renderHeroBannerPreview();
+    }
+    setTimeout(syncStaffLinkAccentColor, 30);
+  });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
+      applyAllV25Enhancements();
+      setTimeout(applyAllV25Enhancements, 400);
+    });
+  } else {
+    applyAllV25Enhancements();
+    setTimeout(applyAllV25Enhancements, 400);
+  }
+})();
+// --- V25 UI ENHANCEMENTS END ---
+
 init();
 })();

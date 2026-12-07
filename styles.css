@@ -1884,12 +1884,12 @@ body.student-only .session-bar-wrap {
   display: none !important;
 }
 
-/* v24 Uniform 30% Reduced Rounding (10px Columns/Inputs, 12.5px Cards/Tables) */
+/* v25 Refined Rounding (14px Columns, 18px Cards, 999px Capsules), Neutral Rules Btn & Quiz Banner */
 :root {
-  --radius-sm: 8px;
-  --radius-md: 10px;
-  --radius-lg: 12.5px;
-  --radius-xl: 14px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-xl: 22px;
 }
 
 /* Sync status + tombol Sinkronisasi Sekarang di sampingnya */
@@ -1914,7 +1914,7 @@ html body .rt-sync-actions {
   margin-left: auto;
 }
 
-/* Semua kolom input, select, search box, textarea, opsi jawaban & kotak detail -> 10px */
+/* 1. Semua kolom input, select, search box, textarea, opsi jawaban & kotak detail -> 14px */
 html body input[type="text"],
 html body input[type="number"],
 html body input[type="date"],
@@ -1923,6 +1923,7 @@ html body input[type="datetime-local"],
 html body input[type="email"],
 html body input[type="password"],
 html body input[type="search"],
+html body input[type="url"],
 html body select,
 html body textarea,
 html body .form-control,
@@ -1957,10 +1958,10 @@ html body .answer-option,
 html body .option-pill,
 html body .summary-pill-row,
 html body .export-popup-option {
-  border-radius: 10px !important;
+  border-radius: 14px !important;
 }
 
-/* Kartu kontainer, tabel, banner sync & modal -> 12.5px */
+/* 2. Kartu kontainer, tabel, banner sync & modal -> 18px */
 html body .card,
 html body .panel-card,
 html body .settings-card,
@@ -1974,10 +1975,40 @@ html body .results-table-wrap,
 html body .rt-sync-banner,
 html body .modal-card,
 html body #session-manager-bar {
-  border-radius: 12.5px !important;
+  border-radius: 18px !important;
 }
 
-/* Tombol & badge kecil tetap pill rounded */
+/* 3. Samakan isi capsule di dalam kolom Pre-Test & Post-Test serta Buat Sesi / Sesi & Tanggal Kuis */
+html body .quiz-type-switch,
+html body .quiz-mode-switch,
+html body .mode-switch,
+html body .segmented,
+html body .segmented-control,
+html body .quiz-type-switch > *,
+html body .quiz-mode-switch > *,
+html body .mode-switch > *,
+html body .segmented > *,
+html body .segmented-control > *,
+html body .mode-pill,
+html body .mode-btn,
+html body .quiz-mode-pill,
+html body [data-quiz-type],
+html body [data-mode],
+html body #btn-mode-pre,
+html body #btn-mode-post,
+html body #session-manager-bar .badge,
+html body #session-manager-bar .pill,
+html body #session-manager-bar .chip,
+html body #session-manager-bar span[class*="pill"],
+html body #session-manager-bar span[class*="badge"],
+html body #session-manager-bar span[class*="date"],
+html body #session-manager-bar button,
+html body .modal-card .badge,
+html body .modal-card .pill,
+html body .modal-card .chip,
+html body .modal-card span[class*="pill"],
+html body .modal-card span[class*="badge"],
+html body .modal-card button:not(.export-popup-option),
 html body .btn,
 html body button:not(.export-popup-option),
 html body .badge,
@@ -1987,4 +2018,145 @@ html body .tag,
 html body .rt-sync-pill-mini,
 html body .rt-sync-now-btn {
   border-radius: 999px !important;
+}
+
+/* 4. Matikan efek warna aksen selected/active pada Aturan Pre-Test & Post-Test agar netral seperti button lain */
+html body .rules-neutral-btn,
+html body .rules-neutral-btn.active,
+html body .rules-neutral-btn.selected,
+html body .rules-neutral-btn[aria-pressed="true"],
+html body .rules-neutral-btn[aria-selected="true"] {
+  background: rgba(255, 255, 255, 0.06) !important;
+  background-color: rgba(255, 255, 255, 0.06) !important;
+  color: inherit !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  box-shadow: none !important;
+}
+
+html body[data-theme="light"] .rules-neutral-btn,
+html body[data-theme="light"] .rules-neutral-btn.active,
+html body[data-theme="light"] .rules-neutral-btn.selected,
+html body[data-theme="light"] .rules-neutral-btn[aria-pressed="true"],
+html body[data-theme="light"] .rules-neutral-btn[aria-selected="true"] {
+  background: rgba(0, 0, 0, 0.04) !important;
+  background-color: rgba(0, 0, 0, 0.04) !important;
+  color: inherit !important;
+  border-color: rgba(0, 0, 0, 0.12) !important;
+  box-shadow: none !important;
+}
+
+/* 5. Theme Background Banner Soal (Pratinjau View Form Kuis & Mode Staff) */
+.quiz-hero-banner {
+  position: relative;
+  width: 100%;
+  min-height: 128px;
+  padding: 22px 24px;
+  margin-bottom: 16px;
+  border-radius: 18px !important;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background-size: cover;
+  background-position: center;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
+  color: #ffffff;
+}
+
+.quiz-hero-banner.hidden {
+  display: none !important;
+}
+
+.quiz-hero-banner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(10, 12, 18, 0.14) 0%, rgba(10, 12, 18, 0.68) 100%);
+  pointer-events: none;
+}
+
+.quiz-hero-banner-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.quiz-hero-banner-tag {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 4px 12px;
+  border-radius: 999px !important;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #ffffff;
+}
+
+.quiz-hero-banner-title {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #ffffff;
+}
+
+.quiz-hero-banner-sub {
+  margin: 0;
+  font-size: 13px;
+  opacity: 0.9;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+/* Panel pengaturan Theme Background Banner di Kelola Soal */
+.banner-config-card {
+  margin-bottom: 16px;
+  padding: 18px 20px;
+  border-radius: 18px !important;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.banner-preset-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.banner-preset-chip {
+  height: 44px;
+  padding: 0 14px !important;
+  border-radius: 999px !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.16) !important;
+  color: #ffffff !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.banner-preset-chip.is-selected {
+  border-color: #ffffff !important;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.22) !important;
+  transform: translateY(-1px);
+}
+
+.banner-custom-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
 }
