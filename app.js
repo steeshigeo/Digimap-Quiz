@@ -284,7 +284,6 @@
       let sessions = JSON.parse(localStorage.getItem(LS_KEYS.SESSIONS) || 'null');
       let subs = JSON.parse(localStorage.getItem(LS_KEYS.SUBMISSIONS) || 'null');
 
-      // Migrasi otomatis dari format 1-sesi lama jika ada
       if (!Array.isArray(sessions) || !sessions.length) {
         const legCfg = JSON.parse(localStorage.getItem(LS_KEYS.LEGACY_CONFIG) || 'null');
         const legQs = JSON.parse(localStorage.getItem(LS_KEYS.LEGACY_QUESTIONS) || 'null');
@@ -444,7 +443,6 @@
     `;
     tabsNav.parentNode.insertBefore(bar, tabsNav.nextSibling);
 
-    // Modal Buat Sesi Kuis Baru
     const modal = document.createElement('div');
     modal.id = 'new-session-modal';
     modal.className = 'modal-backdrop hidden';
@@ -477,7 +475,6 @@
     `;
     document.body.appendChild(modal);
 
-    // Tambah tombol Hapus Sesi di tab Menu Set & Time
     const settingsHeader = $('#tab-settings .panel-header-row > div:last-child');
     if (settingsHeader && !$('#btn-delete-session')) {
       const delBtn = document.createElement('button');
@@ -489,7 +486,6 @@
       settingsHeader.insertBefore(delBtn, settingsHeader.firstChild);
     }
 
-    // Tambah input Tanggal Pelaksanaan di tab Menu Set & Time
     const titleInputGroup = $('#set-title')?.closest('.input-group');
     if (titleInputGroup && !$('#set-sessionDate')) {
       const dateDiv = document.createElement('div');
@@ -1558,7 +1554,6 @@
     return m > 0 ? `${m} menit ${s} detik` : `${s} detik`;
   }
 
-  // ==================== BUILDER ====================
   function markBuilderDirty() {
     state.builderDirty = true;
     $('#builder-unsaved-banner').classList.remove('hidden');
@@ -1775,7 +1770,6 @@
     showToast(`Soal sesi "${formatDateId(sess.date)}" berhasil disimpan!`);
   }
 
-  // ==================== SETTINGS ====================
   function renderSettingsForm() {
     const c = state.config;
     const sess = getActiveSession();
@@ -1839,7 +1833,6 @@
       themeColor: activeSwatch ? activeSwatch.dataset.color : state.config.themeColor,
     };
 
-    // Sinkronkan PIN ke semua sesi
     state.sessions.forEach((s) => {
       if (s.config) s.config.adminPin = newPin;
     });
@@ -1854,7 +1847,6 @@
     showToast(`Pengaturan sesi "${formatDateId(newDate)}" berhasil disimpan!`);
   }
 
-  // ==================== RESULTS ====================
   function getFilteredSessionSubmissions() {
     if (state.resultsSessionFilter === 'all') return state.submissions;
     const targetId = state.resultsSessionFilter === 'current' ? state.activeSessionId : state.resultsSessionFilter;
@@ -1889,7 +1881,6 @@
   }
 
   function renderResultsView() {
-    // Sisipkan filter Sesi Kuis di toolbar Hasil & Rekap jika belum ada
     const toolbar = $('#tab-results .filter-row') || $('#results-filter-trainer')?.parentElement;
     if (toolbar && !$('#results-filter-session')) {
       const sessSel = document.createElement('select');
