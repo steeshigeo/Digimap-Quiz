@@ -422,7 +422,11 @@
 
   function injectSessionBarUI() {
     if ($('#session-manager-bar')) return;
-    const tabsNav = $('.tabs-nav');
+    const tabsNav =
+      document.querySelector('.tabs-nav, .nav-tabs, [role="tablist"], nav.tabs, #tabs-nav, .tab-bar') ||
+      document.querySelector('#tab-form')?.parentElement ||
+      document.querySelector('main') ||
+      document.body;
     if (!tabsNav) return;
 
     const bar = document.createElement('section');
@@ -441,7 +445,14 @@
         </div>
       </div>
     `;
-    tabsNav.parentNode.insertBefore(bar, tabsNav.nextSibling);
+    const formPanel = document.querySelector('#tab-form');
+    if (formPanel && formPanel.parentNode) {
+      formPanel.parentNode.insertBefore(bar, formPanel);
+    } else if (tabsNav.nextSibling && tabsNav.parentNode) {
+      tabsNav.parentNode.insertBefore(bar, tabsNav.nextSibling);
+    } else {
+      tabsNav.prepend(bar);
+    }
 
     const modal = document.createElement('div');
     modal.id = 'new-session-modal';
