@@ -2904,7 +2904,7 @@ document.addEventListener('click', (e) => {
     const valStr = String(inp.value || inp.placeholder || '20');
     const textW = measureTextWidth(valStr, inp);
     // Padding kiri (14px) + ruang spinner angka kanan (32px)
-    const idealW = Math.max(66, textW + 46);
+    const idealW = Math.max(82, textW + 58);
     inp.style.setProperty('width', `${idealW}px`, 'important');
   }
 
