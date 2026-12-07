@@ -2849,5 +2849,31 @@ document.addEventListener('click', (e) => {
 })();
 // --- V25 UI ENHANCEMENTS END ---
 
+
+// --- V26 CONCENTRIC SWITCHER START ---
+(() => {
+  function syncPrePostOuterCapsule() {
+    const candidates = Array.from(document.querySelectorAll('#btn-mode-pre, #btn-mode-post, [data-quiz-type], [data-mode], button'));
+    const preBtn = candidates.find((el) => /^pre-test$/i.test((el.textContent || '').trim()));
+    if (preBtn && preBtn.parentElement) {
+      const wrap = preBtn.parentElement;
+      wrap.classList.add('pre-post-switch-wrap');
+      wrap.style.setProperty('border-radius', '999px', 'important');
+      wrap.style.setProperty('padding', '4px', 'important');
+      Array.from(wrap.children).forEach((child) => {
+        child.style.setProperty('border-radius', '999px', 'important');
+      });
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', syncPrePostOuterCapsule);
+  } else {
+    syncPrePostOuterCapsule();
+  }
+  setTimeout(syncPrePostOuterCapsule, 300);
+})();
+// --- V26 CONCENTRIC SWITCHER END ---
+
 init();
 })();

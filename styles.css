@@ -2160,3 +2160,35 @@ html body[data-theme="light"] .rules-neutral-btn[aria-selected="true"] {
   gap: 10px;
   margin-top: 12px;
 }
+
+/* v26 Concentric Pill Switcher */
+html body .quiz-type-switch,
+html body .quiz-mode-switch,
+html body .mode-switch,
+html body .segmented,
+html body .segmented-control,
+html body .mode-pills,
+html body .pill-group,
+html body .pre-post-switch-wrap {
+  border-radius: 999px !important;
+  padding: 4px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  overflow: hidden !important;
+}
+
+html body .quiz-type-switch > *,
+html body .quiz-mode-switch > *,
+html body .mode-switch > *,
+html body .segmented > *,
+html body .segmented-control > *,
+html body .mode-pills > *,
+html body .pill-group > *,
+html body .pre-post-switch-wrap > *,
+html body #btn-mode-pre,
+html body #btn-mode-post,
+html body [data-quiz-type],
+html body [data-mode] {
+  border-radius: 999px !important;
+}
