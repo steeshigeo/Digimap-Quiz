@@ -2951,5 +2951,132 @@ document.addEventListener('click', (e) => {
 })();
 // --- V33 AUTO-ADAPTIVE WIDTH END ---
 
+
+// --- V35 DISCARD UNSAVED CHANGES START ---
+(() => {
+  let savedStorageSnapshot = null;
+
+  function captureCleanSnapshot() {
+    const snap = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.toLowerCase().includes('digimap')) {
+        snap[k] = localStorage.getItem(k);
+      }
+    }
+    savedStorageSnapshot = snap;
+  }
+
+  function isBannerVisible(banner) {
+    if (!banner) return false;
+    if (banner.classList.contains('hidden')) return false;
+    const cs = getComputedStyle(banner);
+    return cs.display !== 'none' && cs.visibility !== 'hidden';
+  }
+
+  function findUnsavedBannerAndSaveBtn() {
+    const allBtns = Array.from(document.querySelectorAll('button'));
+    const saveBtn = allBtns.find((b) => /simpan sekarang/i.test((b.textContent || '').trim()));
+    if (!saveBtn) return { banner: null, saveBtn: null };
+
+    let el = saveBtn.parentElement;
+    while (el && el !== document.body) {
+      if (/perubahan soal yang belum disimpan/i.test(el.textContent || '')) {
+        return { banner: el, saveBtn };
+      }
+      el = el.parentElement;
+    }
+    return { banner: saveBtn.parentElement, saveBtn };
+  }
+
+  function handleDiscardChanges() {
+    // 1. Pulihkan snapshot localStorage terakhir sebelum diedit
+    if (savedStorageSnapshot) {
+      Object.entries(savedStorageSnapshot).forEach(([k, v]) => {
+        if (v === null) localStorage.removeItem(k);
+        else localStorage.setItem(k, v);
+      });
+    }
+
+    // 2. Muat ulang sesi aktif agar seluruh kartu soal & pengaturan kembali ke data tersimpan
+    const sel = document.querySelector('#session-selector');
+    if (sel) {
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
+    // 3. Sembunyikan banner perubahan belum disimpan & perbarui snapshot
+    const { banner } = findUnsavedBannerAndSaveBtn();
+    if (banner) {
+      banner.classList.add('hidden');
+      banner.style.display = 'none';
+    }
+
+    // Jika state di memori masih menandai dirty, reload halaman secara halus setelah memulihkan storage
+    setTimeout(() => {
+      const check = findUnsavedBannerAndSaveBtn();
+      if (check.banner && isBannerVisible(check.banner)) {
+        window.location.reload();
+      } else {
+        captureCleanSnapshot();
+      }
+    }, 120);
+  }
+
+  function ensureDiscardButton() {
+    const { banner, saveBtn } = findUnsavedBannerAndSaveBtn();
+    if (!banner || !saveBtn) return;
+
+    // Jika banner sedang tersembunyi (state bersih), simpan snapshot terbaru
+    if (!isBannerVisible(banner)) {
+      captureCleanSnapshot();
+    }
+
+    if (document.querySelector('#btn-discard-builder')) return;
+
+    let wrap = saveBtn.parentElement;
+    if (!wrap || !wrap.classList.contains('unsaved-actions-wrap')) {
+      wrap = document.createElement('div');
+      wrap.className = 'unsaved-actions-wrap';
+      saveBtn.parentElement.insertBefore(wrap, saveBtn);
+      wrap.appendChild(saveBtn);
+    }
+
+    const discardBtn = document.createElement('button');
+    discardBtn.type = 'button';
+    discardBtn.id = 'btn-discard-builder';
+    discardBtn.className = 'btn btn-glass btn-discard-changes';
+    discardBtn.textContent = 'Batalkan';
+    discardBtn.addEventListener('click', handleDiscardChanges);
+
+    wrap.insertBefore(discardBtn, saveBtn);
+
+    // Perbarui snapshot bersih setiap kali tombol Simpan Sekarang diklik
+    saveBtn.addEventListener('click', () => {
+      setTimeout(captureCleanSnapshot, 150);
+    });
+  }
+
+  const observer = new MutationObserver(() => {
+    ensureDiscardButton();
+  });
+
+  if (document.body) {
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
+      captureCleanSnapshot();
+      ensureDiscardButton();
+      setTimeout(ensureDiscardButton, 350);
+    });
+  } else {
+    captureCleanSnapshot();
+    ensureDiscardButton();
+    setTimeout(ensureDiscardButton, 350);
+  }
+})();
+// --- V35 DISCARD UNSAVED CHANGES END ---
+
 init();
 })();
