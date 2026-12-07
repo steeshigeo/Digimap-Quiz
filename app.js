@@ -2197,52 +2197,55 @@
     a.download = `rekap-digimap-quiz-${todayIso()}.csv`;
     a.click();
   }
+  window.exportResultsXlsx = exportResultsXlsx;
+  window.exportResultsCsv = exportResultsCsv;
+
+    document.addEventListener('click', (e) => {
+      const el = e.target instanceof Element ? e.target : null;
+      if (!el) return;
+      const modal = document.querySelector('#export-popup-modal');
+      const toggle = document.querySelector('#btn-export-toggle');
+      if (el.closest('#btn-export-toggle')) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (modal) {
+          modal.classList.remove('hidden');
+          modal.style.display = 'flex';
+          toggle?.setAttribute('aria-expanded', 'true');
+        }
+        return;
+      }
+      if (el.closest('#btn-close-export-popup') || (modal && el === modal)) {
+        e.preventDefault();
+        if (modal) {
+          modal.classList.add('hidden');
+          modal.style.display = '';
+          toggle?.setAttribute('aria-expanded', 'false');
+        }
+        return;
+      }
+      if (el.closest('#btn-export-xlsx')) {
+        e.preventDefault();
+        if (modal) {
+          modal.classList.add('hidden');
+          modal.style.display = '';
+          toggle?.setAttribute('aria-expanded', 'false');
+        }
+        if (typeof window.exportResultsXlsx === 'function') window.exportResultsXlsx();
+        return;
+      }
+      if (el.closest('#btn-export-csv')) {
+        e.preventDefault();
+        if (modal) {
+          modal.classList.add('hidden');
+          modal.style.display = '';
+          toggle?.setAttribute('aria-expanded', 'false');
+        }
+        if (typeof window.exportResultsCsv === 'function') window.exportResultsCsv();
+      }
+    });
+
 
   
-// --- EXPORT POPUP GLOBAL DELEGATION START ---
-document.addEventListener('click', (e) => {
-  const target = e.target instanceof Element ? e.target : null;
-  if (!target) return;
-
-  const toggleEl = target.closest('#btn-export-toggle');
-  const modalEl = document.querySelector('#export-popup-modal');
-  const closeEl = target.closest('#btn-close-export-popup');
-  const xlsxEl = target.closest('#btn-export-xlsx');
-  const csvEl = target.closest('#btn-export-csv');
-
-  if (toggleEl) {
-    e.preventDefault();
-    e.stopPropagation();
-    if (modalEl) {
-      modalEl.classList.remove('hidden');
-      toggleEl.setAttribute('aria-expanded', 'true');
-    }
-    return;
-  }
-
-  if (closeEl || (modalEl && target === modalEl)) {
-    e.preventDefault();
-    if (modalEl) modalEl.classList.add('hidden');
-    document.querySelector('#btn-export-toggle')?.setAttribute('aria-expanded', 'false');
-    return;
-  }
-
-  if (xlsxEl) {
-    e.preventDefault();
-    if (modalEl) modalEl.classList.add('hidden');
-    document.querySelector('#btn-export-toggle')?.setAttribute('aria-expanded', 'false');
-    if (typeof exportResultsXlsx === 'function') exportResultsXlsx();
-    return;
-  }
-
-  if (csvEl) {
-    e.preventDefault();
-    if (modalEl) modalEl.classList.add('hidden');
-    document.querySelector('#btn-export-toggle')?.setAttribute('aria-expanded', 'false');
-    if (typeof exportResultsCsv === 'function') exportResultsCsv();
-  }
-});
-// --- EXPORT POPUP GLOBAL DELEGATION END ---
-
 init();
 })();
