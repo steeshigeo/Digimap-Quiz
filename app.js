@@ -2247,5 +2247,65 @@
 
 
   
+
+// --- EXPORT CAPTURE CLICK HANDLER START ---
+document.addEventListener('click', (e) => {
+  const el = e.target instanceof Element ? e.target : null;
+  if (!el) return;
+
+  const modal = document.querySelector('#export-popup-modal');
+  const toggle = document.querySelector('#btn-export-toggle');
+
+  if (el.closest('#btn-export-toggle')) {
+    e.preventDefault();
+    if (modal) {
+      modal.classList.remove('hidden');
+      modal.style.setProperty('display', 'flex', 'important');
+      modal.style.setProperty('opacity', '1', 'important');
+      modal.style.setProperty('visibility', 'visible', 'important');
+      toggle?.setAttribute('aria-expanded', 'true');
+    }
+    return;
+  }
+
+  if (el.closest('#btn-close-export-popup') || (modal && el === modal)) {
+    e.preventDefault();
+    if (modal) {
+      modal.classList.add('hidden');
+      modal.style.removeProperty('display');
+      modal.style.removeProperty('opacity');
+      modal.style.removeProperty('visibility');
+      toggle?.setAttribute('aria-expanded', 'false');
+    }
+    return;
+  }
+
+  if (el.closest('#btn-export-xlsx')) {
+    e.preventDefault();
+    if (modal) {
+      modal.classList.add('hidden');
+      modal.style.removeProperty('display');
+      modal.style.removeProperty('opacity');
+      modal.style.removeProperty('visibility');
+      toggle?.setAttribute('aria-expanded', 'false');
+    }
+    if (typeof window.exportResultsXlsx === 'function') window.exportResultsXlsx();
+    return;
+  }
+
+  if (el.closest('#btn-export-csv')) {
+    e.preventDefault();
+    if (modal) {
+      modal.classList.add('hidden');
+      modal.style.removeProperty('display');
+      modal.style.removeProperty('opacity');
+      modal.style.removeProperty('visibility');
+      toggle?.setAttribute('aria-expanded', 'false');
+    }
+    if (typeof window.exportResultsCsv === 'function') window.exportResultsCsv();
+  }
+}, true);
+// --- EXPORT CAPTURE CLICK HANDLER END ---
+
 init();
 })();
