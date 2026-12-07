@@ -2367,3 +2367,101 @@ body .rt-sync-banner,
 body #session-manager-bar {
   border-radius: 24px !important;
 }
+
+
+/* v19 Full Stadium Capsule (999px) on All Columns & Inputs */
+
+/* 1. Seluruh kolom input, select, search box, dan textarea compact dibuat full capsule 999px */
+body input[type="text"],
+body input[type="number"],
+body input[type="date"],
+body input[type="time"],
+body input[type="datetime-local"],
+body input[type="email"],
+body input[type="password"],
+body input[type="search"],
+body select,
+body .form-control,
+body .form-input,
+body .form-select,
+body .filter-select,
+body .std-input,
+body #name-search-input,
+body #results-filter-q,
+body #results-filter-session,
+body #results-filter-trainer,
+body #results-filter-status,
+body #session-selector,
+body .search-box,
+body .search-input-wrap,
+body .b-question,
+body .b-desc,
+body .b-opt-text,
+body .b-short-answer,
+body textarea.std-input,
+body textarea.form-control {
+  border-radius: 999px !important;
+  padding-left: 20px !important;
+  padding-right: 20px !important;
+}
+
+/* Textarea multi-baris yang tinggi tetap membulat halus agar tidak terpotong */
+body textarea:not(.b-question):not(.b-desc):not(.std-input):not(.form-control) {
+  border-radius: 26px !important;
+  padding: 14px 20px !important;
+}
+
+/* 2. Kolom detail identitas staff (Auto-fill), baris pilihan jawaban, & item list */
+body .detail-field,
+body .autofill-field,
+body .staff-meta-box,
+body .info-box,
+body .detail-box,
+body .option-row,
+body .choice-item,
+body .builder-opt-row,
+body .quiz-option,
+body .answer-option,
+body .option-pill,
+body .summary-pill-row {
+  border-radius: 999px !important;
+  padding-left: 20px !important;
+  padding-right: 20px !important;
+}
+
+/* 3. Switcher Pre-Test / Post-Test & seluruh tombol / badge / pill */
+body .quiz-type-switch,
+body .quiz-mode-switch,
+body .mode-switch,
+body .segmented,
+body .segmented-control,
+body .quiz-type-switch > *,
+body .quiz-mode-switch > *,
+body .mode-switch > *,
+body .segmented > *,
+body .segmented-control > *,
+body .btn,
+body button:not(.export-popup-option),
+body .badge,
+body .pill,
+body .chip,
+body .tag,
+body .rt-sync-pill-mini {
+  border-radius: 999px !important;
+}
+
+/* 4. Kartu kontainer besar & tabel menggunakan lengkungan besar yang serasi */
+body .card,
+body .panel-card,
+body .settings-card,
+body .glass-card,
+body .stat-card,
+body .kpi-card,
+body .question-card,
+body .builder-card,
+body .table-wrap,
+body .results-table-wrap,
+body .rt-sync-banner,
+body .modal-card {
+  border-radius: 26px !important;
+}
