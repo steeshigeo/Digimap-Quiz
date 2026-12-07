@@ -2402,13 +2402,14 @@ html body .nav-tab {
   }
 }
 
-/* v44 Banner Crop, Pan & Cross-Device Auto-Sync */
+/* v49 Google-Forms-Style Cross-Device Banner Editor */
 html body #quiz-hero-banner,
 html body .quiz-hero-banner {
   position: relative !important;
   overflow: hidden !important;
   user-select: none !important;
   -webkit-user-select: none !important;
+  animation: none !important;
 }
 
 html body #quiz-hero-banner > *:not(.quiz-hero-banner-bg):not(.quiz-banner-grid-overlay):not(.quiz-banner-edit-trigger),
@@ -2425,6 +2426,7 @@ html body .quiz-hero-banner-bg {
   transition: transform 0.08s ease-out !important;
   z-index: 0 !important;
   pointer-events: none !important;
+  animation: none !important;
 }
 
 html body #quiz-hero-banner.is-cropping,
@@ -2521,6 +2523,16 @@ html body .quiz-hero-banner.is-cropping .quiz-banner-grid-overlay {
   padding: 0 !important;
   accent-color: var(--accent, #0a84ff);
   cursor: pointer;
+}
+
+.quiz-banner-url-input {
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 0 12px !important;
+  border-radius: 999px !important;
+  font-size: 12px !important;
+  min-width: 210px;
+  max-width: 280px;
 }
 
 .quiz-banner-coord-pill {

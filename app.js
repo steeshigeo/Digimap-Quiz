@@ -3107,7 +3107,7 @@ document.addEventListener('click', (e) => {
 init();
 })();
 
-// --- V48 DIRECT DOM & CLOUD STATE BANNER SYNC START ---
+// --- V49 GOOGLE FORMS STYLE BANNER SYNC START ---
 (() => {
   const EMBEDDED_GAS_URL = 'https://script.google.com/macros/s/AKfycbwZkne6u-vbdD_w5I3uR9AUHbx3peKIuu3yDG_59noP28lAEOCQ7_J761S_keCEAj4fqA/exec';
   const BANNER_STORAGE_KEY = 'digimap_quiz_session_banners_v1';
@@ -3128,7 +3128,6 @@ init();
   let dragStartY = 0;
   let startPosX = 50;
   let startPosY = 50;
-  let autoSyncTimer = null;
 
   (() => {
     const p = new URLSearchParams(window.location.search);
@@ -3138,6 +3137,21 @@ init();
       try { localStorage.setItem('digimap_quiz_gas_url_v1', lastGasUrlUsed); } catch {}
     }
   })();
+
+  function normalizeImageUrl(rawUrl) {
+    const u = String(rawUrl || '').trim();
+    if (!u) return '';
+    // Konversi otomatis link berbagi Google Drive menjadi link gambar langsung (seperti Google Forms)
+    const driveFileMatch = u.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
+    if (driveFileMatch) {
+      return `https://lh3.googleusercontent.com/d/${driveFileMatch[1]}`;
+    }
+    const driveOpenMatch = u.match(/drive\.google\.com\/(?:open|uc)\?.*id=([a-zA-Z0-9_-]+)/);
+    if (driveOpenMatch) {
+      return `https://lh3.googleusercontent.com/d/${driveOpenMatch[1]}`;
+    }
+    return u;
+  }
 
   function isStaffMode() {
     const p = new URLSearchParams(window.location.search);
@@ -3160,27 +3174,28 @@ init();
     return cachedBanners;
   }
 
-  function extractCropFromText(subText) {
-    const raw = String(subText || '');
-    const m = raw.match(/\s*\[crop:(\d+),(\d+),(\d+)\]$/);
-    if (!m) return { cleanSub: raw, posX: null, posY: null, zoom: null };
-    return {
-      cleanSub: raw.replace(/\s*\[crop:\d+,\d+,\d+\]$/, ''),
-      posX: Number(m[1]),
-      posY: Number(m[2]),
-      zoom: Number(m[3]),
-    };
+  // Sandikan posisi & zoom ke dalam bannerPreset ("custom|42,65,130") agar 100% lolos kolom Google Sheets standar
+  function parsePresetAndCrop(rawPreset) {
+    const str = String(rawPreset || 'none');
+    const [basePreset, cropPart] = str.split('|');
+    if (cropPart) {
+      const parts = cropPart.split(',').map(Number);
+      if (parts.length === 3 && parts.every((n) => !Number.isNaN(n))) {
+        return { preset: basePreset || 'none', posX: parts[0], posY: parts[1], zoom: parts[2] };
+      }
+    }
+    return { preset: basePreset || 'none', posX: null, posY: null, zoom: null };
   }
 
-  function attachCropToText(subText, cfg) {
-    const { cleanSub } = extractCropFromText(subText);
-    return `${cleanSub} [crop:${Math.round(cfg.posX)},${Math.round(cfg.posY)},${Math.round(cfg.zoom)}]`.trim();
+  function encodePresetWithCrop(cfg) {
+    const base = (cfg.preset || 'none').split('|')[0];
+    return `${base}|${Math.round(cfg.posX)},${Math.round(cfg.posY)},${Math.round(cfg.zoom)}`;
   }
 
   function normalizeBannerCfg(raw) {
     const cfg = raw || {};
-    const imgUrl = cfg.customImageUrl || cfg.imageUrl || cfg.bannerImage || cfg.bgImage || '';
-    const subInfo = extractCropFromText(cfg.subtitle || cfg.bannerSubtitle || '');
+    const imgUrl = normalizeImageUrl(cfg.customImageUrl || cfg.imageUrl || cfg.bannerImage || cfg.bgImage || '');
+    const parsedPreset = parsePresetAndCrop(cfg.preset || cfg.bannerPreset || (imgUrl ? 'custom' : 'none'));
     const cropStr = String(cfg.bannerCrop || cfg.crop || '');
     const cropParts = cropStr ? cropStr.split(',').map(Number) : [];
 
@@ -3188,25 +3203,25 @@ init();
       ? cfg.posX
       : (typeof cfg.bannerPosX === 'number'
         ? cfg.bannerPosX
-        : (cropParts.length === 3 && !Number.isNaN(cropParts[0]) ? cropParts[0] : (subInfo.posX ?? 50)));
+        : (cropParts.length === 3 && !Number.isNaN(cropParts[0]) ? cropParts[0] : (parsedPreset.posX ?? 50)));
     const posY = typeof cfg.posY === 'number'
       ? cfg.posY
       : (typeof cfg.bannerPosY === 'number'
         ? cfg.bannerPosY
-        : (cropParts.length === 3 && !Number.isNaN(cropParts[1]) ? cropParts[1] : (subInfo.posY ?? 50)));
+        : (cropParts.length === 3 && !Number.isNaN(cropParts[1]) ? cropParts[1] : (parsedPreset.posY ?? 50)));
     const zoom = typeof cfg.zoom === 'number'
       ? cfg.zoom
       : (typeof cfg.bannerZoom === 'number'
         ? cfg.bannerZoom
-        : (cropParts.length === 3 && !Number.isNaN(cropParts[2]) ? cropParts[2] : (subInfo.zoom ?? 100)));
+        : (cropParts.length === 3 && !Number.isNaN(cropParts[2]) ? cropParts[2] : (parsedPreset.zoom ?? 100)));
 
-    let presetVal = cfg.preset || cfg.bannerPreset || (imgUrl ? 'custom' : 'none');
+    let presetVal = parsedPreset.preset;
     if (imgUrl && presetVal === 'none') presetVal = 'custom';
 
     return {
       preset: presetVal,
       title: cfg.title || cfg.bannerTitle || '',
-      subtitle: subInfo.cleanSub,
+      subtitle: cfg.subtitle || cfg.bannerSubtitle || '',
       customImageUrl: imgUrl,
       posX: Math.min(100, Math.max(0, posX)),
       posY: Math.min(100, Math.max(0, posY)),
@@ -3276,11 +3291,11 @@ init();
 
   function applyBannerToSessionObject(s, normalized) {
     if (!s || typeof s !== 'object') return;
+    const encodedPreset = encodePresetWithCrop(normalized);
     const cropTag = `${Math.round(normalized.posX)},${Math.round(normalized.posY)},${Math.round(normalized.zoom)}`;
-    const subWithCrop = attachCropToText(normalized.subtitle, normalized);
 
     s.banner = {
-      preset: normalized.preset,
+      preset: encodedPreset,
       title: normalized.title,
       subtitle: normalized.subtitle,
       customImageUrl: normalized.customImageUrl,
@@ -3289,9 +3304,9 @@ init();
       zoom: normalized.zoom,
       updatedAt: normalized.updatedAt,
     };
-    s.bannerPreset = normalized.preset;
+    s.bannerPreset = encodedPreset;
     s.bannerTitle = normalized.title;
-    s.bannerSubtitle = subWithCrop;
+    s.bannerSubtitle = normalized.subtitle;
     s.bannerImage = normalized.customImageUrl;
     s.bannerCrop = cropTag;
     s.bannerPosX = normalized.posX;
@@ -3352,8 +3367,9 @@ init();
 
   async function pushBannerToCloud(sessionKey, cfg, statusEl) {
     const saved = saveLocalBannerConfig(sessionKey, cfg);
+    const gasUrl = findGasEndpointUrl();
 
-    // 1. Update input asli di tab Kelola Soal agar state internal app.js ikut ter-update
+    // 1. Sinkronkan ke input asli di tab Kelola Soal agar state internal app.js ikut berubah
     const imgInp = document.querySelector('#banner-input-image');
     const titleInp = document.querySelector('#banner-input-title');
     const subInp = document.querySelector('#banner-input-subtitle');
@@ -3367,15 +3383,14 @@ init();
       titleInp.value = saved.title;
       titleInp.dispatchEvent(new Event('input', { bubbles: true }));
     }
-    if (subInp) {
-      subInp.value = attachCropToText(saved.subtitle, saved);
+    if (subInp && saved.subtitle) {
+      subInp.value = saved.subtitle;
       subInp.dispatchEvent(new Event('input', { bubbles: true }));
-      subInp.dispatchEvent(new Event('change', { bubbles: true }));
     }
 
-    // 2. Picu klik tombol simpan/sync bawaan app.js sehingga POST menggunakan payload & action asli app.js
+    // 2. Picu tombol simpan/sync bawaan app.js agar POST dikirim memakai skema asli Google Sheets Anda
     const nativeBtns = Array.from(document.querySelectorAll('button')).filter((b) =>
-      /simpan sekarang|simpan perubahan|sync sekarang|sync cloud|simpan & sync/i.test((b.textContent || '').trim()) &&
+      /simpan sekarang|simpan perubahan|sync sekarang|sync cloud/i.test((b.textContent || '').trim()) &&
       b.id !== 'quiz-banner-save-sync'
     );
     nativeBtns.forEach((btn) => {
@@ -3383,34 +3398,38 @@ init();
     });
 
     if (statusEl) {
-      const gasUrl = findGasEndpointUrl();
-      statusEl.textContent = gasUrl
-        ? `Tersimpan & disinkronkan (${Math.round(saved.posX)}%, ${Math.round(saved.posY)}%, zoom ${Math.round(saved.zoom)}%).`
-        : 'Tersimpan lokal (pastikan URL Apps Script sudah terhubung di Preferences).';
+      if (!gasUrl) {
+        statusEl.textContent = 'URL Server belum diatur di Preferences.';
+      } else if (saved.customImageUrl.startsWith('data:') && saved.customImageUrl.length > 16000) {
+        statusEl.textContent = 'Gambar terkompresi & tersimpan. Klik Simpan Perubahan di Kelola Soal jika perlu.';
+      } else {
+        statusEl.textContent = `Tersinkron (${Math.round(saved.posX)}%, ${Math.round(saved.posY)}%, zoom ${Math.round(saved.zoom)}%). Buka ulang link di iPhone.`;
+      }
     }
   }
 
+  // Kompresi ultra-ringan (<= 14.500 karakter) agar tidak pernah ditolak sel Google Sheets maupun lambat di iPhone
   function compressImageToDataUrl(file) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => {
         const img = new Image();
         img.onload = () => {
-          let maxW = 640;
-          let quality = 0.62;
+          let maxW = 560;
+          let quality = 0.56;
           let dataUrl = '';
 
-          for (let attempt = 0; attempt < 6; attempt++) {
+          for (let attempt = 0; attempt < 7; attempt++) {
             const scale = img.width > maxW ? maxW / img.width : 1;
             const canvas = document.createElement('canvas');
-            canvas.width = Math.max(200, Math.round(img.width * scale));
-            canvas.height = Math.max(85, Math.round(img.height * scale));
+            canvas.width = Math.max(180, Math.round(img.width * scale));
+            canvas.height = Math.max(76, Math.round(img.height * scale));
             const ctx = canvas.getContext('2d');
             ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
             dataUrl = canvas.toDataURL('image/jpeg', quality);
-            if (dataUrl.length <= 24000) break;
+            if (dataUrl.length <= 14500) break;
             maxW = Math.round(maxW * 0.78);
-            quality = Math.max(0.30, quality - 0.1);
+            quality = Math.max(0.28, quality - 0.08);
           }
 
           resolve(dataUrl);
@@ -3488,6 +3507,10 @@ init();
     if (zoomSlider && document.activeElement !== zoomSlider) {
       zoomSlider.value = String(Math.round(cfg.zoom));
     }
+    const urlBarInput = document.querySelector('#quiz-banner-url-bar-input');
+    if (urlBarInput && document.activeElement !== urlBarInput && !cfg.customImageUrl.startsWith('data:')) {
+      urlBarInput.value = cfg.customImageUrl;
+    }
 
     ensureBannerCropEditorControls(bannerEl);
   }
@@ -3523,16 +3546,17 @@ init();
       cropBar.className = 'quiz-banner-crop-bar';
       cropBar.innerHTML = `
         <div class="quiz-banner-crop-controls">
-          <span style="font-size:12px;font-weight:600;">Geser gambar langsung pada banner</span>
+          <span style="font-size:12px;font-weight:600;">Geser gambar pada banner</span>
           <label class="quiz-banner-zoom-group">
             <span>Zoom</span>
             <input type="range" id="quiz-banner-zoom-slider" min="100" max="250" step="1" value="100" />
           </label>
           <span class="quiz-banner-coord-pill" id="quiz-banner-coord-pill">Zoom: 100% • Posisi: 50%, 50%</span>
+          <input type="url" id="quiz-banner-url-bar-input" class="quiz-banner-url-input" placeholder="Tempel URL gambar / Google Drive..." />
         </div>
         <div class="quiz-banner-crop-actions">
           <label class="btn btn-glass" style="margin:0;">
-            Ganti Gambar
+            Upload File
             <input type="file" id="quiz-banner-file-input" accept="image/*" style="display:none;" />
           </label>
           <button type="button" class="btn btn-glass" id="quiz-banner-reset-crop">Reset</button>
@@ -3572,11 +3596,6 @@ init();
         if (!isDragging) return;
         isDragging = false;
         try { bannerEl.releasePointerCapture(e.pointerId); } catch {}
-        clearTimeout(autoSyncTimer);
-        autoSyncTimer = setTimeout(() => {
-          const key = getActiveSessionKey();
-          pushBannerToCloud(key, getSessionBannerConfig(key), document.querySelector('#quiz-banner-sync-note'));
-        }, 700);
       };
       bannerEl.addEventListener('pointerup', endDrag);
       bannerEl.addEventListener('pointercancel', endDrag);
@@ -3589,11 +3608,26 @@ init();
         applyBannerVisuals();
       });
 
+      cropBar.querySelector('#quiz-banner-url-bar-input')?.addEventListener('change', async (e) => {
+        const normalizedUrl = normalizeImageUrl(e.target.value);
+        e.target.value = normalizedUrl;
+        const key = getActiveSessionKey();
+        const cfg = getSessionBannerConfig(key);
+        cfg.preset = normalizedUrl ? 'custom' : 'none';
+        cfg.customImageUrl = normalizedUrl;
+        cfg.posX = 50;
+        cfg.posY = 50;
+        cfg.zoom = 100;
+        const saved = saveLocalBannerConfig(key, cfg);
+        applyBannerVisuals();
+        await pushBannerToCloud(key, saved, document.querySelector('#quiz-banner-sync-note'));
+      });
+
       cropBar.querySelector('#quiz-banner-file-input')?.addEventListener('change', async (e) => {
         const file = e.target.files?.[0];
         if (!file) return;
         const note = document.querySelector('#quiz-banner-sync-note');
-        if (note) note.textContent = 'Mengompresi & mengunggah gambar...';
+        if (note) note.textContent = 'Mengompresi gambar agar ringan di semua device...';
         try {
           const dataUrl = await compressImageToDataUrl(file);
           const key = getActiveSessionKey();
@@ -3630,8 +3664,7 @@ init();
     }
   }
 
-  // Intercept setiap POST/GET ke Google Apps Script:
-  // Otomatis sisipkan bannerCrop/bannerImage ke semua objek sesi pada request POST asli app.js!
+  // Intercept setiap POST/GET ke Google Apps Script agar banner & koordinat crop ikut tersimpan & terbaca otomatis
   const prevFetch = window.fetch.bind(window);
   window.fetch = async function (...args) {
     const urlStr = typeof args[0] === 'string' ? args[0] : (args[0]?.url || '');
@@ -3695,7 +3728,6 @@ init();
           setTimeout(applyBannerVisuals, 60);
           setTimeout(applyBannerVisuals, 300);
           setTimeout(applyBannerVisuals, 800);
-          setTimeout(applyBannerVisuals, 1500);
         }
       }).catch(() => {});
     }
@@ -3744,5 +3776,5 @@ init();
     setTimeout(applyBannerVisuals, 1500);
   }
 })();
-// --- V48 DIRECT DOM & CLOUD STATE BANNER SYNC END ---
+// --- V49 GOOGLE FORMS STYLE BANNER SYNC END ---
 
