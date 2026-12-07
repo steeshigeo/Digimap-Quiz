@@ -847,7 +847,30 @@
       await syncFromCloud(false);
       renderResultsView();
     });
-    $('#btn-export-csv').addEventListener('click', exportResultsCsv);
+    const exportToggle = $('#btn-export-toggle');
+    const exportMenu = $('#export-dropdown-menu');
+    exportToggle?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (!exportMenu) return;
+      const isHidden = exportMenu.classList.toggle('hidden');
+      exportToggle.setAttribute('aria-expanded', String(!isHidden));
+    });
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#export-dropdown-wrap') && exportMenu && !exportMenu.classList.contains('hidden')) {
+        exportMenu.classList.add('hidden');
+        exportToggle?.setAttribute('aria-expanded', 'false');
+      }
+    });
+    $('#btn-export-xlsx')?.addEventListener('click', () => {
+      exportMenu?.classList.add('hidden');
+      exportToggle?.setAttribute('aria-expanded', 'false');
+      exportResultsXlsx();
+    });
+    $('#btn-export-csv')?.addEventListener('click', () => {
+      exportMenu?.classList.add('hidden');
+      exportToggle?.setAttribute('aria-expanded', 'false');
+      exportResultsCsv();
+    });
     $('#btn-clear-results').addEventListener('click', clearAllResults);
     $('#results-filter-q').addEventListener('input', renderResultsTable);
     $('#results-filter-status').addEventListener('change', renderResultsTable);
@@ -2054,6 +2077,104 @@
     await gasPost({ action: 'clearResults', sessionId: targetId }).catch(() => {});
     renderResultsView();
     showToast('Hasil kuis berhasil direset.');
+  }
+
+
+  function buildExportRows() {
+    const paired = buildPairedResults();
+    const headers = [
+      'Tanggal Sesi',
+      'Materi Kuis',
+      'Nama',
+      'NIK',
+      'Store',
+      'Type Store',
+      'Positions',
+      'Trainer HO',
+      'AM',
+      'RH',
+      'Pre-Test (%)',
+      'Post-Test (%)',
+      'Peningkatan (%)',
+    ];
+    const rows = paired.map((r) => {
+      const p = r.participant || {};
+      return [
+        r.sessionDate || '',
+        r.sessionTitle || '',
+        p.nama || '',
+        p.nik || '',
+        p.store || '',
+        p.typeStore || '',
+        p.positions || '',
+        p.trainerHo || '',
+        p.am || '',
+        p.rh || '',
+        r.pre ? r.pre.percentage : '',
+        r.post ? r.post.percentage : '',
+        r.gainPercentage ?? '',
+      ];
+    });
+    return { headers, rows };
+  }
+
+  function exportResultsXlsx() {
+    const { headers, rows } = buildExportRows();
+    const xmlEsc = (v) =>
+      String(v ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+
+    const toCell = (val, isHeader = false) => {
+      if (!isHeader && typeof val === 'number' && Number.isFinite(val)) {
+        return `<Cell><Data ss:Type="Number">${val}</Data></Cell>`;
+      }
+      const styleAttr = isHeader ? ' ss:StyleID="HeaderStyle"' : '';
+      return `<Cell${styleAttr}><Data ss:Type="String">${xmlEsc(val)}</Data></Cell>`;
+    };
+
+    const headerRowXml = `<Row ss:StyleID="HeaderRow">${headers.map((h) => toCell(h, true)).join('')}</Row>`;
+    const dataRowsXml = rows
+      .map((r) => `<Row>${r.map((c) => toCell(c, false)).join('')}</Row>`)
+      .join('');
+
+    const workbookXml = `<?xml version="1.0" encoding="UTF-8"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+  xmlns:o="urn:schemas-microsoft-com:office:office"
+  xmlns:x="urn:schemas-microsoft-com:office:excel"
+  xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"
+  xmlns:html="http://www.w3.org/TR/REC-html40">
+  <Styles>
+    <Style ss:ID="Default" ss:Name="Normal">
+      <Alignment ss:Vertical="Center"/>
+      <Font ss:FontName="Calibri" ss:Size="11"/>
+    </Style>
+    <Style ss:ID="HeaderRow">
+      <Font ss:FontName="Calibri" ss:Size="11" ss:Bold="1" ss:Color="#FFFFFF"/>
+      <Interior ss:Color="#0A84FF" ss:Pattern="Solid"/>
+    </Style>
+    <Style ss:ID="HeaderStyle">
+      <Font ss:FontName="Calibri" ss:Size="11" ss:Bold="1" ss:Color="#FFFFFF"/>
+      <Interior ss:Color="#0A84FF" ss:Pattern="Solid"/>
+    </Style>
+  </Styles>
+  <Worksheet ss:Name="Hasil Kuis">
+    <Table>
+      ${headerRowXml}
+      ${dataRowsXml}
+    </Table>
+  </Worksheet>
+</Workbook>`;
+
+    const blob = new Blob([workbookXml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `rekap-digimap-quiz-${todayIso()}.xlsx`;
+    a.click();
+    showToast('File rekap (.xlsx) berhasil diunduh!');
   }
 
   function exportResultsCsv() {
