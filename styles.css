@@ -2078,3 +2078,184 @@ table.results-table {
   0%, 100% { transform: scale(1); opacity: 1; }
   50% { transform: scale(1.3); opacity: 0.65; }
 }
+
+
+/* v18 Complete Uniform Capsules, Rounded Columns & Sync Button Placement */
+
+/* 1. Sync status + tombol Sinkronisasi Sekarang di sampingnya */
+.rt-sync-top {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  flex-wrap: wrap !important;
+}
+
+.rt-sync-text-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rt-sync-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.rt-sync-now-btn {
+  border-radius: 999px !important;
+  height: 36px !important;
+  padding: 0 16px !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  white-space: nowrap !important;
+}
+
+/* 2. Semua Capsule & Pill wajib full rounded (999px) dengan spesifisitas tinggi */
+/* a. View Form Kuis: Pre-Test & Post-Test switcher + pills */
+body #tab-form .quiz-type-switch,
+body #tab-form .quiz-mode-switch,
+body #tab-form .mode-switch,
+body #tab-form .segmented,
+body #tab-form .segmented-control,
+body #tab-form .mode-pills,
+body #tab-form .pill-group,
+body .quiz-type-switch,
+body .quiz-mode-switch,
+body .mode-switch,
+body .segmented,
+body .segmented-control {
+  border-radius: 999px !important;
+  overflow: hidden;
+}
+
+body #tab-form .quiz-type-switch > *,
+body #tab-form .quiz-mode-switch > *,
+body #tab-form .mode-switch > *,
+body #tab-form .segmented > *,
+body #tab-form .segmented-control > *,
+body #tab-form .mode-pill,
+body #tab-form .mode-btn,
+body #tab-form .quiz-mode-pill,
+body #tab-form [data-quiz-type],
+body #tab-form [data-mode],
+body #btn-mode-pre,
+body #btn-mode-post {
+  border-radius: 999px !important;
+}
+
+/* b. Sesi & Tanggal Kuis: capsule tanggal, badge soal, dan dropdown sesi */
+body #session-manager-bar,
+body .session-bar-wrap {
+  border-radius: 22px !important;
+}
+
+body #session-manager-bar .session-date-pill,
+body #session-manager-bar .session-badge,
+body #session-manager-bar .pill,
+body #session-manager-bar .badge,
+body #session-manager-bar .chip,
+body #session-manager-bar span[class*="pill"],
+body #session-manager-bar span[class*="badge"],
+body #session-manager-bar span[class*="date"],
+body #session-manager-bar select,
+body #session-manager-bar button,
+body #session-selector,
+body #session-date-pill,
+body .session-pill {
+  border-radius: 999px !important;
+}
+
+/* c. Hasil & Rekap: Refresh, Export, Reset Semua Hasil, Sesi, Semua Trainer HO, Semua Status */
+body #tab-results .btn,
+body #tab-results .btn-glass,
+body #tab-results .btn-ghost,
+body #tab-results .btn-primary,
+body #tab-results .btn-danger,
+body #tab-results .btn-danger-outline,
+body #tab-results button:not(.export-popup-option),
+body #tab-results select,
+body #tab-results .form-select,
+body #tab-results .filter-select,
+body #btn-refresh-results,
+body #btn-export-toggle,
+body #btn-clear-results,
+body #results-filter-session,
+body #results-filter-trainer,
+body #results-filter-status,
+body .rt-sync-pill-mini {
+  border-radius: 999px !important;
+}
+
+/* d. Seluruh tombol & badge capsule di tab lain (Kelola Soal, Preferences, Tabel Aksi) */
+body .btn,
+body .btn-glass,
+body .btn-ghost,
+body .btn-primary,
+body .btn-secondary,
+body .btn-danger,
+body .btn-danger-outline,
+body .btn-xs,
+body .btn-sm,
+body .tab-btn,
+body .nav-pill,
+body .badge,
+body .status-badge,
+body .score-pill,
+body .gain-pill,
+body .chip,
+body .tag {
+  border-radius: 999px !important;
+}
+
+/* 3. Seragamkan semua kolom, input, select, card & tabel menjadi rounded yang konsisten */
+body input[type="text"],
+body input[type="number"],
+body input[type="date"],
+body input[type="time"],
+body input[type="datetime-local"],
+body input[type="email"],
+body input[type="password"],
+body input[type="search"],
+body textarea,
+body .form-control,
+body .form-input,
+body .std-input,
+body #name-search-input,
+body #results-filter-q,
+body .search-box,
+body .autocomplete-list,
+body .autocomplete-dropdown {
+  border-radius: 16px !important;
+}
+
+/* Select non-filter (mis. di Kelola Soal / Preferences / Form) tetap rounded 16px jika bukan pill bar */
+body #tab-builder select,
+body #tab-settings select,
+body #tab-form select {
+  border-radius: 16px !important;
+}
+
+/* Kartu, kotak informasi identitas, kolom detail, dan container tabel */
+body .card,
+body .panel-card,
+body .settings-card,
+body .glass-card,
+body .stat-card,
+body .kpi-card,
+body .info-box,
+body .detail-box,
+body .detail-field,
+body .autofill-field,
+body .staff-meta-box,
+body .question-card,
+body .builder-card,
+body .option-row,
+body .choice-item,
+body .table-wrap,
+body .results-table-wrap,
+body .modal-card {
+  border-radius: 20px !important;
+}

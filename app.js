@@ -2325,9 +2325,54 @@ document.addEventListener('click', (e) => {
     return now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   }
 
+  function cleanupRecapSyncSectionAndRelocateBtn() {
+    const prefTab =
+      document.querySelector('#tab-settings') ||
+      document.querySelector('#tab-preferences') ||
+      document.querySelector('[data-tab-panel="settings"]');
+    if (!prefTab) return;
+
+    // Cari tombol "Sinkronisasi Sekarang"
+    const allBtns = Array.from(prefTab.querySelectorAll('button'));
+    const syncNowBtn =
+      document.querySelector('#btn-sync-now') ||
+      document.querySelector('#btn-sync-participants') ||
+      allBtns.find((b) => /sinkronisasi sekarang/i.test(b.textContent || ''));
+
+    // Cari blok/card "Sinkronisasi Data Staff (Tab Recap)"
+    const headings = Array.from(prefTab.querySelectorAll('h1, h2, h3, h4, .card-title, .section-title, strong, label'));
+    const recapHeading = headings.find((el) => /sinkronisasi data staff/i.test(el.textContent || ''));
+    const recapCard = recapHeading
+      ? recapHeading.closest('.card, .panel-card, .settings-card, .box, section, .form-group, div')
+      : null;
+
+    // Pindahkan tombol "Sinkronisasi Sekarang" ke sebelah kanan atas #rt-sync-banner (samping sync status)
+    const actionsSlot = document.querySelector('#rt-sync-actions');
+    if (syncNowBtn && actionsSlot && !actionsSlot.contains(syncNowBtn)) {
+      syncNowBtn.classList.add('rt-sync-now-btn');
+      actionsSlot.appendChild(syncNowBtn);
+    }
+
+    // Hapus section/card "Sinkronisasi Data Staff (Tab Recap)" yang di bawah
+    if (recapCard && recapCard !== prefTab && !recapCard.contains(document.querySelector('#rt-sync-banner'))) {
+      recapCard.remove();
+    } else if (recapHeading) {
+      // Fallback jika recapHeading berada di dalam card yang sama dengan setting lain
+      let node = recapHeading.parentElement;
+      if (node && node !== prefTab && !node.contains(document.querySelector('#rt-sync-banner'))) {
+        node.remove();
+      } else {
+        recapHeading.remove();
+      }
+    }
+  }
+
   function ensureSyncWidgets() {
-    // 1. Banner detail + progress bar di tab Preferences
-    const prefTab = document.querySelector('#tab-settings') || document.querySelector('#tab-preferences') || document.querySelector('[data-tab-panel="settings"]');
+    const prefTab =
+      document.querySelector('#tab-settings') ||
+      document.querySelector('#tab-preferences') ||
+      document.querySelector('[data-tab-panel="settings"]');
+
     if (prefTab && !document.querySelector('#rt-sync-banner')) {
       const targetAnchor = prefTab.querySelector('.card, .panel-card, .settings-card') || prefTab;
       const banner = document.createElement('div');
@@ -2337,9 +2382,12 @@ document.addEventListener('click', (e) => {
         <div class="rt-sync-top">
           <div class="rt-sync-status-left">
             <span class="rt-sync-dot"></span>
-            <span id="rt-sync-label">Siap sinkronisasi dengan Google Sheets</span>
+            <div class="rt-sync-text-group">
+              <span id="rt-sync-label">Siap sinkronisasi dengan Google Sheets</span>
+              <span class="rt-sync-meta" id="rt-sync-time">Belum ada aktivitas sync</span>
+            </div>
           </div>
-          <span class="rt-sync-meta" id="rt-sync-time">Belum ada aktivitas sync</span>
+          <div class="rt-sync-actions" id="rt-sync-actions"></div>
         </div>
         <div class="rt-sync-track">
           <div class="rt-sync-fill" id="rt-sync-fill"></div>
@@ -2348,7 +2396,9 @@ document.addEventListener('click', (e) => {
       targetAnchor.appendChild(banner);
     }
 
-    // 2. Pill status real-time di sebelah tombol Refresh pada Hasil & Rekap
+    cleanupRecapSyncSectionAndRelocateBtn();
+
+    // Pill status real-time di sebelah tombol Refresh pada Hasil & Rekap
     const refreshBtn = document.querySelector('#btn-refresh-results');
     if (refreshBtn && refreshBtn.parentElement && !document.querySelector('#rt-sync-pill-mini')) {
       const mini = document.createElement('span');
@@ -2416,7 +2466,6 @@ document.addEventListener('click', (e) => {
     updateSyncState('error', `Sync Gagal: ${errMsg || 'Tidak dapat terhubung ke server'}`, `Gagal pada: ${formatTimeNow()}`, 100);
   }
 
-  // Intercept fetch ke Google Apps Script untuk melacak status sync secara real time
   const origFetch = window.fetch.bind(window);
   window.fetch = async function (...args) {
     const urlStr = typeof args[0] === 'string' ? args[0] : (args[0]?.url || '');
@@ -2455,9 +2504,13 @@ document.addEventListener('click', (e) => {
   };
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', ensureSyncWidgets);
+    document.addEventListener('DOMContentLoaded', () => {
+      ensureSyncWidgets();
+      setTimeout(ensureSyncWidgets, 350);
+    });
   } else {
     ensureSyncWidgets();
+    setTimeout(ensureSyncWidgets, 350);
   }
 })();
 // --- REALTIME SYNC MONITOR END ---
