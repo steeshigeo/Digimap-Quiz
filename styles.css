@@ -2466,10 +2466,9 @@ body .modal-card {
   border-radius: 26px !important;
 }
 
+/* v21 30% Reduced Rounding (10px Columns, 12.5px Cards) */
 
-/* v20 Balanced Moderate Rounding (14px Columns, 18px Cards) */
-
-/* 1. Kolom input, select, search box, dan textarea dibuat rounded sedang (14px) */
+/* 1. Kolom input, select, search box, dan textarea dikurangi 30% (14px -> 10px) */
 body input[type="text"],
 body input[type="number"],
 body input[type="date"],
@@ -2497,12 +2496,12 @@ body .b-question,
 body .b-desc,
 body .b-opt-text,
 body .b-short-answer {
-  border-radius: 14px !important;
-  padding-left: 14px !important;
-  padding-right: 14px !important;
+  border-radius: 10px !important;
+  padding-left: 13px !important;
+  padding-right: 13px !important;
 }
 
-/* 2. Kolom detail identitas staff, kotak info, & baris pilihan jawaban (14px) */
+/* 2. Kolom detail identitas staff, kotak info, & baris pilihan jawaban (14px -> 10px) */
 body .detail-field,
 body .autofill-field,
 body .staff-meta-box,
@@ -2515,12 +2514,12 @@ body .quiz-option,
 body .answer-option,
 body .option-pill,
 body .summary-pill-row {
-  border-radius: 14px !important;
-  padding-left: 14px !important;
-  padding-right: 14px !important;
+  border-radius: 10px !important;
+  padding-left: 13px !important;
+  padding-right: 13px !important;
 }
 
-/* 3. Kartu kontainer, tabel, banner sync & modal (18px) */
+/* 3. Kartu kontainer, tabel, banner sync & modal dikurangi 30% (18px -> 12.5px) */
 body .card,
 body .panel-card,
 body .settings-card,
@@ -2534,7 +2533,27 @@ body .results-table-wrap,
 body .rt-sync-banner,
 body .modal-card,
 body #session-manager-bar {
-  border-radius: 18px !important;
+  border-radius: 12.5px !important;
+}
+
+body .table-wrap thead tr:first-child th:first-child,
+body .results-table-wrap thead tr:first-child th:first-child {
+  border-top-left-radius: 10px !important;
+}
+
+body .table-wrap thead tr:first-child th:last-child,
+body .results-table-wrap thead tr:first-child th:last-child {
+  border-top-right-radius: 10px !important;
+}
+
+body .table-wrap tbody tr:last-child td:first-child,
+body .results-table-wrap tbody tr:last-child td:first-child {
+  border-bottom-left-radius: 10px !important;
+}
+
+body .table-wrap tbody tr:last-child td:last-child,
+body .results-table-wrap tbody tr:last-child td:last-child {
+  border-bottom-right-radius: 10px !important;
 }
 
 /* 4. Tombol & badge kecil tetap rounded pill (999px) */
