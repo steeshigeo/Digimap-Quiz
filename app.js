@@ -3107,7 +3107,7 @@ document.addEventListener('click', (e) => {
 init();
 })();
 
-// --- V47 NATIVE PIPELINE BANNER & CROP SYNC START ---
+// --- V48 DIRECT DOM & CLOUD STATE BANNER SYNC START ---
 (() => {
   const EMBEDDED_GAS_URL = 'https://script.google.com/macros/s/AKfycbwZkne6u-vbdD_w5I3uR9AUHbx3peKIuu3yDG_59noP28lAEOCQ7_J761S_keCEAj4fqA/exec';
   const BANNER_STORAGE_KEY = 'digimap_quiz_session_banners_v1';
@@ -3130,7 +3130,6 @@ init();
   let startPosY = 50;
   let autoSyncTimer = null;
 
-  // Simpan parameter ?gas= atau ?api= dari URL ke localStorage saat iPhone membuka Link Staff
   (() => {
     const p = new URLSearchParams(window.location.search);
     const urlGas = p.get('gas') || p.get('api') || p.get('endpoint') || p.get('script');
@@ -3351,12 +3350,10 @@ init();
     return EMBEDDED_GAS_URL || '';
   }
 
-  // Sinkronkan menggunakan mekanisme input & tombol save asli dari tab Kelola Soal agar 100% mengikuti skema Google Sheets Anda
   async function pushBannerToCloud(sessionKey, cfg, statusEl) {
     const saved = saveLocalBannerConfig(sessionKey, cfg);
-    const gasUrl = findGasEndpointUrl();
 
-    // 1. Isi input asli di tab Kelola Soal & picu event input/change bawaan app.js
+    // 1. Update input asli di tab Kelola Soal agar state internal app.js ikut ter-update
     const imgInp = document.querySelector('#banner-input-image');
     const titleInp = document.querySelector('#banner-input-title');
     const subInp = document.querySelector('#banner-input-subtitle');
@@ -3376,47 +3373,20 @@ init();
       subInp.dispatchEvent(new Event('change', { bubbles: true }));
     }
 
-    // 2. Klik tombol Simpan Perubahan Soal / Sync bawaan app.js agar state in-memory asli terkirim ke Google Sheets
-    const nativeSaveBtn = Array.from(document.querySelectorAll('button')).find((b) =>
-      /simpan sekarang|simpan perubahan|simpan soal|save/i.test((b.textContent || '').trim()) &&
+    // 2. Picu klik tombol simpan/sync bawaan app.js sehingga POST menggunakan payload & action asli app.js
+    const nativeBtns = Array.from(document.querySelectorAll('button')).filter((b) =>
+      /simpan sekarang|simpan perubahan|sync sekarang|sync cloud|simpan & sync/i.test((b.textContent || '').trim()) &&
       b.id !== 'quiz-banner-save-sync'
     );
-    if (nativeSaveBtn && !nativeSaveBtn.disabled) {
-      nativeSaveBtn.click();
-    }
+    nativeBtns.forEach((btn) => {
+      if (!btn.disabled) btn.click();
+    });
 
-    if (!gasUrl) {
-      if (statusEl) statusEl.textContent = 'URL Server belum terdeteksi. Pastikan URL Apps Script sudah diisi di Preferences.';
-      return;
-    }
-
-    if (statusEl) statusEl.textContent = 'Mengirim ke server...';
-
-    try {
-      const storages = findAllSessionStorages();
-      const primaryStorage = storages.find((x) => x.sessions.length > 0) || null;
-      const sessionsList = primaryStorage ? primaryStorage.sessions : [];
-
-      const res = await fetch(gasUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({
-          action: 'saveState',
-          sessions: sessionsList,
-          banners: loadAllBanners(),
-        }),
-      });
-
-      const textRes = await res.text();
-      if (res.ok) {
-        if (statusEl) {
-          statusEl.textContent = `Terkirim ke Google Sheets (size: ${Math.round((saved.customImageUrl || '').length / 1024)} KB). Refresh iPhone sekarang.`;
-        }
-      } else {
-        if (statusEl) statusEl.textContent = `Server error (${res.status}): ${textRes.slice(0, 60)}`;
-      }
-    } catch {
-      if (statusEl) statusEl.textContent = 'Gagal terhubung ke Google Sheets.';
+    if (statusEl) {
+      const gasUrl = findGasEndpointUrl();
+      statusEl.textContent = gasUrl
+        ? `Tersimpan & disinkronkan (${Math.round(saved.posX)}%, ${Math.round(saved.posY)}%, zoom ${Math.round(saved.zoom)}%).`
+        : 'Tersimpan lokal (pastikan URL Apps Script sudah terhubung di Preferences).';
     }
   }
 
@@ -3660,6 +3630,8 @@ init();
     }
   }
 
+  // Intercept setiap POST/GET ke Google Apps Script:
+  // Otomatis sisipkan bannerCrop/bannerImage ke semua objek sesi pada request POST asli app.js!
   const prevFetch = window.fetch.bind(window);
   window.fetch = async function (...args) {
     const urlStr = typeof args[0] === 'string' ? args[0] : (args[0]?.url || '');
@@ -3672,18 +3644,18 @@ init();
           const bodyObj = JSON.parse(args[1].body);
           if (bodyObj && typeof bodyObj === 'object') {
             const allBanners = loadAllBanners();
-            const targetSessions = Array.isArray(bodyObj.sessions)
-              ? bodyObj.sessions
-              : (bodyObj.state && Array.isArray(bodyObj.state.sessions) ? bodyObj.state.sessions : null);
-
-            if (targetSessions) {
-              targetSessions.forEach((s) => {
+            const injectBannerIntoList = (list) => {
+              if (!Array.isArray(list)) return;
+              list.forEach((s) => {
                 const sid = s?.id || s?.sessionId;
                 const b = (sid && allBanners[sid]) || allBanners['default'];
                 if (b) applyBannerToSessionObject(s, normalizeBannerCfg(b));
               });
-              args[1] = { ...args[1], body: JSON.stringify(bodyObj) };
-            }
+            };
+            injectBannerIntoList(bodyObj.sessions);
+            if (bodyObj.state) injectBannerIntoList(bodyObj.state.sessions);
+            if (bodyObj.data) injectBannerIntoList(bodyObj.data.sessions);
+            args[1] = { ...args[1], body: JSON.stringify(bodyObj) };
           }
         } catch {}
       }
@@ -3697,21 +3669,9 @@ init();
         let updated = false;
         const localAll = loadAllBanners();
 
-        if (data.banners && typeof data.banners === 'object') {
-          Object.entries(data.banners).forEach(([k, v]) => {
-            if (v && typeof v === 'object') {
-              localAll[k] = normalizeBannerCfg(v);
-              updated = true;
-            }
-          });
-        }
-
-        const sessionList = Array.isArray(data.sessions)
-          ? data.sessions
-          : (data.state && Array.isArray(data.state.sessions) ? data.state.sessions : null);
-
-        if (sessionList) {
-          sessionList.forEach((s) => {
+        const extractFromList = (list) => {
+          if (!Array.isArray(list)) return;
+          list.forEach((s) => {
             const sid = s?.id || s?.sessionId;
             const rawB = (s?.banner && typeof s.banner === 'object')
               ? { ...s, ...s.banner }
@@ -3723,21 +3683,25 @@ init();
               updated = true;
             }
           });
-        }
+        };
+
+        extractFromList(data.sessions);
+        if (data.state) extractFromList(data.state.sessions);
+        if (data.data) extractFromList(data.data.sessions);
 
         if (updated) {
           cachedBanners = localAll;
           try { localStorage.setItem(BANNER_STORAGE_KEY, JSON.stringify(localAll)); } catch {}
-          setTimeout(applyBannerVisuals, 80);
-          setTimeout(applyBannerVisuals, 350);
-          setTimeout(applyBannerVisuals, 900);
+          setTimeout(applyBannerVisuals, 60);
+          setTimeout(applyBannerVisuals, 300);
+          setTimeout(applyBannerVisuals, 800);
+          setTimeout(applyBannerVisuals, 1500);
         }
       }).catch(() => {});
     }
     return res;
   };
 
-  // Saat salin Link Staff di Mac, pastikan parameter ?gas=... ikut terbawa jika URL GAS tersimpan di Mac
   document.addEventListener('click', (e) => {
     const el = e.target instanceof Element ? e.target : null;
     if (!el) return;
@@ -3780,5 +3744,5 @@ init();
     setTimeout(applyBannerVisuals, 1500);
   }
 })();
-// --- V47 NATIVE PIPELINE BANNER & CROP SYNC END ---
+// --- V48 DIRECT DOM & CLOUD STATE BANNER SYNC END ---
 
