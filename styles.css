@@ -1828,3 +1828,28 @@ body.student-only .admin-only-controls {
 .export-dropdown-item:hover {
   background: var(--accent-soft, rgba(10, 132, 255, 0.14));
 }
+
+
+/* Force Rounded Pill on Remaining Capsules */
+.mode-pill,
+.mode-btn,
+.quiz-mode-pill,
+.quiz-pill,
+.pill,
+.chip,
+.info-chip,
+.badge,
+.status-pill,
+.status-badge,
+.tag,
+.filter-pill,
+.segment-btn,
+.segmented-btn,
+.tab-pill,
+#session-date-pill,
+.session-bar-label,
+.session-select,
+.session-bar-right .btn,
+#btn-export-toggle {
+  border-radius: 999px !important;
+}
