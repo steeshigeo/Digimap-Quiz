@@ -1,31 +1,140 @@
 (() => {
   'use strict';
 
+  const EMBEDDED_GAS_URL = 'https://script.google.com/macros/s/AKfycbwZkne6u-vbdD_w5I3uR9AUHbx3peKIuu3yDG_59noP28lAEOCQ7_J761S_keCEAj4fqA/exec';
+
+  const LS_KEYS = {
+    CONFIG: 'digimap_quiz_config_v1',
+    QUESTIONS: 'digimap_quiz_questions_v1',
+    SUBMISSIONS: 'digimap_quiz_submissions_v1',
+  };
+
+  const DEFAULT_CONFIG = {
+    title: 'Kuis Test Digimap Knowledege Staff',
+    description:
+      'Lengkapi identitas Anda dengan mengetik nama lengkap pada kolom pencarian di bawah. Data store, NIK, dan atasan akan terisi otomatis. Selesaikan Pre-Test terlebih dahulu untuk membuka Post-Test.',
+    themeColor: '#0a84ff',
+    adminPin: '1234',
+    preTestEnabled: true,
+    postTestEnabled: true,
+    requirePreTestForPostTest: true,
+    allowRetakePre: false,
+    allowRetakePost: false,
+    timerEnabled: true,
+    preTestDurationMinutes: 15,
+    postTestDurationMinutes: 15,
+    autoSubmitOnTimeout: true,
+    shuffleQuestions: false,
+    shuffleOptions: false,
+    showScoreAfterSubmit: true,
+    showCorrectAnswers: true,
+    passingScore: 75,
+    preTestStartAt: '',
+    preTestEndAt: '',
+    postTestStartAt: '',
+    postTestEndAt: '',
+    gasUrl: EMBEDDED_GAS_URL,
+  };
+
+  const DEFAULT_QUESTIONS = [
+    {
+      id: 'q-1',
+      type: 'multiple_choice',
+      target: 'both',
+      prompt: 'Apa langkah pertama yang wajib dilakukan saat menyapa pelanggan yang baru masuk ke dalam store?',
+      description: 'Pilih satu jawaban yang paling sesuai dengan standar pelayanan store.',
+      options: [
+        { id: 'opt-1a', text: 'Menyambut dengan salam, senyum, dan kontak mata dalam 5 detik pertama' },
+        { id: 'opt-1b', text: 'Langsung menawarkan promo kartu kredit sebelum pelanggan melihat produk' },
+        { id: 'opt-1c', text: 'Menunggu pelanggan mendekati meja kasir terlebih dahulu' },
+        { id: 'opt-1d', text: 'Meminta pelanggan mengisi buku tamu sebelum melihat unit demo' },
+      ],
+      correctAnswers: ['opt-1a'],
+      points: 20,
+      required: true,
+      explanation: 'Greeting hangat dengan senyum dan kontak mata menciptakan kesan pertama yang profesional.',
+    },
+    {
+      id: 'q-2',
+      type: 'multiple_choice',
+      target: 'both',
+      prompt: 'Dalam proses probing kebutuhan pelanggan, pertanyaan apa yang paling efektif digunakan?',
+      description: '',
+      options: [
+        { id: 'opt-2a', text: 'Pertanyaan terbuka (Open-ended) seputar aktivitas dan kebutuhan penggunaan' },
+        { id: 'opt-2b', text: 'Pertanyaan tertutup yang hanya bisa dijawab Ya atau Tidak' },
+        { id: 'opt-2c', text: 'Langsung menyebutkan harga termahal agar terlihat premium' },
+        { id: 'opt-2d', text: 'Menanyakan apakah pelanggan hanya melihat-lihat saja' },
+      ],
+      correctAnswers: ['opt-2a'],
+      points: 20,
+      required: true,
+      explanation: 'Pertanyaan terbuka membantu menggali kebutuhan nyata pelanggan sehingga rekomendasi lebih akurat.',
+    },
+    {
+      id: 'q-3',
+      type: 'checkbox',
+      target: 'both',
+      prompt: 'Manakah hal-hal di bawah ini yang termasuk dalam persiapan pembukaan store (Opening Store Checklist)?',
+      description: 'Boleh memilih lebih dari satu jawaban.',
+      options: [
+        { id: 'opt-3a', text: 'Memastikan seluruh unit demo bersih, menyala, dan terhubung daya' },
+        { id: 'opt-3b', text: 'Mengecek kesiapan sistem kasir (POS) dan koneksi internet' },
+        { id: 'opt-3c', text: 'Memastikan penampilan dan grooming seluruh tim sesuai standar' },
+        { id: 'opt-3d', text: 'Menutup akses pintu masuk hingga pukul 12.00 siang' },
+      ],
+      correctAnswers: ['opt-3a', 'opt-3b', 'opt-3c'],
+      points: 20,
+      required: true,
+      explanation: 'Kebersihan unit demo, kesiapan POS/internet, dan grooming tim wajib dicek sebelum toko beroperasi.',
+    },
+    {
+      id: 'q-4',
+      type: 'true_false',
+      target: 'both',
+      prompt: 'Pencatatan registrasi email SEED dan pemadanan data karyawan di store harus selalu diperbarui sesuai penempatan aktual.',
+      description: '',
+      options: [
+        { id: 'true', text: 'Benar' },
+        { id: 'false', text: 'Salah' },
+      ],
+      correctAnswers: ['true'],
+      points: 20,
+      required: true,
+      explanation: 'Data pemadanan dan email SEED yang akurat memastikan tracking training dan pelaporan tepat sasaran.',
+    },
+    {
+      id: 'q-5',
+      type: 'short_answer',
+      target: 'both',
+      prompt: 'Sebutkan istilah metode penjualan dengan menawarkan produk pelengkap (seperti casing, proteksi, atau aksesori) yang relevan dengan perangkat utama pelanggan!',
+      description: 'Contoh jawaban singkat (1-2 kata), misal: Cross selling / Upselling.',
+      options: [],
+      correctAnswers: ['cross selling', 'cross-selling', 'crosseling', 'add on', 'add-on'],
+      points: 20,
+      required: true,
+      explanation: 'Cross-selling adalah menawarkan produk pelengkap yang sesuai dengan kebutuhan produk utama pelanggan.',
+    },
+  ];
+
   const state = {
     activeTab: 'form',
     quizType: 'pre',
-    publicConfig: null,
-    questionCounts: { pre: 0, post: 0 },
-    availability: { pre: { open: true }, post: { open: true } },
+    participants: [],
+    config: null,
+    questions: [],
+    submissions: [],
     selectedParticipant: null,
     participantStatus: null,
-    activeAttempt: null, // { session, questions }
+    activeAttempt: null,
     timerInterval: null,
-    clockOffsetMs: 0,
     submitting: false,
-
-    // Search autocomplete
     suggestResults: [],
     suggestIndex: -1,
     searchDebounce: null,
-
-    // Admin
     adminPin: sessionStorage.getItem('kuis_admin_pin') || '',
     adminVerified: false,
-    adminConfig: null,
-    adminQuestions: [],
     builderDirty: false,
-    adminResults: { submissions: [], paired: [] },
     pendingAdminTab: null,
   };
 
@@ -50,14 +159,12 @@
     x: '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
     copy: '<rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
     trash: '<polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
-    refresh: '<polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>',
     alert: '<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>',
     shieldCheck: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
   };
 
   function svgIcon(name, size = 16, extraClass = '') {
-    const inner = ICONS[name] || '';
-    return `<svg class="ui-icon ${extraClass}" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
+    return `<svg class="ui-icon ${extraClass}" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
   }
 
   function escapeHtml(str) {
@@ -70,10 +177,7 @@
   }
 
   function getInitials(name) {
-    const parts = String(name || '')
-      .trim()
-      .split(/\s+/)
-      .filter(Boolean);
+    const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
     if (!parts.length) return 'ST';
     if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
     return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
@@ -92,12 +196,8 @@
     const next = current === 'dark' ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', next);
     document.documentElement.style.colorScheme = next;
-    try {
-      localStorage.setItem('kuis_theme', next);
-    } catch {}
-    if (state.publicConfig?.themeColor) {
-      applyTheme(state.publicConfig.themeColor);
-    }
+    try { localStorage.setItem('kuis_theme', next); } catch {}
+    if (state.config?.themeColor) applyTheme(state.config.themeColor);
   }
 
   function applyTheme(hex) {
@@ -121,69 +221,135 @@
 
   function hexToRgba(hex, alpha) {
     const num = parseInt(hex.slice(1), 16);
-    const r = (num >> 16) & 0xff;
-    const g = (num >> 8) & 0xff;
-    const b = num & 0xff;
-    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    return `rgba(${(num >> 16) & 0xff}, ${(num >> 8) & 0xff}, ${num & 0xff}, ${alpha})`;
   }
 
-  async function api(url, opts = {}) {
-    const headers = { ...(opts.headers || {}) };
-    if (opts.body && !(opts.body instanceof FormData)) {
-      headers['Content-Type'] = 'application/json';
-    }
-    if (state.adminPin) {
-      headers['x-admin-pin'] = state.adminPin;
-    }
-    const res = await fetch(url, { ...opts, headers });
-    const text = await res.text();
-    let data = {};
+  function getParticipantKey(p) {
+    const nik = String(p.nik || '').trim();
+    if (nik && nik !== '0' && nik !== '-') return `nik:${nik}`;
+    return `name:${String(p.nama || '').trim().toLowerCase()}|${String(p.store || '').trim().toLowerCase()}`;
+  }
+
+  function loadLocalStore() {
     try {
-      data = text ? JSON.parse(text) : {};
+      const savedCfg = JSON.parse(localStorage.getItem(LS_KEYS.CONFIG) || 'null');
+      state.config = {
+        ...DEFAULT_CONFIG,
+        ...(savedCfg || {}),
+        adminPin: (savedCfg && savedCfg.adminPin) || '1234',
+        gasUrl: EMBEDDED_GAS_URL,
+      };
+      const savedQs = JSON.parse(localStorage.getItem(LS_KEYS.QUESTIONS) || 'null');
+      state.questions = Array.isArray(savedQs) && savedQs.length ? savedQs : JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
+      state.submissions = JSON.parse(localStorage.getItem(LS_KEYS.SUBMISSIONS) || '[]');
     } catch {
-      data = { error: text };
+      state.config = { ...DEFAULT_CONFIG };
+      state.questions = JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
+      state.submissions = [];
     }
-    if (!res.ok) {
-      const err = new Error(data.error || `HTTP ${res.status}`);
-      err.status = res.status;
-      err.data = data;
-      throw err;
-    }
-    return data;
   }
 
-  // Initialization
+  function saveLocalStore() {
+    try {
+      localStorage.setItem(LS_KEYS.CONFIG, JSON.stringify(state.config));
+      localStorage.setItem(LS_KEYS.QUESTIONS, JSON.stringify(state.questions));
+      localStorage.setItem(LS_KEYS.SUBMISSIONS, JSON.stringify(state.submissions));
+    } catch {}
+  }
+
+  async function gasPost(payload) {
+    const url = EMBEDDED_GAS_URL;
+    if (!url) return null;
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload),
+    });
+    return res.json();
+  }
+
+  async function loadParticipantsData() {
+    try {
+      const res = await fetch('./data/participants.json', { cache: 'no-store' });
+      const list = await res.json();
+      const recapOnly = list.filter((p) => String(p.source || '').toLowerCase().includes('recap'));
+      state.participants = (recapOnly.length ? recapOnly : list).map((p) => ({
+        ...p,
+        participantKey: getParticipantKey(p),
+      }));
+    } catch (err) {
+      console.error('Gagal memuat participants.json lokal:', err);
+    }
+  }
+
+  async function syncFromCloud(silent = true) {
+    const url = EMBEDDED_GAS_URL;
+    if (!url) return;
+    try {
+      const [initRes, recapRes] = await Promise.all([
+        fetch(`${url}?action=init`),
+        fetch(`${url}?action=recap`),
+      ]);
+      const data = await initRes.json();
+      const recapData = await recapRes.json();
+
+      if (data.ok) {
+        if (data.config) {
+          state.config = {
+            ...state.config,
+            ...data.config,
+            adminPin: data.config.adminPin || state.config.adminPin || '1234',
+            gasUrl: url,
+          };
+        }
+        if (Array.isArray(data.questions) && data.questions.length) state.questions = data.questions;
+        if (Array.isArray(data.submissions)) state.submissions = data.submissions;
+      }
+
+      if (recapData.ok && Array.isArray(recapData.participants) && recapData.participants.length) {
+        state.participants = recapData.participants.map((p) => ({
+          ...p,
+          participantKey: getParticipantKey(p),
+        }));
+      }
+
+      saveLocalStore();
+      applyHeaderUI();
+      if (!silent) showToast(`Sinkronisasi berhasil (${state.participants.length} staff Recap)!`);
+    } catch (err) {
+      if (!silent) showToast('Gagal terhubung ke Apps Script: ' + err.message);
+    }
+  }
+
+  function applyHeaderUI() {
+    const cfg = state.config;
+    applyTheme(cfg.themeColor);
+    document.title = cfg.title;
+    $('#topbar-title').textContent = cfg.title;
+    $('#form-title').textContent = cfg.title;
+    $('#form-description').textContent = cfg.description;
+    renderFormHeaderChips();
+  }
+
   async function init() {
     const params = new URLSearchParams(window.location.search);
     if (params.get('mode') === 'student' || params.get('mode') === 'staff') {
       document.body.classList.add('student-only');
     }
-    if (params.get('quiz') === 'post') {
-      state.quizType = 'post';
-    }
+    if (params.get('quiz') === 'post') state.quizType = 'post';
 
+    loadLocalStore();
     bindEvents();
-    await loadPublicQuiz();
+    applyHeaderUI();
     renderQuizModePills();
+
+    await loadParticipantsData();
+    await syncFromCloud(true);
+    renderFormHeaderChips();
   }
 
-  async function loadPublicQuiz() {
-    try {
-      const data = await api('/api/quiz/public');
-      state.publicConfig = data.config;
-      state.questionCounts = data.counts;
-      state.availability = data.availability;
-
-      applyTheme(data.config.themeColor);
-      document.title = data.config.title;
-      $('#topbar-title').textContent = data.config.title;
-      $('#form-title').textContent = data.config.title;
-      $('#form-description').textContent = data.config.description;
-
-      renderFormHeaderChips();
-    } catch (err) {
-      showToast('Gagal memuat konfigurasi kuis: ' + err.message);
-    }
+  function getQuestionsForType(type) {
+    return state.questions.filter((q) => q.target === 'both' || q.target === type);
   }
 
   function renderQuizModePills() {
@@ -194,10 +360,10 @@
   }
 
   function renderFormHeaderChips() {
-    const cfg = state.publicConfig;
+    const cfg = state.config;
     if (!cfg) return;
     const isPre = state.quizType === 'pre';
-    const count = isPre ? state.questionCounts.pre : state.questionCounts.post;
+    const count = getQuestionsForType(state.quizType).length;
     $('#form-question-count').textContent = `${count} Pertanyaan`;
 
     const chips = [];
@@ -217,27 +383,24 @@
       .join('');
   }
 
-  // Event Binding
   function bindEvents() {
     $$('.tab-btn').forEach((btn) => {
       btn.addEventListener('click', () => switchTab(btn.dataset.tab));
     });
 
-    const themeBtn = $('#btn-theme-toggle');
-    if (themeBtn) {
-      themeBtn.addEventListener('click', toggleColorMode);
-    }
+    $('#btn-theme-toggle')?.addEventListener('click', toggleColorMode);
 
     $('#btn-copy-student-link').addEventListener('click', () => {
-      const url = `${window.location.origin}/?mode=staff`;
+      const base = `${window.location.origin}${window.location.pathname}`;
+      const url = `${base}?mode=staff`;
       navigator.clipboard?.writeText(url).then(
-        () => showToast('Link khusus staff disalin: ' + url),
-        () => showToast('Salin URL ini untuk staff: ' + url)
+        () => showToast('Link khusus staff disalin!'),
+        () => showToast('Salin URL ini: ' + url)
       );
     });
 
     $$('.mode-pill').forEach((btn) => {
-      btn.addEventListener('click', async () => {
+      btn.addEventListener('click', () => {
         const nextType = btn.dataset.quizType;
         if (nextType === state.quizType) return;
         if (state.activeAttempt) {
@@ -247,13 +410,10 @@
         state.quizType = nextType;
         $('#result-card').classList.add('hidden');
         renderQuizModePills();
-        if (state.selectedParticipant) {
-          await refreshParticipantStatus();
-        }
+        if (state.selectedParticipant) refreshParticipantStatus();
       });
     });
 
-    // Autocomplete search
     const searchInput = $('#name-search-input');
     searchInput.addEventListener('input', () => {
       const val = searchInput.value.trim();
@@ -263,7 +423,7 @@
         hideSuggestDropdown();
         return;
       }
-      state.searchDebounce = setTimeout(() => fetchSuggestions(val), 80);
+      state.searchDebounce = setTimeout(() => searchLocalParticipants(val), 60);
     });
 
     searchInput.addEventListener('keydown', (e) => {
@@ -288,15 +448,12 @@
     });
 
     document.addEventListener('click', (e) => {
-      if (!e.target.closest('#autocomplete-wrap')) {
-        hideSuggestDropdown();
-      }
+      if (!e.target.closest('#autocomplete-wrap')) hideSuggestDropdown();
     });
 
     $('#btn-clear-participant').addEventListener('click', clearSelectedParticipant);
     $('#btn-change-name').addEventListener('click', clearSelectedParticipant);
 
-    // Quiz Form Submit / Reset
     $('#quiz-form').addEventListener('submit', (e) => {
       e.preventDefault();
       submitQuiz(false);
@@ -314,7 +471,6 @@
       }
     });
 
-    // PIN Modal
     $('#btn-pin-cancel').addEventListener('click', () => {
       $('#pin-modal').classList.add('hidden');
       state.pendingAdminTab = null;
@@ -324,15 +480,23 @@
       if (e.key === 'Enter') verifyAdminPin();
     });
 
-    // Builder
     $('#btn-add-question').addEventListener('click', addNewQuestion);
     $('#btn-add-question-bottom').addEventListener('click', addNewQuestion);
     $('#btn-save-questions').addEventListener('click', saveBuilderQuestions);
     $('#btn-save-questions-inline').addEventListener('click', saveBuilderQuestions);
 
-    // Settings
     $('#btn-save-settings').addEventListener('click', saveSettings);
-    $('#btn-sync-sheet').addEventListener('click', syncSheetNow);
+    $('#btn-sync-sheet').addEventListener('click', async () => {
+      const btn = $('#btn-sync-sheet');
+      const prev = btn.innerHTML;
+      btn.disabled = true;
+      btn.textContent = 'Menyinkronkan...';
+      await syncFromCloud(false);
+      $('#sync-status-desc').textContent = `Terhubung ke Pemadanan Server (${state.participants.length} data staff tab Recap).`;
+      btn.disabled = false;
+      btn.innerHTML = prev;
+    });
+
     $$('.swatch').forEach((btn) => {
       btn.addEventListener('click', () => {
         $$('.swatch').forEach((s) => s.classList.remove('active'));
@@ -341,11 +505,11 @@
       });
     });
 
-    // Results
-    $('#btn-refresh-results').addEventListener('click', loadAdminResults);
-    $('#btn-export-csv').addEventListener('click', () => {
-      window.location.href = `/api/admin/export.csv?pin=${encodeURIComponent(state.adminPin)}`;
+    $('#btn-refresh-results').addEventListener('click', async () => {
+      await syncFromCloud(false);
+      renderResultsView();
     });
+    $('#btn-export-csv').addEventListener('click', exportResultsCsv);
     $('#btn-clear-results').addEventListener('click', clearAllResults);
     $('#results-filter-q').addEventListener('input', renderResultsTable);
     $('#results-filter-status').addEventListener('change', renderResultsTable);
@@ -357,19 +521,12 @@
     });
   }
 
-  // Tab Navigation
   async function switchTab(tab) {
+    const activePin = String(state.config?.adminPin || '1234');
     if (tab !== 'form' && !state.adminVerified) {
-      if (state.adminPin) {
-        try {
-          await api('/api/admin/verify', { method: 'POST', body: JSON.stringify({ pin: state.adminPin }) });
-          state.adminVerified = true;
-        } catch {
-          state.adminPin = '';
-          sessionStorage.removeItem('kuis_admin_pin');
-        }
-      }
-      if (!state.adminVerified) {
+      if (state.adminPin && state.adminPin === activePin) {
+        state.adminVerified = true;
+      } else {
         state.pendingAdminTab = tab;
         $('#pin-input').value = '';
         $('#pin-error').classList.add('hidden');
@@ -384,49 +541,53 @@
     $$('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === `tab-${tab}`));
 
     if (tab === 'form') {
-      await loadPublicQuiz();
-      if (state.selectedParticipant && !state.activeAttempt) {
-        await refreshParticipantStatus();
-      }
+      applyHeaderUI();
+      if (state.selectedParticipant && !state.activeAttempt) refreshParticipantStatus();
     } else if (tab === 'builder') {
-      await loadAdminState();
       renderBuilder();
     } else if (tab === 'settings') {
-      await loadAdminState();
       renderSettingsForm();
     } else if (tab === 'results') {
-      await loadAdminResults();
+      await syncFromCloud(true);
+      renderResultsView();
     }
   }
 
-  async function verifyAdminPin() {
+  function verifyAdminPin() {
     const pin = $('#pin-input').value.trim();
-    try {
-      await api('/api/admin/verify', { method: 'POST', body: JSON.stringify({ pin }) });
+    const activePin = String(state.config?.adminPin || '1234');
+    if (pin === activePin) {
       state.adminPin = pin;
       state.adminVerified = true;
       sessionStorage.setItem('kuis_admin_pin', pin);
       $('#pin-modal').classList.add('hidden');
       const target = state.pendingAdminTab || 'builder';
       state.pendingAdminTab = null;
-      await switchTab(target);
-    } catch {
+      switchTab(target);
+    } else {
       $('#pin-error').classList.remove('hidden');
     }
   }
 
-  // Autocomplete & Auto-fill (Fokus Tab Recap)
-  async function fetchSuggestions(q) {
-    try {
-      const data = await api(`/api/participants/search?q=${encodeURIComponent(q)}&tab=Recap&limit=25`);
-      const all = data.results || [];
-      const recapOnly = all.filter((item) => (item.source || '').toLowerCase().includes('recap'));
-      state.suggestResults = (recapOnly.length ? recapOnly : all).slice(0, 15);
-      state.suggestIndex = state.suggestResults.length ? 0 : -1;
-      renderSuggestDropdown(q);
-    } catch (err) {
-      console.error(err);
+  function searchLocalParticipants(query) {
+    const q = query.toLowerCase();
+    const scored = [];
+    for (const p of state.participants) {
+      const namaLower = (p.nama || '').toLowerCase();
+      const nikLower = (p.nik || '').toLowerCase();
+      const storeLower = (p.store || '').toLowerCase();
+      let rank = 99;
+      if (namaLower.startsWith(q)) rank = 0;
+      else if (namaLower.split(/\s+/).some((w) => w.startsWith(q))) rank = 1;
+      else if (namaLower.includes(q)) rank = 2;
+      else if (nikLower.includes(q)) rank = 3;
+      else if (storeLower.includes(q)) rank = 4;
+      if (rank < 99) scored.push({ rank, p });
     }
+    scored.sort((a, b) => a.rank - b.rank || a.p.nama.localeCompare(b.p.nama));
+    state.suggestResults = scored.slice(0, 15).map((s) => s.p);
+    state.suggestIndex = state.suggestResults.length ? 0 : -1;
+    renderSuggestDropdown(query);
   }
 
   function highlightMatch(text, query) {
@@ -446,8 +607,8 @@
     }
 
     dd.innerHTML = state.suggestResults
-      .map((p, idx) => {
-        return `
+      .map(
+        (p, idx) => `
           <div class="suggest-item ${idx === state.suggestIndex ? 'active' : ''}" data-idx="${idx}" role="option">
             <div class="suggest-top">
               <span class="suggest-name">${highlightMatch(p.nama, query)}</span>
@@ -457,17 +618,13 @@
               NIK: <strong>${escapeHtml(p.nik || '-')}</strong> • ${escapeHtml(p.store || '-')} • ${escapeHtml(p.trainerHo || '-')}
             </div>
           </div>
-        `;
-      })
+        `
+      )
       .join('');
 
     dd.querySelectorAll('.suggest-item').forEach((el) => {
-      el.addEventListener('click', () => {
-        const idx = Number(el.dataset.idx);
-        selectParticipant(state.suggestResults[idx]);
-      });
+      el.addEventListener('click', () => selectParticipant(state.suggestResults[Number(el.dataset.idx)]));
     });
-
     dd.classList.remove('hidden');
   }
 
@@ -483,7 +640,7 @@
     $('#suggest-dropdown').classList.add('hidden');
   }
 
-  async function selectParticipant(p) {
+  function selectParticipant(p) {
     if (!p) return;
     if (state.activeAttempt) {
       if (!confirm('Mengganti nama staff akan membatalkan sesi kuis aktif. Lanjutkan?')) {
@@ -492,7 +649,6 @@
       }
       stopActiveAttempt();
     }
-
     state.selectedParticipant = p;
     $('#name-search-input').value = p.nama;
     $('#name-search-input').readOnly = true;
@@ -501,7 +657,7 @@
 
     renderAutofillPanel(p);
     $('#result-card').classList.add('hidden');
-    await refreshParticipantStatus();
+    refreshParticipantStatus();
   }
 
   function clearSelectedParticipant() {
@@ -555,25 +711,76 @@
     $('#autofill-panel').classList.remove('hidden');
   }
 
-  async function refreshParticipantStatus() {
-    if (!state.selectedParticipant) return;
-    try {
-      const p = state.selectedParticipant;
-      const status = await api(
-        `/api/submissions/status?participantId=${encodeURIComponent(p.id)}&participantKey=${encodeURIComponent(p.participantKey || '')}`
-      );
-      state.participantStatus = status;
-      renderGateCard(status);
-    } catch (err) {
-      showToast('Gagal mengecek status staff: ' + err.message);
+  function checkAvailability(quizType) {
+    const cfg = state.config;
+    const now = Date.now();
+    if (quizType === 'pre') {
+      if (!cfg.preTestEnabled) return { open: false, reason: 'Pre-Test sedang ditutup oleh Trainer.' };
+      if (cfg.preTestStartAt && now < new Date(cfg.preTestStartAt).getTime()) return { open: false, reason: 'Pre-Test belum dibuka.' };
+      if (cfg.preTestEndAt && now > new Date(cfg.preTestEndAt).getTime()) return { open: false, reason: 'Batas waktu Pre-Test telah berakhir.' };
+    } else {
+      if (!cfg.postTestEnabled) return { open: false, reason: 'Post-Test sedang ditutup oleh Trainer.' };
+      if (cfg.postTestStartAt && now < new Date(cfg.postTestStartAt).getTime()) return { open: false, reason: 'Post-Test belum dibuka.' };
+      if (cfg.postTestEndAt && now > new Date(cfg.postTestEndAt).getTime()) return { open: false, reason: 'Batas waktu Post-Test telah berakhir.' };
     }
+    return { open: true, reason: '' };
+  }
+
+  function computeParticipantStatus(participantKey) {
+    const cfg = state.config;
+    const subs = state.submissions.filter((s) => s.participantKey === participantKey);
+    const preSub = subs.filter((s) => s.quizType === 'pre').sort((a, b) => b.submittedAt.localeCompare(a.submittedAt))[0] || null;
+    const postSub = subs.filter((s) => s.quizType === 'post').sort((a, b) => b.submittedAt.localeCompare(a.submittedAt))[0] || null;
+
+    const preAvail = checkAvailability('pre');
+    const postAvail = checkAvailability('post');
+    const preCompleted = Boolean(preSub);
+    const postCompleted = Boolean(postSub);
+
+    const canTakePre = preAvail.open && (!preCompleted || cfg.allowRetakePre);
+    const preBlockReason = !preAvail.open
+      ? preAvail.reason
+      : preCompleted && !cfg.allowRetakePre
+        ? 'Anda sudah menyelesaikan Pre-Test ini.'
+        : '';
+
+    let canTakePost = true;
+    let postBlockReason = '';
+    if (!postAvail.open) {
+      canTakePost = false;
+      postBlockReason = postAvail.reason;
+    } else if (cfg.requirePreTestForPostTest && !preCompleted) {
+      canTakePost = false;
+      postBlockReason = 'Anda belum mengerjakan Pre-Test. Selesaikan Pre-Test terlebih dahulu.';
+    } else if (postCompleted && !cfg.allowRetakePost) {
+      canTakePost = false;
+      postBlockReason = 'Anda sudah menyelesaikan Post-Test ini.';
+    }
+
+    return {
+      preCompleted,
+      postCompleted,
+      preSummary: preSub,
+      postSummary: postSub,
+      canTakePre,
+      preBlockReason,
+      canTakePost,
+      postBlockReason,
+    };
+  }
+
+  function refreshParticipantStatus() {
+    if (!state.selectedParticipant) return;
+    const status = computeParticipantStatus(state.selectedParticipant.participantKey);
+    state.participantStatus = status;
+    renderGateCard(status);
   }
 
   function renderGateCard(status) {
     const card = $('#gate-card');
     const body = $('#gate-card-body');
     const isPre = state.quizType === 'pre';
-    const cfg = state.publicConfig;
+    const cfg = state.config;
     const canTake = isPre ? status.canTakePre : status.canTakePost;
     const blockReason = isPre ? status.preBlockReason : status.postBlockReason;
 
@@ -591,25 +798,18 @@
               <div class="gate-icon-wrap">${svgIcon('lock', 20)}</div>
               <div>
                 <div class="gate-title">Post-Test Terkunci — Wajib Pre-Test Terlebih Dahulu</div>
-                <div class="gate-desc">
-                  Halo <strong>${escapeHtml(state.selectedParticipant.nama)}</strong>, Anda belum mengerjakan <strong>Pre-Test</strong>.
-                  Anda tidak dapat mengerjakan Post-Test sebelum menyelesaikan Pre-Test.
-                </div>
+                <div class="gate-desc">Halo <strong>${escapeHtml(state.selectedParticipant.nama)}</strong>, Anda belum mengerjakan <strong>Pre-Test</strong>.</div>
               </div>
             </div>
             <div class="gate-actions">
-              <button type="button" class="btn btn-accent" id="btn-go-pretest">
-                ${svgIcon('bookOpen', 16)}
-                <span>Kerjakan Pre-Test Sekarang</span>
-                ${svgIcon('arrowRight', 16)}
-              </button>
+              <button type="button" class="btn btn-accent" id="btn-go-pretest">${svgIcon('bookOpen', 16)}<span>Kerjakan Pre-Test Sekarang</span>${svgIcon('arrowRight', 16)}</button>
             </div>
           </div>
         `;
-        $('#btn-go-pretest').addEventListener('click', async () => {
+        $('#btn-go-pretest').addEventListener('click', () => {
           state.quizType = 'pre';
           renderQuizModePills();
-          await refreshParticipantStatus();
+          refreshParticipantStatus();
         });
         return;
       }
@@ -624,7 +824,7 @@
               <div class="gate-desc">${escapeHtml(blockReason)}</div>
               ${
                 alreadyDone && summary && cfg.showScoreAfterSubmit
-                  ? `<div class="gate-desc" style="margin-top:6px;">Skor tercatat: <strong>${summary.score}/${summary.max_score} (${summary.percentage}%)</strong> • Waktu submit: ${escapeHtml(new Date(summary.submitted_at).toLocaleString('id-ID'))}</div>`
+                  ? `<div class="gate-desc" style="margin-top:6px;">Skor tercatat: <strong>${summary.score}/${summary.maxScore} (${summary.percentage}%)</strong></div>`
                   : ''
               }
             </div>
@@ -636,19 +836,16 @@
           }
         </div>
       `;
-      const goPost = $('#btn-go-posttest');
-      if (goPost) {
-        goPost.addEventListener('click', async () => {
-          state.quizType = 'post';
-          renderQuizModePills();
-          await refreshParticipantStatus();
-        });
-      }
+      $('#btn-go-posttest')?.addEventListener('click', () => {
+        state.quizType = 'post';
+        renderQuizModePills();
+        refreshParticipantStatus();
+      });
       return;
     }
 
-    const qCount = isPre ? state.questionCounts.pre : state.questionCounts.post;
-    if (qCount === 0) {
+    const qs = getQuestionsForType(state.quizType);
+    if (!qs.length) {
       body.innerHTML = `
         <div class="gate-banner locked">
           <div class="gate-icon-wrap">${svgIcon('fileText', 20)}</div>
@@ -662,8 +859,6 @@
     }
 
     const durMin = isPre ? cfg.preTestDurationMinutes : cfg.postTestDurationMinutes;
-    const activeSess = isPre ? status.activeSessions?.pre : status.activeSessions?.post;
-
     body.innerHTML = `
       <div class="gate-box">
         <div class="gate-banner ready">
@@ -671,54 +866,64 @@
           <div>
             <div class="gate-title">Siap Mengerjakan ${isPre ? 'Pre-Test' : 'Post-Test'}</div>
             <div class="gate-desc">
-              ${!isPre && status.preCompleted ? 'Pre-Test telah selesai. ' : ''}
-              Terdapat <strong>${qCount} pertanyaan</strong>.
+              Terdapat <strong>${qs.length} pertanyaan</strong>.
               ${cfg.timerEnabled ? `Timer akan berjalan selama <strong>${durMin} menit</strong> setelah Anda menekan tombol mulai.` : 'Tidak ada batas waktu.'}
             </div>
           </div>
         </div>
         <div class="gate-actions">
-          <button type="button" class="btn btn-accent btn-lg" id="btn-start-attempt">
-            ${svgIcon('play', 16)}
-            <span>${activeSess ? 'Lanjutkan Kuis' : `Mulai ${isPre ? 'Pre-Test' : 'Post-Test'} Sekarang`}</span>
-          </button>
+          <button type="button" class="btn btn-accent btn-lg" id="btn-start-attempt">${svgIcon('play', 16)}<span>Mulai ${isPre ? 'Pre-Test' : 'Post-Test'} Sekarang</span></button>
         </div>
       </div>
     `;
     $('#btn-start-attempt').addEventListener('click', startAttempt);
   }
 
-  async function startAttempt() {
-    if (!state.selectedParticipant) return;
-    try {
-      const data = await api('/api/attempts/start', {
-        method: 'POST',
-        body: JSON.stringify({
-          participantId: state.selectedParticipant.id,
-          quizType: state.quizType,
-        }),
-      });
-      state.activeAttempt = data;
-      state.clockOffsetMs = data.session.serverNow - Date.now();
-      $('#gate-card').classList.add('hidden');
-      $('#result-card').classList.add('hidden');
-      renderStudentQuestions(data.questions);
-      $('#quiz-form').classList.remove('hidden');
-      updateProgressTracker();
-
-      if (data.session.timerEnabled && data.session.expiresAt) {
-        startTimer(data.session);
-      } else {
-        $('#timer-bar').classList.remove('hidden', 'warning', 'critical');
-        $('#timer-quiz-badge').textContent = state.quizType === 'pre' ? 'PRE-TEST' : 'POST-TEST';
-        $('#timer-participant-name').textContent = state.selectedParticipant?.nama || '';
-        $('#timer-clock').classList.add('hidden');
-      }
-      $('#quiz-form').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    } catch (err) {
-      showToast(err.message);
-      await refreshParticipantStatus();
+  function shuffleArray(arr) {
+    const copy = arr.slice();
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
     }
+    return copy;
+  }
+
+  function startAttempt() {
+    if (!state.selectedParticipant) return;
+    const cfg = state.config;
+    const durationMin = state.quizType === 'pre' ? Number(cfg.preTestDurationMinutes || 15) : Number(cfg.postTestDurationMinutes || 15);
+    const nowMs = Date.now();
+    const expiresAt = cfg.timerEnabled && durationMin > 0 ? nowMs + durationMin * 60 * 1000 : null;
+
+    let qs = JSON.parse(JSON.stringify(getQuestionsForType(state.quizType)));
+    if (cfg.shuffleQuestions) qs = shuffleArray(qs);
+    if (cfg.shuffleOptions) {
+      qs = qs.map((q) => ({
+        ...q,
+        options: q.type === 'multiple_choice' || q.type === 'checkbox' ? shuffleArray(q.options) : q.options,
+      }));
+    }
+
+    state.activeAttempt = {
+      session: { id: 'sess-' + nowMs, startedAt: nowMs, expiresAt, timerEnabled: cfg.timerEnabled && durationMin > 0, autoSubmitOnTimeout: cfg.autoSubmitOnTimeout },
+      questions: qs,
+    };
+
+    $('#gate-card').classList.add('hidden');
+    $('#result-card').classList.add('hidden');
+    renderStudentQuestions(qs);
+    $('#quiz-form').classList.remove('hidden');
+    updateProgressTracker();
+
+    if (state.activeAttempt.session.timerEnabled) {
+      startTimer(state.activeAttempt.session);
+    } else {
+      $('#timer-bar').classList.remove('hidden', 'warning', 'critical');
+      $('#timer-quiz-badge').textContent = state.quizType === 'pre' ? 'PRE-TEST' : 'POST-TEST';
+      $('#timer-participant-name').textContent = state.selectedParticipant?.nama || '';
+      $('#timer-clock').classList.add('hidden');
+    }
+    $('#quiz-form').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   function updateProgressTracker() {
@@ -762,18 +967,11 @@
     bar.classList.remove('hidden', 'warning', 'critical');
 
     const tick = () => {
-      const serverNow = Date.now() + state.clockOffsetMs;
-      const remainingMs = Math.max(0, session.expiresAt - serverNow);
+      const remainingMs = Math.max(0, session.expiresAt - Date.now());
       const totalSec = Math.ceil(remainingMs / 1000);
-
-      const hrs = Math.floor(totalSec / 3600);
-      const mins = Math.floor((totalSec % 3600) / 60);
+      const mins = Math.floor(totalSec / 60);
       const secs = totalSec % 60;
-      disp.textContent =
-        hrs > 0
-          ? `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`
-          : `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-
+      disp.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
       bar.classList.toggle('warning', totalSec <= 120 && totalSec > 60);
       bar.classList.toggle('critical', totalSec <= 60);
 
@@ -786,46 +984,27 @@
         }
       }
     };
-
     tick();
     state.timerInterval = setInterval(tick, 500);
   }
 
   function renderStudentQuestions(questions) {
-    const container = $('#questions-render-list');
-    container.innerHTML = questions
+    $('#questions-render-list').innerHTML = questions
       .map((q, idx) => {
         let inputHtml = '';
         if (q.type === 'multiple_choice' || q.type === 'true_false') {
           inputHtml = `<div class="q-options">${q.options
-            .map(
-              (opt) => `
-              <label class="q-option-label">
-                <input type="radio" name="q_${escapeHtml(q.id)}" value="${escapeHtml(opt.id)}" />
-                <span>${escapeHtml(opt.text)}</span>
-              </label>
-            `
-            )
+            .map((opt) => `<label class="q-option-label"><input type="radio" name="q_${escapeHtml(q.id)}" value="${escapeHtml(opt.id)}" /><span>${escapeHtml(opt.text)}</span></label>`)
             .join('')}</div>`;
         } else if (q.type === 'checkbox') {
           inputHtml = `<div class="q-options">${q.options
-            .map(
-              (opt) => `
-              <label class="q-option-label">
-                <input type="checkbox" name="q_${escapeHtml(q.id)}" value="${escapeHtml(opt.id)}" />
-                <span>${escapeHtml(opt.text)}</span>
-              </label>
-            `
-            )
+            .map((opt) => `<label class="q-option-label"><input type="checkbox" name="q_${escapeHtml(q.id)}" value="${escapeHtml(opt.id)}" /><span>${escapeHtml(opt.text)}</span></label>`)
             .join('')}</div>`;
         } else {
-          inputHtml = `
-            <input type="text" class="std-input" name="q_${escapeHtml(q.id)}" placeholder="Tulis jawaban Anda di sini..." />
-          `;
+          inputHtml = `<input type="text" class="std-input" name="q_${escapeHtml(q.id)}" placeholder="Tulis jawaban Anda di sini..." />`;
         }
-
         return `
-          <div class="question-card" data-qid="${escapeHtml(q.id)}" data-required="${q.required ? '1' : '0'}" data-type="${escapeHtml(q.type)}">
+          <div class="question-card" data-qid="${escapeHtml(q.id)}">
             <div class="q-top-meta">
               <span class="q-num">Pertanyaan ${idx + 1}</span>
               <span class="q-pts">${q.points} Poin</span>
@@ -847,35 +1026,21 @@
 
     $$('.question-card').forEach((card) => {
       card.classList.remove('has-error');
-      const oldErr = card.querySelector('.q-error-msg');
-      if (oldErr) oldErr.remove();
+      card.querySelector('.q-error-msg')?.remove();
     });
 
     for (const q of questions) {
       const card = document.querySelector(`.question-card[data-qid="${CSS.escape(q.id)}"]`);
       let answered = false;
-
       if (q.type === 'multiple_choice' || q.type === 'true_false') {
         const checked = card.querySelector(`input[name="q_${CSS.escape(q.id)}"]:checked`);
-        if (checked) {
-          answers[q.id] = checked.value;
-          answered = true;
-        }
+        if (checked) { answers[q.id] = checked.value; answered = true; }
       } else if (q.type === 'checkbox') {
-        const checkedList = Array.from(card.querySelectorAll(`input[name="q_${CSS.escape(q.id)}"]:checked`)).map(
-          (el) => el.value
-        );
-        if (checkedList.length > 0) {
-          answers[q.id] = checkedList;
-          answered = true;
-        }
+        const checkedList = Array.from(card.querySelectorAll(`input[name="q_${CSS.escape(q.id)}"]:checked`)).map((el) => el.value);
+        if (checkedList.length > 0) { answers[q.id] = checkedList; answered = true; }
       } else {
-        const inp = card.querySelector(`input[name="q_${CSS.escape(q.id)}"]`);
-        const val = inp ? inp.value.trim() : '';
-        if (val) {
-          answers[q.id] = val;
-          answered = true;
-        }
+        const val = card.querySelector(`input[name="q_${CSS.escape(q.id)}"]`)?.value.trim() || '';
+        if (val) { answers[q.id] = val; answered = true; }
       }
 
       if (!isAutoTimeout && q.required && !answered) {
@@ -901,20 +1066,65 @@
     submitBtn.textContent = 'Mengirim...';
 
     try {
-      const res = await api('/api/submissions', {
-        method: 'POST',
-        body: JSON.stringify({
-          participantId: state.selectedParticipant.id,
-          quizType: state.quizType,
-          sessionId: state.activeAttempt.session.id,
-          answers,
-        }),
+      let totalScore = 0;
+      let maxScore = 0;
+      const breakdown = questions.map((q) => {
+        const pts = Number(q.points || 0);
+        maxScore += pts;
+        const rawAns = answers[q.id];
+        let isCorrect = false;
+        if (q.type === 'multiple_choice' || q.type === 'true_false') {
+          isCorrect = (q.correctAnswers || []).includes(rawAns);
+        } else if (q.type === 'checkbox') {
+          const sel = Array.isArray(rawAns) ? [...new Set(rawAns)].sort() : [];
+          const exp = [...new Set(q.correctAnswers || [])].sort();
+          isCorrect = exp.length > 0 && sel.length === exp.length && sel.every((v, i) => v === exp[i]);
+        } else {
+          const val = String(rawAns || '').trim().toLowerCase();
+          isCorrect = (q.correctAnswers || []).length === 0 ? val.length > 0 : q.correctAnswers.some((k) => String(k).trim().toLowerCase() === val);
+        }
+        const earned = isCorrect ? pts : 0;
+        totalScore += earned;
+        return {
+          questionId: q.id,
+          prompt: q.prompt,
+          type: q.type,
+          userAnswer: rawAns ?? null,
+          correctAnswers: q.correctAnswers,
+          options: q.options,
+          isCorrect,
+          earned,
+          maxPoints: pts,
+          explanation: q.explanation,
+        };
       });
+
+      const percentage = maxScore > 0 ? Math.round((totalScore / maxScore) * 1000) / 10 : 100;
+      const passed = percentage >= Number(state.config.passingScore || 75);
+      const durationSeconds = Math.max(1, Math.round((Date.now() - state.activeAttempt.session.startedAt) / 1000));
+
+      const submission = {
+        id: 'sub-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        participantId: state.selectedParticipant.id,
+        participantKey: state.selectedParticipant.participantKey,
+        participant: state.selectedParticipant,
+        quizType: state.quizType,
+        score: totalScore,
+        maxScore,
+        percentage,
+        passed,
+        durationSeconds,
+        submittedAt: new Date().toISOString(),
+        breakdown,
+      };
+
+      state.submissions.unshift(submission);
+      saveLocalStore();
+      await gasPost({ action: 'submitQuiz', submission }).catch(() => {});
+
       stopActiveAttempt();
-      state.participantStatus = res.status;
-      renderResultCard(res);
-    } catch (err) {
-      showToast('Gagal mengirim jawaban: ' + err.message);
+      state.participantStatus = computeParticipantStatus(state.selectedParticipant.participantKey);
+      renderResultCard(submission);
     } finally {
       state.submitting = false;
       submitBtn.disabled = false;
@@ -922,61 +1132,53 @@
     }
   }
 
-  function renderResultCard(res) {
-    const isPre = res.quizType === 'pre';
+  function renderResultCard(sub) {
+    const isPre = sub.quizType === 'pre';
+    const cfg = state.config;
     const card = $('#result-card');
     const body = $('#result-card-body');
-    const r = res.result;
 
-    let scoreHtml = '';
-    if (res.showScoreAfterSubmit && r) {
-      scoreHtml = `
-        <div class="score-circle ${r.passed ? 'passed' : 'failed'}">
-          <div class="score-pct">${r.percentage}%</div>
-          <div class="score-raw">${r.score} / ${r.maxScore} Poin</div>
+    const scoreHtml = cfg.showScoreAfterSubmit
+      ? `
+        <div class="score-circle ${sub.passed ? 'passed' : 'failed'}">
+          <div class="score-pct">${sub.percentage}%</div>
+          <div class="score-raw">${sub.score} / ${sub.maxScore} Poin</div>
         </div>
         <div style="margin-bottom:10px;">
-          <span class="badge ${r.passed ? 'badge-success' : 'badge-warn'}">
-            ${svgIcon(r.passed ? 'checkCircle' : 'alert', 13)}
-            <span>${r.passed ? 'LULUS KKM' : 'PERLU PENINGKATAN'}</span>
+          <span class="badge ${sub.passed ? 'badge-success' : 'badge-warn'}">
+            ${svgIcon(sub.passed ? 'checkCircle' : 'alert', 13)}
+            <span>${sub.passed ? 'LULUS KKM' : 'PERLU PENINGKATAN'}</span>
           </span>
         </div>
-      `;
-    }
+      `
+      : '';
 
-    let breakdownHtml = '';
-    if (res.showCorrectAnswers && r?.breakdown?.length) {
-      breakdownHtml = `
-        <div class="breakdown-list">
-          ${r.breakdown
-            .map((b, i) => {
-              const userText = formatAnswerDisplay(b.userAnswer, b.options);
-              const correctText = formatAnswerDisplay(b.correctAnswers, b.options);
-              return `
-                <div class="breakdown-item ${b.isCorrect ? 'ok' : 'bad'}">
-                  <div class="breakdown-q">${i + 1}. ${escapeHtml(b.prompt)} (${b.earned}/${b.maxPoints} poin)</div>
-                  <div class="breakdown-meta">
-                    Jawaban Anda: <strong>${escapeHtml(userText || '(Kosong)')}</strong>
-                    ${!b.isCorrect && correctText ? ` • Kunci: <strong>${escapeHtml(correctText)}</strong>` : ''}
-                  </div>
-                  ${b.explanation ? `<div class="breakdown-exp">${svgIcon('lightbulb', 15)}<span>${escapeHtml(b.explanation)}</span></div>` : ''}
+    const breakdownHtml =
+      cfg.showScoreAfterSubmit && cfg.showCorrectAnswers && sub.breakdown?.length
+        ? `<div class="breakdown-list">${sub.breakdown
+            .map(
+              (b, i) => `
+              <div class="breakdown-item ${b.isCorrect ? 'ok' : 'bad'}">
+                <div class="breakdown-q">${i + 1}. ${escapeHtml(b.prompt)} (${b.earned}/${b.maxPoints} poin)</div>
+                <div class="breakdown-meta">
+                  Jawaban Anda: <strong>${escapeHtml(formatAnswerDisplay(b.userAnswer, b.options) || '(Kosong)')}</strong>
+                  ${!b.isCorrect ? ` • Kunci: <strong>${escapeHtml(formatAnswerDisplay(b.correctAnswers, b.options) || '-')}</strong>` : ''}
                 </div>
-              `;
-            })
-            .join('')}
-        </div>
-      `;
-    }
+                ${b.explanation ? `<div class="breakdown-exp">${svgIcon('lightbulb', 15)}<span>${escapeHtml(b.explanation)}</span></div>` : ''}
+              </div>
+            `
+            )
+            .join('')}</div>`
+        : '';
 
-    const canGoPost = isPre && state.publicConfig?.postTestEnabled;
-
+    const canGoPost = isPre && cfg.postTestEnabled;
     body.innerHTML = `
       <div class="result-summary">
         ${scoreHtml}
         <h2 style="margin:0 0 6px;">${isPre ? 'Pre-Test' : 'Post-Test'} Berhasil Dikirim</h2>
         <p style="margin:0;color:var(--text-muted);font-size:14px;">
-          Terima kasih, <strong>${escapeHtml(state.selectedParticipant?.nama || '')}</strong> (${escapeHtml(state.selectedParticipant?.store || '-')}).
-          Durasi pengerjaan: ${formatDuration(res.durationSeconds)}.
+          Terima kasih, <strong>${escapeHtml(sub.participant.nama)}</strong> (${escapeHtml(sub.participant.store || '-')}).
+          Durasi pengerjaan: ${formatDuration(sub.durationSeconds)}.
         </p>
         <div style="margin-top:20px;display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
           ${canGoPost ? `<button type="button" class="btn btn-accent" id="btn-after-pre-go-post">${svgIcon('gradCap', 16)}<span>Lanjut Kerjakan Post-Test</span>${svgIcon('arrowRight', 16)}</button>` : ''}
@@ -989,24 +1191,19 @@
     card.classList.remove('hidden');
     card.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
-    const postBtn = $('#btn-after-pre-go-post');
-    if (postBtn) {
-      postBtn.addEventListener('click', async () => {
-        state.quizType = 'post';
-        renderQuizModePills();
-        card.classList.add('hidden');
-        await refreshParticipantStatus();
-      });
-    }
+    $('#btn-after-pre-go-post')?.addEventListener('click', () => {
+      state.quizType = 'post';
+      renderQuizModePills();
+      card.classList.add('hidden');
+      refreshParticipantStatus();
+    });
     $('#btn-done-reset').addEventListener('click', clearSelectedParticipant);
   }
 
   function formatAnswerDisplay(ans, options) {
     if (ans === null || ans === undefined || ans === '') return '';
     const optMap = new Map((options || []).map((o) => [o.id, o.text]));
-    if (Array.isArray(ans)) {
-      return ans.map((v) => optMap.get(v) || v).join(', ');
-    }
+    if (Array.isArray(ans)) return ans.map((v) => optMap.get(v) || v).join(', ');
     return optMap.get(ans) || String(ans);
   }
 
@@ -1016,15 +1213,6 @@
     return m > 0 ? `${m} menit ${s} detik` : `${s} detik`;
   }
 
-  // ==================== ADMIN: BUILDER ====================
-  async function loadAdminState() {
-    const data = await api('/api/admin/state');
-    state.adminConfig = data.config;
-    state.adminQuestions = data.questions;
-    state.builderDirty = false;
-    $('#builder-unsaved-banner').classList.add('hidden');
-  }
-
   function markBuilderDirty() {
     state.builderDirty = true;
     $('#builder-unsaved-banner').classList.remove('hidden');
@@ -1032,7 +1220,7 @@
 
   function addNewQuestion() {
     const id = 'q-' + Date.now();
-    state.adminQuestions.push({
+    state.questions.push({
       id,
       type: 'multiple_choice',
       target: 'both',
@@ -1049,26 +1237,20 @@
     });
     markBuilderDirty();
     renderBuilder();
-    setTimeout(() => {
-      const cards = $$('.builder-card');
-      cards[cards.length - 1]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }, 50);
   }
 
   function renderBuilder() {
     const list = $('#builder-list');
-    if (!state.adminQuestions.length) {
-      list.innerHTML = `<div class="panel-card" style="padding:36px;text-align:center;color:var(--text-muted);">Belum ada pertanyaan. Klik <strong>Tambah Pertanyaan</strong> untuk mulai membuat soal.</div>`;
+    if (!state.questions.length) {
+      list.innerHTML = `<div class="panel-card" style="padding:36px;text-align:center;color:var(--text-muted);">Belum ada pertanyaan. Klik <strong>Tambah Pertanyaan</strong>.</div>`;
       return;
     }
 
-    list.innerHTML = state.adminQuestions
+    list.innerHTML = state.questions
       .map((q, idx) => {
         const isChoice = q.type === 'multiple_choice' || q.type === 'checkbox' || q.type === 'true_false';
-        let bodyHtml = '';
-
-        if (isChoice) {
-          bodyHtml = `
+        const bodyHtml = isChoice
+          ? `
             <div class="builder-options-list">
               ${(q.options || [])
                 .map((opt, oIdx) => {
@@ -1076,96 +1258,55 @@
                   const inputType = q.type === 'checkbox' ? 'checkbox' : 'radio';
                   return `
                     <div class="builder-opt-row">
-                      <input
-                        type="${inputType}"
-                        name="correct_${escapeHtml(q.id)}"
-                        class="b-correct-toggle"
-                        data-qidx="${idx}"
-                        data-optid="${escapeHtml(opt.id)}"
-                        ${isCorrect ? 'checked' : ''}
-                        title="Tandai sebagai kunci jawaban"
-                      />
-                      <input
-                        type="text"
-                        class="std-input b-opt-text"
-                        data-qidx="${idx}"
-                        data-oidx="${oIdx}"
-                        value="${escapeHtml(opt.text)}"
-                        ${q.type === 'true_false' ? 'readonly' : ''}
-                      />
-                      ${
-                        q.type !== 'true_false' && q.options.length > 2
-                          ? `<button type="button" class="btn btn-ghost btn-xs b-del-opt" data-qidx="${idx}" data-oidx="${oIdx}" title="Hapus opsi">${svgIcon('x', 14)}</button>`
-                          : ''
-                      }
+                      <input type="${inputType}" name="correct_${escapeHtml(q.id)}" class="b-correct-toggle" data-qidx="${idx}" data-optid="${escapeHtml(opt.id)}" ${isCorrect ? 'checked' : ''} />
+                      <input type="text" class="std-input b-opt-text" data-qidx="${idx}" data-oidx="${oIdx}" value="${escapeHtml(opt.text)}" ${q.type === 'true_false' ? 'readonly' : ''} />
+                      ${q.type !== 'true_false' && q.options.length > 2 ? `<button type="button" class="btn btn-ghost btn-xs b-del-opt" data-qidx="${idx}" data-oidx="${oIdx}">${svgIcon('x', 14)}</button>` : ''}
                     </div>
                   `;
                 })
                 .join('')}
             </div>
-            ${
-              q.type !== 'true_false'
-                ? `<button type="button" class="btn btn-ghost btn-xs b-add-opt" data-qidx="${idx}">${svgIcon('plus', 14)}<span>Tambah Pilihan Jawaban</span></button>`
-                : ''
-            }
-          `;
-        } else {
-          bodyHtml = `
+            ${q.type !== 'true_false' ? `<button type="button" class="btn btn-ghost btn-xs b-add-opt" data-qidx="${idx}">${svgIcon('plus', 14)}<span>Tambah Pilihan Jawaban</span></button>` : ''}
+          `
+          : `
             <div class="input-group" style="margin-top:8px;">
-              <label>Kata Kunci Jawaban Benar (pisahkan dengan koma, kosongkan jika semua isian diterima)</label>
-              <input type="text" class="std-input b-short-keys" data-qidx="${idx}" value="${escapeHtml((q.correctAnswers || []).join(', '))}" placeholder="Contoh: cross selling, upselling" />
+              <label>Kata Kunci Jawaban Benar (pisahkan dengan koma)</label>
+              <input type="text" class="std-input b-short-keys" data-qidx="${idx}" value="${escapeHtml((q.correctAnswers || []).join(', '))}" />
             </div>
           `;
-        }
 
         return `
           <div class="builder-card" data-qidx="${idx}">
             <div class="builder-card-top">
               <div style="display:flex;flex-direction:column;gap:8px;">
-                <input type="text" class="std-input b-prompt" data-qidx="${idx}" value="${escapeHtml(q.prompt)}" placeholder="Tulis pertanyaan..." style="font-weight:600;font-size:15px;" />
+                <input type="text" class="std-input b-prompt" data-qidx="${idx}" value="${escapeHtml(q.prompt)}" style="font-weight:600;font-size:15px;" />
                 <input type="text" class="std-input b-desc" data-qidx="${idx}" value="${escapeHtml(q.description || '')}" placeholder="Keterangan tambahan (opsional)..." style="font-size:13px;" />
               </div>
               <span class="badge badge-muted">#${idx + 1}</span>
             </div>
-
             <div class="builder-controls-row">
-              <select class="std-input b-type" data-qidx="${idx}" title="Tipe Pertanyaan">
+              <select class="std-input b-type" data-qidx="${idx}">
                 <option value="multiple_choice" ${q.type === 'multiple_choice' ? 'selected' : ''}>Pilihan Ganda (1 Jawaban)</option>
                 <option value="checkbox" ${q.type === 'checkbox' ? 'selected' : ''}>Kotak Centang (Banyak Jawaban)</option>
                 <option value="true_false" ${q.type === 'true_false' ? 'selected' : ''}>Benar / Salah</option>
                 <option value="short_answer" ${q.type === 'short_answer' ? 'selected' : ''}>Jawaban Singkat</option>
               </select>
-
-              <select class="std-input b-target" data-qidx="${idx}" title="Target Kuis">
+              <select class="std-input b-target" data-qidx="${idx}">
                 <option value="both" ${q.target === 'both' ? 'selected' : ''}>Muncul di Pre &amp; Post-Test</option>
                 <option value="pre" ${q.target === 'pre' ? 'selected' : ''}>Khusus Pre-Test</option>
                 <option value="post" ${q.target === 'post' ? 'selected' : ''}>Khusus Post-Test</option>
               </select>
-
-              <label style="font-size:13px;display:inline-flex;align-items:center;gap:6px;">
-                Poin:
-                <input type="number" min="0" max="100" class="std-input b-points" data-qidx="${idx}" value="${Number(q.points ?? 10)}" style="width:78px;" />
-              </label>
-
-              <label style="font-size:13px;display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
-                <input type="checkbox" class="b-required" data-qidx="${idx}" ${q.required ? 'checked' : ''} />
-                Wajib diisi
-              </label>
-            </div>
-
-            <div style="font-size:12px;color:var(--text-muted);margin-bottom:4px;">
-              ${isChoice ? 'Centang bulatan/kotak di sebelah kiri opsi untuk menentukan <strong>Kunci Jawaban</strong>:' : ''}
+              <label style="font-size:13px;display:inline-flex;align-items:center;gap:6px;">Poin: <input type="number" min="0" max="100" class="std-input b-points" data-qidx="${idx}" value="${Number(q.points ?? 10)}" style="width:78px;" /></label>
+              <label style="font-size:13px;display:inline-flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" class="b-required" data-qidx="${idx}" ${q.required ? 'checked' : ''} /> Wajib diisi</label>
             </div>
             ${bodyHtml}
-
             <div class="input-group" style="margin-top:10px;">
-              <input type="text" class="std-input b-explanation" data-qidx="${idx}" value="${escapeHtml(q.explanation || '')}" placeholder="Pembahasan jawaban (opsional, tampil setelah submit)..." style="font-size:12.5px;" />
+              <input type="text" class="std-input b-explanation" data-qidx="${idx}" value="${escapeHtml(q.explanation || '')}" placeholder="Pembahasan jawaban (opsional)..." style="font-size:12.5px;" />
             </div>
-
             <div class="builder-card-footer">
               <div style="display:flex;gap:6px;">
                 <button type="button" class="btn btn-glass btn-xs b-move-up" data-qidx="${idx}" ${idx === 0 ? 'disabled' : ''}>${svgIcon('arrowUp', 13)}<span>Naik</span></button>
-                <button type="button" class="btn btn-glass btn-xs b-move-down" data-qidx="${idx}" ${idx === state.adminQuestions.length - 1 ? 'disabled' : ''}>${svgIcon('arrowDown', 13)}<span>Turun</span></button>
+                <button type="button" class="btn btn-glass btn-xs b-move-down" data-qidx="${idx}" ${idx === state.questions.length - 1 ? 'disabled' : ''}>${svgIcon('arrowDown', 13)}<span>Turun</span></button>
               </div>
               <div style="display:flex;gap:6px;">
                 <button type="button" class="btn btn-glass btn-xs b-dup" data-qidx="${idx}">${svgIcon('copy', 13)}<span>Duplikat</span></button>
@@ -1177,88 +1318,38 @@
       })
       .join('');
 
-    list.querySelectorAll('.b-prompt').forEach((el) =>
-      el.addEventListener('input', () => {
-        state.adminQuestions[Number(el.dataset.qidx)].prompt = el.value;
-        markBuilderDirty();
-      })
-    );
-    list.querySelectorAll('.b-desc').forEach((el) =>
-      el.addEventListener('input', () => {
-        state.adminQuestions[Number(el.dataset.qidx)].description = el.value;
-        markBuilderDirty();
-      })
-    );
-    list.querySelectorAll('.b-explanation').forEach((el) =>
-      el.addEventListener('input', () => {
-        state.adminQuestions[Number(el.dataset.qidx)].explanation = el.value;
-        markBuilderDirty();
-      })
-    );
-    list.querySelectorAll('.b-points').forEach((el) =>
-      el.addEventListener('input', () => {
-        state.adminQuestions[Number(el.dataset.qidx)].points = Number(el.value || 0);
-        markBuilderDirty();
-      })
-    );
-    list.querySelectorAll('.b-required').forEach((el) =>
-      el.addEventListener('change', () => {
-        state.adminQuestions[Number(el.dataset.qidx)].required = el.checked;
-        markBuilderDirty();
-      })
-    );
-    list.querySelectorAll('.b-target').forEach((el) =>
-      el.addEventListener('change', () => {
-        state.adminQuestions[Number(el.dataset.qidx)].target = el.value;
-        markBuilderDirty();
-      })
-    );
+    list.querySelectorAll('.b-prompt').forEach((el) => el.addEventListener('input', () => { state.questions[Number(el.dataset.qidx)].prompt = el.value; markBuilderDirty(); }));
+    list.querySelectorAll('.b-desc').forEach((el) => el.addEventListener('input', () => { state.questions[Number(el.dataset.qidx)].description = el.value; markBuilderDirty(); }));
+    list.querySelectorAll('.b-explanation').forEach((el) => el.addEventListener('input', () => { state.questions[Number(el.dataset.qidx)].explanation = el.value; markBuilderDirty(); }));
+    list.querySelectorAll('.b-points').forEach((el) => el.addEventListener('input', () => { state.questions[Number(el.dataset.qidx)].points = Number(el.value || 0); markBuilderDirty(); }));
+    list.querySelectorAll('.b-required').forEach((el) => el.addEventListener('change', () => { state.questions[Number(el.dataset.qidx)].required = el.checked; markBuilderDirty(); }));
+    list.querySelectorAll('.b-target').forEach((el) => el.addEventListener('change', () => { state.questions[Number(el.dataset.qidx)].target = el.value; markBuilderDirty(); }));
     list.querySelectorAll('.b-type').forEach((el) =>
       el.addEventListener('change', () => {
-        const q = state.adminQuestions[Number(el.dataset.qidx)];
-        const newType = el.value;
-        q.type = newType;
-        if (newType === 'true_false') {
-          q.options = [
-            { id: 'true', text: 'Benar' },
-            { id: 'false', text: 'Salah' },
-          ];
+        const q = state.questions[Number(el.dataset.qidx)];
+        q.type = el.value;
+        if (el.value === 'true_false') {
+          q.options = [{ id: 'true', text: 'Benar' }, { id: 'false', text: 'Salah' }];
           q.correctAnswers = ['true'];
-        } else if (newType === 'short_answer') {
+        } else if (el.value === 'short_answer') {
           q.options = [];
           q.correctAnswers = [];
-        } else {
-          if (!q.options || q.options.length < 2 || (q.options[0]?.id === 'true' && q.options[1]?.id === 'false')) {
-            const base = q.id;
-            q.options = [
-              { id: `${base}-a`, text: 'Pilihan A' },
-              { id: `${base}-b`, text: 'Pilihan B' },
-            ];
-            q.correctAnswers = [`${base}-a`];
-          }
-          if (newType === 'multiple_choice' && q.correctAnswers.length > 1) {
-            q.correctAnswers = [q.correctAnswers[0]];
-          }
+        } else if (!q.options || q.options.length < 2 || q.options[0]?.id === 'true') {
+          q.options = [{ id: `${q.id}-a`, text: 'Pilihan A' }, { id: `${q.id}-b`, text: 'Pilihan B' }];
+          q.correctAnswers = [`${q.id}-a`];
         }
         markBuilderDirty();
         renderBuilder();
       })
     );
-    list.querySelectorAll('.b-opt-text').forEach((el) =>
-      el.addEventListener('input', () => {
-        const q = state.adminQuestions[Number(el.dataset.qidx)];
-        q.options[Number(el.dataset.oidx)].text = el.value;
-        markBuilderDirty();
-      })
-    );
+    list.querySelectorAll('.b-opt-text').forEach((el) => el.addEventListener('input', () => { state.questions[Number(el.dataset.qidx)].options[Number(el.dataset.oidx)].text = el.value; markBuilderDirty(); }));
     list.querySelectorAll('.b-correct-toggle').forEach((el) =>
       el.addEventListener('change', () => {
-        const q = state.adminQuestions[Number(el.dataset.qidx)];
+        const q = state.questions[Number(el.dataset.qidx)];
         const optId = el.dataset.optid;
         if (q.type === 'checkbox') {
           const set = new Set(q.correctAnswers || []);
-          if (el.checked) set.add(optId);
-          else set.delete(optId);
+          el.checked ? set.add(optId) : set.delete(optId);
           q.correctAnswers = Array.from(set);
         } else {
           q.correctAnswers = [optId];
@@ -1266,28 +1357,18 @@
         markBuilderDirty();
       })
     );
-    list.querySelectorAll('.b-short-keys').forEach((el) =>
-      el.addEventListener('input', () => {
-        const q = state.adminQuestions[Number(el.dataset.qidx)];
-        q.correctAnswers = el.value
-          .split(',')
-          .map((s) => s.trim())
-          .filter(Boolean);
-        markBuilderDirty();
-      })
-    );
+    list.querySelectorAll('.b-short-keys').forEach((el) => el.addEventListener('input', () => { state.questions[Number(el.dataset.qidx)].correctAnswers = el.value.split(',').map((s) => s.trim()).filter(Boolean); markBuilderDirty(); }));
     list.querySelectorAll('.b-add-opt').forEach((el) =>
       el.addEventListener('click', () => {
-        const q = state.adminQuestions[Number(el.dataset.qidx)];
-        const optId = `opt-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
-        q.options.push({ id: optId, text: `Pilihan ${q.options.length + 1}` });
+        const q = state.questions[Number(el.dataset.qidx)];
+        q.options.push({ id: `opt-${Date.now()}`, text: `Pilihan ${q.options.length + 1}` });
         markBuilderDirty();
         renderBuilder();
       })
     );
     list.querySelectorAll('.b-del-opt').forEach((el) =>
       el.addEventListener('click', () => {
-        const q = state.adminQuestions[Number(el.dataset.qidx)];
+        const q = state.questions[Number(el.dataset.qidx)];
         const removed = q.options.splice(Number(el.dataset.oidx), 1)[0];
         q.correctAnswers = (q.correctAnswers || []).filter((id) => id !== removed.id);
         markBuilderDirty();
@@ -1297,43 +1378,29 @@
     list.querySelectorAll('.b-move-up').forEach((el) =>
       el.addEventListener('click', () => {
         const idx = Number(el.dataset.qidx);
-        if (idx <= 0) return;
-        [state.adminQuestions[idx - 1], state.adminQuestions[idx]] = [
-          state.adminQuestions[idx],
-          state.adminQuestions[idx - 1],
-        ];
-        markBuilderDirty();
-        renderBuilder();
+        if (idx > 0) {
+          [state.questions[idx - 1], state.questions[idx]] = [state.questions[idx], state.questions[idx - 1]];
+          markBuilderDirty();
+          renderBuilder();
+        }
       })
     );
     list.querySelectorAll('.b-move-down').forEach((el) =>
       el.addEventListener('click', () => {
         const idx = Number(el.dataset.qidx);
-        if (idx >= state.adminQuestions.length - 1) return;
-        [state.adminQuestions[idx], state.adminQuestions[idx + 1]] = [
-          state.adminQuestions[idx + 1],
-          state.adminQuestions[idx],
-        ];
-        markBuilderDirty();
-        renderBuilder();
+        if (idx < state.questions.length - 1) {
+          [state.questions[idx], state.questions[idx + 1]] = [state.questions[idx + 1], state.questions[idx]];
+          markBuilderDirty();
+          renderBuilder();
+        }
       })
     );
     list.querySelectorAll('.b-dup').forEach((el) =>
       el.addEventListener('click', () => {
         const idx = Number(el.dataset.qidx);
-        const orig = JSON.parse(JSON.stringify(state.adminQuestions[idx]));
-        const stamp = Date.now();
-        orig.id = `q-${stamp}`;
-        if (orig.type !== 'true_false') {
-          const idMap = new Map();
-          orig.options = (orig.options || []).map((o, i) => {
-            const nid = `${orig.id}-o${i}`;
-            idMap.set(o.id, nid);
-            return { id: nid, text: o.text };
-          });
-          orig.correctAnswers = (orig.correctAnswers || []).map((cid) => idMap.get(cid) || cid);
-        }
-        state.adminQuestions.splice(idx + 1, 0, orig);
+        const orig = JSON.parse(JSON.stringify(state.questions[idx]));
+        orig.id = `q-${Date.now()}`;
+        state.questions.splice(idx + 1, 0, orig);
         markBuilderDirty();
         renderBuilder();
       })
@@ -1341,34 +1408,26 @@
     list.querySelectorAll('.b-del').forEach((el) =>
       el.addEventListener('click', () => {
         const idx = Number(el.dataset.qidx);
-        if (!confirm(`Hapus pertanyaan #${idx + 1}?`)) return;
-        state.adminQuestions.splice(idx, 1);
-        markBuilderDirty();
-        renderBuilder();
+        if (confirm(`Hapus pertanyaan #${idx + 1}?`)) {
+          state.questions.splice(idx, 1);
+          markBuilderDirty();
+          renderBuilder();
+        }
       })
     );
   }
 
   async function saveBuilderQuestions() {
-    try {
-      const data = await api('/api/admin/questions', {
-        method: 'PUT',
-        body: JSON.stringify({ questions: state.adminQuestions }),
-      });
-      state.adminQuestions = data.questions;
-      state.builderDirty = false;
-      $('#builder-unsaved-banner').classList.add('hidden');
-      await loadPublicQuiz();
-      showToast('Semua pertanyaan berhasil disimpan!');
-    } catch (err) {
-      showToast('Gagal menyimpan soal: ' + err.message);
-    }
+    saveLocalStore();
+    state.builderDirty = false;
+    $('#builder-unsaved-banner').classList.add('hidden');
+    renderFormHeaderChips();
+    await gasPost({ action: 'saveQuestions', questions: state.questions }).catch(() => {});
+    showToast('Semua pertanyaan berhasil disimpan!');
   }
 
-  // ==================== ADMIN: SETTINGS ====================
   function renderSettingsForm() {
-    const c = state.adminConfig;
-    if (!c) return;
+    const c = state.config;
     $('#set-timerEnabled').checked = Boolean(c.timerEnabled);
     $('#set-preTestDurationMinutes').value = c.preTestDurationMinutes;
     $('#set-postTestDurationMinutes').value = c.postTestDurationMinutes;
@@ -1390,13 +1449,14 @@
     $('#set-title').value = c.title;
     $('#set-description').value = c.description;
     $('#set-adminPin').value = c.adminPin;
-
+    $('#sync-status-desc').textContent = `Terhubung ke Pemadanan Server (${state.participants.length} data staff tab Recap).`;
     $$('.swatch').forEach((s) => s.classList.toggle('active', s.dataset.color === c.themeColor));
   }
 
   async function saveSettings() {
     const activeSwatch = $('.swatch.active');
-    const payload = {
+    state.config = {
+      ...state.config,
       timerEnabled: $('#set-timerEnabled').checked,
       preTestDurationMinutes: Number($('#set-preTestDurationMinutes').value || 15),
       postTestDurationMinutes: Number($('#set-postTestDurationMinutes').value || 15),
@@ -1417,79 +1477,49 @@
       passingScore: Number($('#set-passingScore').value || 75),
       title: $('#set-title').value.trim() || 'Kuis Test Digimap Knowledege Staff',
       description: $('#set-description').value,
-      adminPin: $('#set-adminPin').value.trim() || state.adminPin,
-      themeColor: activeSwatch ? activeSwatch.dataset.color : state.adminConfig.themeColor,
+      adminPin: $('#set-adminPin').value.trim() || state.adminPin || '1234',
+      gasUrl: EMBEDDED_GAS_URL,
+      themeColor: activeSwatch ? activeSwatch.dataset.color : state.config.themeColor,
     };
-
-    try {
-      const res = await api('/api/admin/config', {
-        method: 'PUT',
-        body: JSON.stringify(payload),
-      });
-      state.adminConfig = res.config;
-      state.adminPin = res.config.adminPin;
-      sessionStorage.setItem('kuis_admin_pin', state.adminPin);
-      await loadPublicQuiz();
-      showToast('Pengaturan waktu & kuis berhasil disimpan!');
-    } catch (err) {
-      showToast('Gagal menyimpan pengaturan: ' + err.message);
-    }
+    state.adminPin = state.config.adminPin;
+    sessionStorage.setItem('kuis_admin_pin', state.adminPin);
+    saveLocalStore();
+    applyHeaderUI();
+    await gasPost({ action: 'saveConfig', config: state.config }).catch(() => {});
+    showToast('Pengaturan waktu & kuis berhasil disimpan!');
   }
 
-  async function syncSheetNow() {
-    const btn = $('#btn-sync-sheet');
-    const prevHtml = btn.innerHTML;
-    btn.disabled = true;
-    btn.textContent = 'Menyinkronkan...';
-    try {
-      const res = await api('/api/admin/sync-sheet', { method: 'POST', body: JSON.stringify({ tab: 'Recap' }) });
-      $('#sync-status-desc').textContent = res.log || 'Sinkronisasi tab Recap berhasil.';
-      await loadPublicQuiz();
-      showToast('Sinkronisasi data tab Recap berhasil!');
-    } catch (err) {
-      showToast(err.message);
-    } finally {
-      btn.disabled = false;
-      btn.innerHTML = prevHtml;
+  function buildPairedResults() {
+    const pairedMap = new Map();
+    for (const sub of state.submissions) {
+      const key = sub.participantKey || getParticipantKey(sub.participant);
+      if (!pairedMap.has(key)) {
+        pairedMap.set(key, { participantKey: key, participant: sub.participant, pre: null, post: null });
+      }
+      const entry = pairedMap.get(key);
+      if (sub.quizType === 'pre' && !entry.pre) entry.pre = sub;
+      if (sub.quizType === 'post' && !entry.post) entry.post = sub;
     }
+    return Array.from(pairedMap.values()).map((row) => ({
+      ...row,
+      gainPercentage: row.pre && row.post ? Math.round((row.post.percentage - row.pre.percentage) * 10) / 10 : null,
+    }));
   }
 
-  // ==================== ADMIN: RESULTS ====================
-  async function loadAdminResults() {
-    try {
-      const data = await api('/api/admin/results');
-      state.adminResults = data;
-      populateTrainerFilter(data.paired);
-      renderKpis(data.paired);
-      renderResultsTable();
-    } catch (err) {
-      showToast('Gagal memuat hasil: ' + err.message);
-    }
-  }
-
-  function populateTrainerFilter(paired) {
+  function renderResultsView() {
+    const paired = buildPairedResults();
     const sel = $('#results-filter-trainer');
     const prev = sel.value;
     const trainers = [...new Set(paired.map((r) => r.participant.trainerHo).filter(Boolean))].sort();
-    sel.innerHTML =
-      '<option value="all">Semua Trainer HO</option>' +
-      trainers.map((t) => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
+    sel.innerHTML = '<option value="all">Semua Trainer HO</option>' + trainers.map((t) => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
     if (trainers.includes(prev)) sel.value = prev;
-  }
 
-  function renderKpis(paired) {
     const preDone = paired.filter((r) => r.pre);
     const postDone = paired.filter((r) => r.post);
-    const avgPre = preDone.length
-      ? (preDone.reduce((s, r) => s + r.pre.percentage, 0) / preDone.length).toFixed(1)
-      : '-';
-    const avgPost = postDone.length
-      ? (postDone.reduce((s, r) => s + r.post.percentage, 0) / postDone.length).toFixed(1)
-      : '-';
+    const avgPre = preDone.length ? (preDone.reduce((s, r) => s + r.pre.percentage, 0) / preDone.length).toFixed(1) : '-';
+    const avgPost = postDone.length ? (postDone.reduce((s, r) => s + r.post.percentage, 0) / postDone.length).toFixed(1) : '-';
     const withGain = paired.filter((r) => r.gainPercentage !== null);
-    const avgGain = withGain.length
-      ? (withGain.reduce((s, r) => s + r.gainPercentage, 0) / withGain.length).toFixed(1)
-      : '-';
+    const avgGain = withGain.length ? (withGain.reduce((s, r) => s + r.gainPercentage, 0) / withGain.length).toFixed(1) : '-';
 
     $('#kpi-grid').innerHTML = `
       <div class="kpi-card"><div class="kpi-label">Total Staff</div><div class="kpi-val">${paired.length}</div></div>
@@ -1498,19 +1528,18 @@
       <div class="kpi-card"><div class="kpi-label">Rata-rata Pre / Post</div><div class="kpi-val">${avgPre}% / ${avgPost}%</div></div>
       <div class="kpi-card"><div class="kpi-label">Rata-rata Kenaikan</div><div class="kpi-val">${avgGain !== '-' && Number(avgGain) > 0 ? '+' + avgGain : avgGain}%</div></div>
     `;
+    renderResultsTable();
   }
 
   function renderResultsTable() {
+    const paired = buildPairedResults();
     const q = $('#results-filter-q').value.trim().toLowerCase();
     const statusFilter = $('#results-filter-status').value;
     const trainerFilter = $('#results-filter-trainer').value;
 
-    const filtered = state.adminResults.paired.filter((row) => {
+    const filtered = paired.filter((row) => {
       const p = row.participant;
-      if (q) {
-        const hay = `${p.nama} ${p.nik} ${p.store} ${p.seedEmail}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
+      if (q && !`${p.nama} ${p.nik} ${p.store} ${p.seedEmail}`.toLowerCase().includes(q)) return false;
       if (statusFilter === 'both' && !(row.pre && row.post)) return false;
       if (statusFilter === 'pre_only' && !(row.pre && !row.post)) return false;
       if (trainerFilter !== 'all' && p.trainerHo !== trainerFilter) return false;
@@ -1527,35 +1556,18 @@
       .map((row) => {
         const p = row.participant;
         const preCell = row.pre
-          ? `<div><span class="badge ${row.pre.passed ? 'badge-success' : 'badge-warn'}">${row.pre.percentage}% (${row.pre.score}/${row.pre.maxScore})</span></div>
-             <div style="font-size:11.5px;color:var(--text-muted);margin-top:4px;">${formatDuration(row.pre.durationSeconds)}</div>`
+          ? `<div><span class="badge ${row.pre.passed ? 'badge-success' : 'badge-warn'}">${row.pre.percentage}% (${row.pre.score}/${row.pre.maxScore})</span></div><div style="font-size:11.5px;color:var(--text-muted);margin-top:4px;">${formatDuration(row.pre.durationSeconds)}</div>`
           : `<span class="badge badge-muted">Belum</span>`;
-
         const postCell = row.post
-          ? `<div><span class="badge ${row.post.passed ? 'badge-success' : 'badge-warn'}">${row.post.percentage}% (${row.post.score}/${row.post.maxScore})</span></div>
-             <div style="font-size:11.5px;color:var(--text-muted);margin-top:4px;">${formatDuration(row.post.durationSeconds)}</div>`
+          ? `<div><span class="badge ${row.post.passed ? 'badge-success' : 'badge-warn'}">${row.post.percentage}% (${row.post.score}/${row.post.maxScore})</span></div><div style="font-size:11.5px;color:var(--text-muted);margin-top:4px;">${formatDuration(row.post.durationSeconds)}</div>`
           : `<span class="badge badge-muted">Terkunci / Belum</span>`;
-
-        const gain = row.gainPercentage;
-        const gainCell =
-          gain === null
-            ? '-'
-            : `<span class="badge ${gain >= 0 ? 'badge-success' : 'badge-warn'}">${gain > 0 ? '+' : ''}${gain}%</span>`;
+        const gainCell = row.gainPercentage === null ? '-' : `<span class="badge ${row.gainPercentage >= 0 ? 'badge-success' : 'badge-warn'}">${row.gainPercentage > 0 ? '+' : ''}${row.gainPercentage}%</span>`;
 
         return `
           <tr>
-            <td>
-              <strong>${escapeHtml(p.nama)}</strong>
-              <div style="font-size:12px;color:var(--text-muted);">NIK: ${escapeHtml(p.nik || '-')} • ${escapeHtml(p.seedEmail || '-')}</div>
-            </td>
-            <td>
-              <div>${escapeHtml(p.store || '-')}</div>
-              <div style="font-size:12px;color:var(--text-muted);">${escapeHtml(p.positions || '-')} (${escapeHtml(p.typeStore || '-')})</div>
-            </td>
-            <td>
-              <div>${escapeHtml(p.trainerHo || '-')}</div>
-              <div style="font-size:12px;color:var(--text-muted);">AM: ${escapeHtml(p.am || '-')}</div>
-            </td>
+            <td><strong>${escapeHtml(p.nama)}</strong><div style="font-size:12px;color:var(--text-muted);">NIK: ${escapeHtml(p.nik || '-')} • ${escapeHtml(p.seedEmail || '-')}</div></td>
+            <td><div>${escapeHtml(p.store || '-')}</div><div style="font-size:12px;color:var(--text-muted);">${escapeHtml(p.positions || '-')} (${escapeHtml(p.typeStore || '-')})</div></td>
+            <td><div>${escapeHtml(p.trainerHo || '-')}</div><div style="font-size:12px;color:var(--text-muted);">AM: ${escapeHtml(p.am || '-')}</div></td>
             <td>${preCell}</td>
             <td>${postCell}</td>
             <td>${gainCell}</td>
@@ -1572,16 +1584,12 @@
       })
       .join('');
 
-    tbody.querySelectorAll('.r-view').forEach((btn) => {
-      btn.addEventListener('click', () => openSubmissionDetail(btn.dataset.id));
-    });
-    tbody.querySelectorAll('.r-del').forEach((btn) => {
-      btn.addEventListener('click', () => deleteSubmission(btn.dataset.id));
-    });
+    tbody.querySelectorAll('.r-view').forEach((btn) => btn.addEventListener('click', () => openSubmissionDetail(btn.dataset.id)));
+    tbody.querySelectorAll('.r-del').forEach((btn) => btn.addEventListener('click', () => deleteSubmission(btn.dataset.id)));
   }
 
   function openSubmissionDetail(subId) {
-    const sub = state.adminResults.submissions.find((s) => s.id === subId);
+    const sub = state.submissions.find((s) => s.id === subId);
     if (!sub) return;
     $('#detail-modal-title').textContent = `${sub.quizType === 'pre' ? 'Pre-Test' : 'Post-Test'} — ${sub.participant.nama}`;
     $('#detail-modal-body').innerHTML = `
@@ -1595,10 +1603,7 @@
             (b, i) => `
           <div class="breakdown-item ${b.isCorrect ? 'ok' : 'bad'}">
             <div class="breakdown-q">${i + 1}. ${escapeHtml(b.prompt)} (${b.earned}/${b.maxPoints} poin)</div>
-            <div class="breakdown-meta">
-              Jawaban: <strong>${escapeHtml(formatAnswerDisplay(b.userAnswer, b.options) || '(Kosong)')}</strong>
-              • Kunci: <strong>${escapeHtml(formatAnswerDisplay(b.correctAnswers, b.options) || '-')}</strong>
-            </div>
+            <div class="breakdown-meta">Jawaban: <strong>${escapeHtml(formatAnswerDisplay(b.userAnswer, b.options) || '(Kosong)')}</strong> • Kunci: <strong>${escapeHtml(formatAnswerDisplay(b.correctAnswers, b.options) || '-')}</strong></div>
           </div>
         `
           )
@@ -1610,24 +1615,36 @@
 
   async function deleteSubmission(id) {
     if (!confirm('Hapus submission ini agar staff dapat mengulang?')) return;
-    try {
-      await api(`/api/admin/results/${encodeURIComponent(id)}`, { method: 'DELETE' });
-      showToast('Submission dihapus.');
-      await loadAdminResults();
-    } catch (err) {
-      showToast('Gagal menghapus: ' + err.message);
-    }
+    state.submissions = state.submissions.filter((s) => s.id !== id);
+    saveLocalStore();
+    await gasPost({ action: 'deleteSubmission', id }).catch(() => {});
+    renderResultsView();
+    showToast('Submission dihapus.');
   }
 
   async function clearAllResults() {
-    if (!confirm('Yakin ingin menghapus SEMUA data hasil Pre-Test & Post-Test? Tindakan ini tidak bisa dibatalkan.')) return;
-    try {
-      await api('/api/admin/results', { method: 'DELETE' });
-      showToast('Semua hasil berhasil direset.');
-      await loadAdminResults();
-    } catch (err) {
-      showToast('Gagal mereset hasil: ' + err.message);
+    if (!confirm('Yakin ingin menghapus SEMUA data hasil Pre-Test & Post-Test?')) return;
+    state.submissions = [];
+    saveLocalStore();
+    await gasPost({ action: 'clearResults' }).catch(() => {});
+    renderResultsView();
+    showToast('Semua hasil berhasil direset.');
+  }
+
+  function exportResultsCsv() {
+    const paired = buildPairedResults();
+    const esc = (v) => (/[",\n\r]/.test(String(v ?? '')) ? `"${String(v ?? '').replace(/"/g, '""')}"` : String(v ?? ''));
+    const headers = ['Nama', 'NIK', 'Store', 'Type Store', 'Positions', 'Trainer HO', 'AM', 'RH', 'Pre-Test (%)', 'Post-Test (%)', 'Peningkatan (%)'];
+    const lines = [headers.map(esc).join(',')];
+    for (const r of paired) {
+      const p = r.participant;
+      lines.push([p.nama, p.nik, p.store, p.typeStore, p.positions, p.trainerHo, p.am, p.rh, r.pre ? r.pre.percentage : '', r.post ? r.post.percentage : '', r.gainPercentage ?? ''].map(esc).join(','));
     }
+    const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'rekap-digimap-quiz.csv';
+    a.click();
   }
 
   init();
