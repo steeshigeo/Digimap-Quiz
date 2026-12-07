@@ -2366,3 +2366,38 @@ html body .btn-discard-changes:hover {
   border-color: rgba(255, 69, 58, 0.45) !important;
   color: #ff6b6b !important;
 }
+
+/* v36 Concentric Outer & Inner Tab Bar Capsule */
+html body .tabs,
+html body .tab-bar,
+html body .nav-tabs,
+html body .main-tabs,
+html body [role="tablist"],
+html body .main-nav-tabs-wrap {
+  border-radius: 999px !important;
+  padding: 4px !important;
+  overflow: hidden !important;
+}
+
+html body .tabs > *,
+html body .tab-bar > *,
+html body .nav-tabs > *,
+html body .main-tabs > *,
+html body [role="tablist"] > *,
+html body .main-nav-tabs-wrap > *,
+html body .tab-btn,
+html body .nav-tab {
+  border-radius: 999px !important;
+}
+
+@media (max-width: 640px) {
+  html body .tabs,
+  html body .tab-bar,
+  html body .nav-tabs,
+  html body .main-tabs,
+  html body [role="tablist"],
+  html body .main-nav-tabs-wrap {
+    border-radius: 999px !important;
+    padding: 4px !important;
+  }
+}

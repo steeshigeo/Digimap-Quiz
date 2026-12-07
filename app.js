@@ -3078,5 +3078,31 @@ document.addEventListener('click', (e) => {
 })();
 // --- V35 DISCARD UNSAVED CHANGES END ---
 
+
+// --- V36 CONCENTRIC TAB BAR START ---
+(() => {
+  function syncMainTabBarRadius() {
+    const allBtns = Array.from(document.querySelectorAll('button, [role="tab"]'));
+    const formTabBtn = allBtns.find((b) => /^view form kuis$/i.test((b.textContent || '').trim()));
+    if (formTabBtn && formTabBtn.parentElement) {
+      const wrap = formTabBtn.parentElement;
+      wrap.classList.add('main-nav-tabs-wrap');
+      wrap.style.setProperty('border-radius', '999px', 'important');
+      wrap.style.setProperty('padding', '4px', 'important');
+      Array.from(wrap.children).forEach((child) => {
+        child.style.setProperty('border-radius', '999px', 'important');
+      });
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', syncMainTabBarRadius);
+  } else {
+    syncMainTabBarRadius();
+  }
+  setTimeout(syncMainTabBarRadius, 300);
+})();
+// --- V36 CONCENTRIC TAB BAR END ---
+
 init();
 })();
