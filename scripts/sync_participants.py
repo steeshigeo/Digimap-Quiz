@@ -1,12 +1,10 @@
 #!/usr/bin/env python3
-"""Sinkronisasi data staff dari tab 'Recap' pada Google Sheet 'Pemadanan static' via gsheets CLI."""
+"""Sinkronisasi data staff dari tab 'Recap' pada Google Sheet 'Pemadanan Server' via gsheets CLI."""
 import json
-import re
-import shutil
 import subprocess
 from pathlib import Path
 
-SPREADSHEET_ID = "1_lvhYAt2RozrhqMWCzFVvm8bCPm4yunnYcie4nM55U4"
+SPREADSHEET_ID = "12yYlYmxurEg3y8UvfO6gqyeDX3iv0r0HeHzpEdFKN90"
 ROOT_DIR = Path(__file__).resolve().parent.parent
 OUT_FILE = ROOT_DIR / "data" / "participants.json"
 
@@ -74,7 +72,7 @@ def main():
     with open(OUT_FILE, "w", encoding="utf-8") as f:
         json.dump(merged, f, ensure_ascii=False, indent=2)
 
-    print(f"Berhasil sinkronisasi {len(merged)} data staff dari tab Recap.")
+    print(f"Berhasil sinkronisasi {len(merged)} data staff dari tab Recap (Pemadanan Server).")
 
 
 if __name__ == "__main__":
