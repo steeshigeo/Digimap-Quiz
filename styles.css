@@ -2465,3 +2465,86 @@ body .rt-sync-banner,
 body .modal-card {
   border-radius: 26px !important;
 }
+
+
+/* v20 Balanced Moderate Rounding (14px Columns, 18px Cards) */
+
+/* 1. Kolom input, select, search box, dan textarea dibuat rounded sedang (14px) */
+body input[type="text"],
+body input[type="number"],
+body input[type="date"],
+body input[type="time"],
+body input[type="datetime-local"],
+body input[type="email"],
+body input[type="password"],
+body input[type="search"],
+body select,
+body textarea,
+body .form-control,
+body .form-input,
+body .form-select,
+body .filter-select,
+body .std-input,
+body #name-search-input,
+body #results-filter-q,
+body #results-filter-session,
+body #results-filter-trainer,
+body #results-filter-status,
+body #session-selector,
+body .search-box,
+body .search-input-wrap,
+body .b-question,
+body .b-desc,
+body .b-opt-text,
+body .b-short-answer {
+  border-radius: 14px !important;
+  padding-left: 14px !important;
+  padding-right: 14px !important;
+}
+
+/* 2. Kolom detail identitas staff, kotak info, & baris pilihan jawaban (14px) */
+body .detail-field,
+body .autofill-field,
+body .staff-meta-box,
+body .info-box,
+body .detail-box,
+body .option-row,
+body .choice-item,
+body .builder-opt-row,
+body .quiz-option,
+body .answer-option,
+body .option-pill,
+body .summary-pill-row {
+  border-radius: 14px !important;
+  padding-left: 14px !important;
+  padding-right: 14px !important;
+}
+
+/* 3. Kartu kontainer, tabel, banner sync & modal (18px) */
+body .card,
+body .panel-card,
+body .settings-card,
+body .glass-card,
+body .stat-card,
+body .kpi-card,
+body .question-card,
+body .builder-card,
+body .table-wrap,
+body .results-table-wrap,
+body .rt-sync-banner,
+body .modal-card,
+body #session-manager-bar {
+  border-radius: 18px !important;
+}
+
+/* 4. Tombol & badge kecil tetap rounded pill (999px) */
+body .btn,
+body button:not(.export-popup-option),
+body .badge,
+body .pill,
+body .chip,
+body .tag,
+body .rt-sync-pill-mini,
+body .rt-sync-now-btn {
+  border-radius: 999px !important;
+}
