@@ -2876,6 +2876,209 @@ document.addEventListener('click', (e) => {
 // --- V26 CONCENTRIC SWITCHER END ---
 
 
+// --- V33 AUTO-ADAPTIVE WIDTH START ---
+(() => {
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+
+  function measureTextWidth(text, el) {
+    if (!ctx || !el) return 0;
+    const cs = getComputedStyle(el);
+    ctx.font = `${cs.fontWeight || '500'} ${cs.fontSize || '14px'} ${cs.fontFamily || '-apple-system, sans-serif'}`;
+    return Math.ceil(ctx.measureText(text || '').width);
+  }
+
+  function fitSelectToText(sel) {
+    if (!sel || !(sel instanceof HTMLSelectElement)) return;
+    const opt = sel.selectedOptions && sel.selectedOptions[0];
+    const label = opt ? opt.textContent.trim() : '';
+    const textW = measureTextWidth(label, sel);
+    // Padding kiri (18px) + area panah kanan (38px)
+    const idealW = textW + 56;
+    sel.style.setProperty('width', `${idealW}px`, 'important');
+    sel.style.setProperty('max-width', '100%', 'important');
+  }
+
+  function fitNumberInputToValue(inp) {
+    if (!inp || !(inp instanceof HTMLInputElement)) return;
+    const valStr = String(inp.value || inp.placeholder || '20');
+    const textW = measureTextWidth(valStr, inp);
+    // Padding kiri (14px) + ruang spinner angka kanan (32px)
+    const idealW = Math.max(82, textW + 58);
+    inp.style.setProperty('width', `${idealW}px`, 'important');
+  }
+
+  function refreshAllAdaptiveFields() {
+    document
+      .querySelectorAll('#session-selector, #session-manager-bar select, #tab-builder select, .builder-card select, .question-card select, #results-filter-session, #results-filter-trainer, #results-filter-status')
+      .forEach(fitSelectToText);
+
+    document
+      .querySelectorAll('#tab-builder input[type="number"], .builder-card input[type="number"], .question-card input[type="number"], .b-points')
+      .forEach(fitNumberInputToValue);
+  }
+
+  document.addEventListener('change', (e) => {
+    const t = e.target;
+    if (t instanceof HTMLSelectElement) fitSelectToText(t);
+    if (t instanceof HTMLInputElement && t.type === 'number') fitNumberInputToValue(t);
+  });
+
+  document.addEventListener('input', (e) => {
+    const t = e.target;
+    if (t instanceof HTMLInputElement && t.type === 'number') fitNumberInputToValue(t);
+  });
+
+  const observer = new MutationObserver(() => {
+    refreshAllAdaptiveFields();
+  });
+
+  if (document.body) {
+    observer.observe(document.body, { childList: true, subtree: true });
+  }
+
+  window.addEventListener('resize', refreshAllAdaptiveFields);
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
+      refreshAllAdaptiveFields();
+      setTimeout(refreshAllAdaptiveFields, 300);
+    });
+  } else {
+    refreshAllAdaptiveFields();
+    setTimeout(refreshAllAdaptiveFields, 300);
+  }
+})();
+// --- V33 AUTO-ADAPTIVE WIDTH END ---
+
+
+// --- V35 DISCARD UNSAVED CHANGES START ---
+(() => {
+  let savedStorageSnapshot = null;
+
+  function captureCleanSnapshot() {
+    const snap = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.toLowerCase().includes('digimap')) {
+        snap[k] = localStorage.getItem(k);
+      }
+    }
+    savedStorageSnapshot = snap;
+  }
+
+  function isBannerVisible(banner) {
+    if (!banner) return false;
+    if (banner.classList.contains('hidden')) return false;
+    const cs = getComputedStyle(banner);
+    return cs.display !== 'none' && cs.visibility !== 'hidden';
+  }
+
+  function findUnsavedBannerAndSaveBtn() {
+    const allBtns = Array.from(document.querySelectorAll('button'));
+    const saveBtn = allBtns.find((b) => /simpan sekarang/i.test((b.textContent || '').trim()));
+    if (!saveBtn) return { banner: null, saveBtn: null };
+
+    let el = saveBtn.parentElement;
+    while (el && el !== document.body) {
+      if (/perubahan soal yang belum disimpan/i.test(el.textContent || '')) {
+        return { banner: el, saveBtn };
+      }
+      el = el.parentElement;
+    }
+    return { banner: saveBtn.parentElement, saveBtn };
+  }
+
+  function handleDiscardChanges() {
+    // 1. Pulihkan snapshot localStorage terakhir sebelum diedit
+    if (savedStorageSnapshot) {
+      Object.entries(savedStorageSnapshot).forEach(([k, v]) => {
+        if (v === null) localStorage.removeItem(k);
+        else localStorage.setItem(k, v);
+      });
+    }
+
+    // 2. Muat ulang sesi aktif agar seluruh kartu soal & pengaturan kembali ke data tersimpan
+    const sel = document.querySelector('#session-selector');
+    if (sel) {
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
+    // 3. Sembunyikan banner perubahan belum disimpan & perbarui snapshot
+    const { banner } = findUnsavedBannerAndSaveBtn();
+    if (banner) {
+      banner.classList.add('hidden');
+      banner.style.display = 'none';
+    }
+
+    // Jika state di memori masih menandai dirty, reload halaman secara halus setelah memulihkan storage
+    setTimeout(() => {
+      const check = findUnsavedBannerAndSaveBtn();
+      if (check.banner && isBannerVisible(check.banner)) {
+        window.location.reload();
+      } else {
+        captureCleanSnapshot();
+      }
+    }, 120);
+  }
+
+  function ensureDiscardButton() {
+    const { banner, saveBtn } = findUnsavedBannerAndSaveBtn();
+    if (!banner || !saveBtn) return;
+
+    // Jika banner sedang tersembunyi (state bersih), simpan snapshot terbaru
+    if (!isBannerVisible(banner)) {
+      captureCleanSnapshot();
+    }
+
+    if (document.querySelector('#btn-discard-builder')) return;
+
+    let wrap = saveBtn.parentElement;
+    if (!wrap || !wrap.classList.contains('unsaved-actions-wrap')) {
+      wrap = document.createElement('div');
+      wrap.className = 'unsaved-actions-wrap';
+      saveBtn.parentElement.insertBefore(wrap, saveBtn);
+      wrap.appendChild(saveBtn);
+    }
+
+    const discardBtn = document.createElement('button');
+    discardBtn.type = 'button';
+    discardBtn.id = 'btn-discard-builder';
+    discardBtn.className = 'btn btn-glass btn-discard-changes';
+    discardBtn.textContent = 'Batalkan';
+    discardBtn.addEventListener('click', handleDiscardChanges);
+
+    wrap.insertBefore(discardBtn, saveBtn);
+
+    // Perbarui snapshot bersih setiap kali tombol Simpan Sekarang diklik
+    saveBtn.addEventListener('click', () => {
+      setTimeout(captureCleanSnapshot, 150);
+    });
+  }
+
+  const observer = new MutationObserver(() => {
+    ensureDiscardButton();
+  });
+
+  if (document.body) {
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
+      captureCleanSnapshot();
+      ensureDiscardButton();
+      setTimeout(ensureDiscardButton, 350);
+    });
+  } else {
+    captureCleanSnapshot();
+    ensureDiscardButton();
+    setTimeout(ensureDiscardButton, 350);
+  }
+})();
+// --- V35 DISCARD UNSAVED CHANGES END ---
+
+
 // --- V36 CONCENTRIC TAB BAR START ---
 (() => {
   function syncMainTabBarRadius() {
@@ -2901,137 +3104,11 @@ document.addEventListener('click', (e) => {
 })();
 // --- V36 CONCENTRIC TAB BAR END ---
 
-
 init();
 })();
 
-// --- V39 LIGHTWEIGHT UI ENHANCEMENTS (NO OBSERVER LOOP) START ---
+// --- V40 CLEAN BANNER CROP & CROSS-DEVICE AUTO-SYNC START ---
 (() => {
-  // === A. AUTO-ADAPTIVE WIDTH (RINGAN & TERJADWAL) ===
-  const measureCanvas = document.createElement('canvas');
-  const measureCtx = measureCanvas.getContext('2d');
-  let adaptiveTimer = null;
-
-  function measureTextWidth(text, el) {
-    if (!measureCtx || !el) return 0;
-    const cs = getComputedStyle(el);
-    measureCtx.font = `${cs.fontWeight || '500'} ${cs.fontSize || '14px'} ${cs.fontFamily || '-apple-system, sans-serif'}`;
-    return Math.ceil(measureCtx.measureText(text || '').width);
-  }
-
-  function fitSelectToText(sel) {
-    if (!sel || !(sel instanceof HTMLSelectElement)) return;
-    const opt = sel.selectedOptions && sel.selectedOptions[0];
-    const label = opt ? opt.textContent.trim() : '';
-    if (sel.dataset.lastFittedLabel === label) return;
-    sel.dataset.lastFittedLabel = label;
-    const idealW = measureTextWidth(label, sel) + 56;
-    sel.style.setProperty('width', `${idealW}px`, 'important');
-    sel.style.setProperty('max-width', '100%', 'important');
-  }
-
-  function fitNumberInputToValue(inp) {
-    if (!inp || !(inp instanceof HTMLInputElement)) return;
-    const valStr = String(inp.value || inp.placeholder || '20');
-    if (inp.dataset.lastFittedVal === valStr) return;
-    inp.dataset.lastFittedVal = valStr;
-    const idealW = Math.max(82, measureTextWidth(valStr, inp) + 58);
-    inp.style.setProperty('width', `${idealW}px`, 'important');
-  }
-
-  function scheduleAdaptiveFields() {
-    clearTimeout(adaptiveTimer);
-    adaptiveTimer = setTimeout(() => {
-      document
-        .querySelectorAll('#session-selector, #session-manager-bar select, #tab-builder select, .builder-card select, .question-card select, #results-filter-session, #results-filter-trainer, #results-filter-status')
-        .forEach(fitSelectToText);
-      document
-        .querySelectorAll('#tab-builder input[type="number"], .builder-card input[type="number"], .question-card input[type="number"], .b-points')
-        .forEach(fitNumberInputToValue);
-    }, 60);
-  }
-
-  // === B. TOMBOL BATALKAN (DISCARD UNSAVED CHANGES) ===
-  let savedStorageSnapshot = null;
-
-  function captureCleanSnapshot() {
-    const snap = {};
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k && k.toLowerCase().includes('digimap') && !k.includes('banners')) {
-        snap[k] = localStorage.getItem(k);
-      }
-    }
-    savedStorageSnapshot = snap;
-  }
-
-  function findUnsavedBannerAndSaveBtn() {
-    const saveBtn = Array.from(document.querySelectorAll('button')).find((b) =>
-      /simpan sekarang/i.test((b.textContent || '').trim())
-    );
-    if (!saveBtn) return { banner: null, saveBtn: null };
-    let el = saveBtn.parentElement;
-    while (el && el !== document.body) {
-      if (/perubahan soal yang belum disimpan/i.test(el.textContent || '')) {
-        return { banner: el, saveBtn };
-      }
-      el = el.parentElement;
-    }
-    return { banner: saveBtn.parentElement, saveBtn };
-  }
-
-  function handleDiscardChanges() {
-    if (savedStorageSnapshot) {
-      Object.entries(savedStorageSnapshot).forEach(([k, v]) => {
-        if (v === null) localStorage.removeItem(k);
-        else localStorage.setItem(k, v);
-      });
-    }
-    const sel = document.querySelector('#session-selector');
-    if (sel) sel.dispatchEvent(new Event('change', { bubbles: true }));
-    const { banner } = findUnsavedBannerAndSaveBtn();
-    if (banner) {
-      banner.classList.add('hidden');
-      banner.style.display = 'none';
-    }
-    setTimeout(() => {
-      const check = findUnsavedBannerAndSaveBtn();
-      if (check.banner && !check.banner.classList.contains('hidden') && getComputedStyle(check.banner).display !== 'none') {
-        window.location.reload();
-      } else {
-        captureCleanSnapshot();
-      }
-    }, 100);
-  }
-
-  function ensureDiscardButton() {
-    const { banner, saveBtn } = findUnsavedBannerAndSaveBtn();
-    if (!banner || !saveBtn) return;
-    if (banner.classList.contains('hidden') || getComputedStyle(banner).display === 'none') {
-      captureCleanSnapshot();
-    }
-    if (document.querySelector('#btn-discard-builder')) return;
-
-    let wrap = saveBtn.parentElement;
-    if (!wrap || !wrap.classList.contains('unsaved-actions-wrap')) {
-      wrap = document.createElement('div');
-      wrap.className = 'unsaved-actions-wrap';
-      saveBtn.parentElement.insertBefore(wrap, saveBtn);
-      wrap.appendChild(saveBtn);
-    }
-
-    const discardBtn = document.createElement('button');
-    discardBtn.type = 'button';
-    discardBtn.id = 'btn-discard-builder';
-    discardBtn.className = 'btn btn-glass btn-discard-changes';
-    discardBtn.textContent = 'Batalkan';
-    discardBtn.addEventListener('click', handleDiscardChanges);
-    wrap.insertBefore(discardBtn, saveBtn);
-
-    saveBtn.addEventListener('click', () => setTimeout(captureCleanSnapshot, 150));
-  }
-
-  // === C. BANNER CROP, PAN & CROSS-DEVICE AUTO-SYNC (IN-MEMORY CACHED) ===
   const BANNER_STORAGE_KEY = 'digimap_quiz_session_banners_v1';
   const BANNER_PRESETS = {
     'none': 'linear-gradient(135deg, rgba(255,255,255,0.08), rgba(255,255,255,0.03))',
@@ -3113,8 +3190,7 @@ init();
     const inp = Array.from(document.querySelectorAll('input')).find((el) =>
       (el.value || '').includes('script.google.com/macros/s/')
     );
-    if (inp) return inp.value.trim();
-    return '';
+    return inp ? inp.value.trim() : '';
   }
 
   async function pushBannerToCloud(sessionKey, cfg, statusEl) {
@@ -3371,7 +3447,6 @@ init();
     }
   }
 
-  // Intercept respons GET dari Google Apps Script untuk sinkronisasi banner lintas device
   const prevFetch = window.fetch.bind(window);
   window.fetch = async function (...args) {
     const res = await prevFetch(...args);
@@ -3435,54 +3510,32 @@ init();
       }, 80);
     }
     if (el.closest('button, [role="tab"]')) {
-      scheduleAdaptiveFields();
-      setTimeout(ensureDiscardButton, 80);
       setTimeout(applyBannerVisuals, 80);
     }
   });
 
   document.addEventListener('change', (e) => {
-    const t = e.target;
-    if (t instanceof HTMLSelectElement) fitSelectToText(t);
-    if (t instanceof HTMLInputElement && t.type === 'number') fitNumberInputToValue(t);
-    if (t instanceof Element) {
-      if (['banner-input-title', 'banner-input-subtitle', 'banner-input-image'].includes(t.id)) {
-        const key = getActiveSessionKey();
-        applyBannerVisuals();
-        pushBannerToCloud(key, getSessionBannerConfig(key), document.querySelector('#quiz-banner-sync-note'));
-      }
-      if (t.id === 'session-selector') {
-        setTimeout(() => {
-          applyBannerVisuals();
-          scheduleAdaptiveFields();
-        }, 50);
-      }
+    const el = e.target instanceof Element ? e.target : null;
+    if (!el) return;
+    if (['banner-input-title', 'banner-input-subtitle', 'banner-input-image'].includes(el.id)) {
+      const key = getActiveSessionKey();
+      applyBannerVisuals();
+      pushBannerToCloud(key, getSessionBannerConfig(key), document.querySelector('#quiz-banner-sync-note'));
+    }
+    if (el.id === 'session-selector') {
+      setTimeout(applyBannerVisuals, 50);
     }
   });
 
-  document.addEventListener('input', (e) => {
-    const t = e.target;
-    if (t instanceof HTMLInputElement && t.type === 'number') fitNumberInputToValue(t);
-    setTimeout(ensureDiscardButton, 60);
-  });
-
-  window.addEventListener('resize', scheduleAdaptiveFields);
-
-  function initV39() {
-    captureCleanSnapshot();
-    ensureDiscardButton();
-    applyBannerVisuals();
-    scheduleAdaptiveFields();
-  }
-
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {
-      initV39();
-      setTimeout(initV39, 350);
+      applyBannerVisuals();
+      setTimeout(applyBannerVisuals, 350);
     });
   } else {
-    initV39();
-    setTimeout(initV39, 350);
+    applyBannerVisuals();
+    setTimeout(applyBannerVisuals, 350);
   }
 })();
-// --- V39 LIGHTWEIGHT UI ENHANCEMENTS (NO OBSERVER LOOP) END ---
+// --- V40 CLEAN BANNER CROP & CROSS-DEVICE AUTO-SYNC END ---
+
