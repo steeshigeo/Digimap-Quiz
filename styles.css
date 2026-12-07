@@ -1884,12 +1884,12 @@ body.student-only .session-bar-wrap {
   display: none !important;
 }
 
-/* v23 Clean Uniform Rounding (5px Columns/Inputs, 6px Cards/Tables) */
+/* v24 Uniform 30% Reduced Rounding (10px Columns/Inputs, 12.5px Cards/Tables) */
 :root {
-  --radius-sm: 4px;
-  --radius-md: 5px;
-  --radius-lg: 6px;
-  --radius-xl: 8px;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 12.5px;
+  --radius-xl: 14px;
 }
 
 /* Sync status + tombol Sinkronisasi Sekarang di sampingnya */
@@ -1914,7 +1914,7 @@ html body .rt-sync-actions {
   margin-left: auto;
 }
 
-/* Semua kolom input, select, search box, textarea, opsi jawaban & kotak detail -> 5px */
+/* Semua kolom input, select, search box, textarea, opsi jawaban & kotak detail -> 10px */
 html body input[type="text"],
 html body input[type="number"],
 html body input[type="date"],
@@ -1957,10 +1957,10 @@ html body .answer-option,
 html body .option-pill,
 html body .summary-pill-row,
 html body .export-popup-option {
-  border-radius: 5px !important;
+  border-radius: 10px !important;
 }
 
-/* Kartu kontainer, tabel, banner sync & modal -> 6px */
+/* Kartu kontainer, tabel, banner sync & modal -> 12.5px */
 html body .card,
 html body .panel-card,
 html body .settings-card,
@@ -1974,7 +1974,7 @@ html body .results-table-wrap,
 html body .rt-sync-banner,
 html body .modal-card,
 html body #session-manager-bar {
-  border-radius: 6px !important;
+  border-radius: 12.5px !important;
 }
 
 /* Tombol & badge kecil tetap pill rounded */
