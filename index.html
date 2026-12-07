@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=9" />
+  <link rel="stylesheet" href="./styles.css?v=10" />
 </head>
 <body>
   <div class="app-shell" id="app">
@@ -485,11 +485,7 @@
     <span>Export</span>
     <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
   </button>
-  <div class="export-dropdown-menu hidden" id="export-dropdown-menu" role="menu">
-    <button type="button" class="export-dropdown-item" id="btn-export-xlsx" role="menuitem">Export XLSX</button>
-    <button type="button" class="export-dropdown-item" id="btn-export-csv" role="menuitem">Export CSV</button>
   </div>
-</div>
               <button type="button" class="btn btn-danger-outline" id="btn-clear-results">
                 <svg class="ui-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                 <span>Reset Semua Hasil</span>
@@ -567,6 +563,29 @@
     <div id="toast" class="toast hidden" role="status"></div>
   </div>
 
-  <script src="./app.js?v=9"></script>
+  <script src="./app.js?v=10"></script>
+
+<div id="export-popup-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="export-popup-title">
+  <div class="modal-card export-popup-card">
+    <div class="export-popup-head">
+      <div>
+        <h3 id="export-popup-title">Export Hasil &amp; Rekap</h3>
+        <p>Pilih format file rekap yang ingin diunduh.</p>
+      </div>
+      <button type="button" class="btn btn-ghost btn-xs" id="btn-close-export-popup" aria-label="Tutup">✕</button>
+    </div>
+    <div class="export-popup-actions">
+      <button type="button" class="export-popup-option" id="btn-export-xlsx">
+        <span class="export-opt-title">Export XLSX</span>
+        <span class="export-opt-sub">Format spreadsheet Excel / Numbers (.xlsx)</span>
+      </button>
+      <button type="button" class="export-popup-option" id="btn-export-csv">
+        <span class="export-opt-title">Export CSV</span>
+        <span class="export-opt-sub">Format nilai terpisah koma (.csv)</span>
+      </button>
+    </div>
+  </div>
+</div>
+
 </body>
 </html>

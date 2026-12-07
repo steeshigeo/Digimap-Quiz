@@ -848,27 +848,32 @@
       renderResultsView();
     });
     const exportToggle = $('#btn-export-toggle');
-    const exportMenu = $('#export-dropdown-menu');
+    const exportModal = $('#export-popup-modal');
+    const closeExportModal = () => {
+      exportModal?.classList.add('hidden');
+      exportToggle?.setAttribute('aria-expanded', 'false');
+    };
     exportToggle?.addEventListener('click', (e) => {
       e.stopPropagation();
-      if (!exportMenu) return;
-      const isHidden = exportMenu.classList.toggle('hidden');
-      exportToggle.setAttribute('aria-expanded', String(!isHidden));
+      if (!exportModal) return;
+      exportModal.classList.remove('hidden');
+      exportToggle.setAttribute('aria-expanded', 'true');
     });
-    document.addEventListener('click', (e) => {
-      if (!e.target.closest('#export-dropdown-wrap') && exportMenu && !exportMenu.classList.contains('hidden')) {
-        exportMenu.classList.add('hidden');
-        exportToggle?.setAttribute('aria-expanded', 'false');
+    $('#btn-close-export-popup')?.addEventListener('click', closeExportModal);
+    exportModal?.addEventListener('click', (e) => {
+      if (e.target === exportModal) closeExportModal();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && exportModal && !exportModal.classList.contains('hidden')) {
+        closeExportModal();
       }
     });
     $('#btn-export-xlsx')?.addEventListener('click', () => {
-      exportMenu?.classList.add('hidden');
-      exportToggle?.setAttribute('aria-expanded', 'false');
+      closeExportModal();
       exportResultsXlsx();
     });
     $('#btn-export-csv')?.addEventListener('click', () => {
-      exportMenu?.classList.add('hidden');
-      exportToggle?.setAttribute('aria-expanded', 'false');
+      closeExportModal();
       exportResultsCsv();
     });
     $('#btn-clear-results').addEventListener('click', clearAllResults);
