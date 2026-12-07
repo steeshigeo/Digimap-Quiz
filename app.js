@@ -3105,6 +3105,9 @@ document.addEventListener('click', (e) => {
 // --- V36 CONCENTRIC TAB BAR END ---
 
 
+init();
+})();
+
 // --- V37 BANNER CROP & AUTO-SYNC START ---
 (() => {
   const BANNER_STORAGE_KEY = 'digimap_quiz_session_banners_v1';
@@ -3580,6 +3583,3 @@ document.addEventListener('click', (e) => {
   }
 })();
 // --- V37 BANNER CROP & AUTO-SYNC END ---
-
-init();
-})();
