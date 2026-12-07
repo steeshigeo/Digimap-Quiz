@@ -2263,3 +2263,33 @@ html body #session-manager-bar,
 html body .quiz-hero-banner {
   border-radius: 24px !important;
 }
+
+/* v33 Auto-Adaptive Content Width Fields */
+html body #session-selector,
+html body #session-manager-bar select,
+html body #tab-builder select,
+html body .builder-card select,
+html body .question-card select,
+html body #results-filter-session,
+html body #results-filter-trainer,
+html body #results-filter-status {
+  field-sizing: content;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  flex: 0 1 auto !important;
+}
+
+html body #tab-builder input[type="number"],
+html body .builder-card input[type="number"],
+html body .question-card input[type="number"],
+html body .b-points {
+  field-sizing: content;
+  width: auto !important;
+  min-width: 68px !important;
+  max-width: 110px !important;
+  padding-left: 14px !important;
+  padding-right: 28px !important;
+  text-align: left !important;
+  flex: 0 0 auto !important;
+}

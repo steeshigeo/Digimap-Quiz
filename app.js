@@ -2875,5 +2875,81 @@ document.addEventListener('click', (e) => {
 })();
 // --- V26 CONCENTRIC SWITCHER END ---
 
+
+// --- V33 AUTO-ADAPTIVE WIDTH START ---
+(() => {
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+
+  function measureTextWidth(text, el) {
+    if (!ctx || !el) return 0;
+    const cs = getComputedStyle(el);
+    ctx.font = `${cs.fontWeight || '500'} ${cs.fontSize || '14px'} ${cs.fontFamily || '-apple-system, sans-serif'}`;
+    return Math.ceil(ctx.measureText(text || '').width);
+  }
+
+  function fitSelectToText(sel) {
+    if (!sel || !(sel instanceof HTMLSelectElement)) return;
+    const opt = sel.selectedOptions && sel.selectedOptions[0];
+    const label = opt ? opt.textContent.trim() : '';
+    const textW = measureTextWidth(label, sel);
+    // Padding kiri (18px) + area panah kanan (38px)
+    const idealW = textW + 56;
+    sel.style.setProperty('width', `${idealW}px`, 'important');
+    sel.style.setProperty('max-width', '100%', 'important');
+  }
+
+  function fitNumberInputToValue(inp) {
+    if (!inp || !(inp instanceof HTMLInputElement)) return;
+    const valStr = String(inp.value || inp.placeholder || '20');
+    const textW = measureTextWidth(valStr, inp);
+    // Padding kiri (14px) + ruang spinner angka kanan (32px)
+    const idealW = Math.max(66, textW + 46);
+    inp.style.setProperty('width', `${idealW}px`, 'important');
+  }
+
+  function refreshAllAdaptiveFields() {
+    document
+      .querySelectorAll('#session-selector, #session-manager-bar select, #tab-builder select, .builder-card select, .question-card select, #results-filter-session, #results-filter-trainer, #results-filter-status')
+      .forEach(fitSelectToText);
+
+    document
+      .querySelectorAll('#tab-builder input[type="number"], .builder-card input[type="number"], .question-card input[type="number"], .b-points')
+      .forEach(fitNumberInputToValue);
+  }
+
+  document.addEventListener('change', (e) => {
+    const t = e.target;
+    if (t instanceof HTMLSelectElement) fitSelectToText(t);
+    if (t instanceof HTMLInputElement && t.type === 'number') fitNumberInputToValue(t);
+  });
+
+  document.addEventListener('input', (e) => {
+    const t = e.target;
+    if (t instanceof HTMLInputElement && t.type === 'number') fitNumberInputToValue(t);
+  });
+
+  const observer = new MutationObserver(() => {
+    refreshAllAdaptiveFields();
+  });
+
+  if (document.body) {
+    observer.observe(document.body, { childList: true, subtree: true });
+  }
+
+  window.addEventListener('resize', refreshAllAdaptiveFields);
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
+      refreshAllAdaptiveFields();
+      setTimeout(refreshAllAdaptiveFields, 300);
+    });
+  } else {
+    refreshAllAdaptiveFields();
+    setTimeout(refreshAllAdaptiveFields, 300);
+  }
+})();
+// --- V33 AUTO-ADAPTIVE WIDTH END ---
+
 init();
 })();
