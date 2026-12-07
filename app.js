@@ -3107,7 +3107,7 @@ document.addEventListener('click', (e) => {
 init();
 })();
 
-// --- V45 CROSS-DEVICE BANNER & CROP SYNC START ---
+// --- V46 TRUE CLOUD & IPHONE BANNER SYNC START ---
 (() => {
   const EMBEDDED_GAS_URL = 'https://script.google.com/macros/s/AKfycbwZkne6u-vbdD_w5I3uR9AUHbx3peKIuu3yDG_59noP28lAEOCQ7_J761S_keCEAj4fqA/exec';
   const BANNER_STORAGE_KEY = 'digimap_quiz_session_banners_v1';
@@ -3121,6 +3121,8 @@ init();
   };
 
   let cachedBanners = null;
+  let lastGasUrlUsed = EMBEDDED_GAS_URL || '';
+  let lastCloudPayloadTemplate = null;
   let isCropMode = false;
   let isDragging = false;
   let dragStartX = 0;
@@ -3150,42 +3152,54 @@ init();
     return cachedBanners;
   }
 
-  // Parse format preset + crop ("custom|42,65,135") agar aman melewati kolom Google Sheets
-  function parsePresetAndCrop(rawPreset) {
-    const str = String(rawPreset || 'none');
-    const [basePreset, cropPart] = str.split('|');
-    if (cropPart) {
-      const parts = cropPart.split(',').map(Number);
-      if (parts.length === 3 && parts.every((n) => !Number.isNaN(n))) {
-        return { preset: basePreset || 'none', posX: parts[0], posY: parts[1], zoom: parts[2] };
-      }
-    }
-    return { preset: basePreset || 'none', posX: null, posY: null, zoom: null };
+  // Simpan koordinat crop di akhir subtitle dengan marker tak terlihat atau di field khusus agar aman di semua kolom Google Sheets
+  function extractCropFromText(subText) {
+    const raw = String(subText || '');
+    const m = raw.match(/\s*\[crop:(\d+),(\d+),(\d+)\]$/);
+    if (!m) return { cleanSub: raw, posX: null, posY: null, zoom: null };
+    return {
+      cleanSub: raw.replace(/\s*\[crop:\d+,\d+,\d+\]$/, ''),
+      posX: Number(m[1]),
+      posY: Number(m[2]),
+      zoom: Number(m[3]),
+    };
   }
 
-  function encodePresetWithCrop(cfg) {
-    const base = (cfg.preset || 'none').split('|')[0];
-    return `${base}|${Math.round(cfg.posX)},${Math.round(cfg.posY)},${Math.round(cfg.zoom)}`;
+  function attachCropToText(subText, cfg) {
+    const { cleanSub } = extractCropFromText(subText);
+    return `${cleanSub} [crop:${Math.round(cfg.posX)},${Math.round(cfg.posY)},${Math.round(cfg.zoom)}]`.trim();
   }
 
   function normalizeBannerCfg(raw) {
     const cfg = raw || {};
     const imgUrl = cfg.customImageUrl || cfg.imageUrl || cfg.bannerImage || cfg.bgImage || '';
-    const parsedPreset = parsePresetAndCrop(cfg.preset || cfg.bannerPreset || (imgUrl ? 'custom' : 'none'));
+    const subInfo = extractCropFromText(cfg.subtitle || cfg.bannerSubtitle || '');
+    const cropStr = String(cfg.bannerCrop || cfg.crop || '');
+    const cropParts = cropStr ? cropStr.split(',').map(Number) : [];
+
     const posX = typeof cfg.posX === 'number'
       ? cfg.posX
-      : (typeof cfg.bannerPosX === 'number' ? cfg.bannerPosX : (parsedPreset.posX ?? 50));
+      : (typeof cfg.bannerPosX === 'number'
+        ? cfg.bannerPosX
+        : (cropParts.length === 3 && !Number.isNaN(cropParts[0]) ? cropParts[0] : (subInfo.posX ?? 50)));
     const posY = typeof cfg.posY === 'number'
       ? cfg.posY
-      : (typeof cfg.bannerPosY === 'number' ? cfg.bannerPosY : (parsedPreset.posY ?? 50));
+      : (typeof cfg.bannerPosY === 'number'
+        ? cfg.bannerPosY
+        : (cropParts.length === 3 && !Number.isNaN(cropParts[1]) ? cropParts[1] : (subInfo.posY ?? 50)));
     const zoom = typeof cfg.zoom === 'number'
       ? cfg.zoom
-      : (typeof cfg.bannerZoom === 'number' ? cfg.bannerZoom : (parsedPreset.zoom ?? 100));
+      : (typeof cfg.bannerZoom === 'number'
+        ? cfg.bannerZoom
+        : (cropParts.length === 3 && !Number.isNaN(cropParts[2]) ? cropParts[2] : (subInfo.zoom ?? 100)));
+
+    let presetVal = cfg.preset || cfg.bannerPreset || (imgUrl ? 'custom' : 'none');
+    if (imgUrl && presetVal === 'none') presetVal = 'custom';
 
     return {
-      preset: imgUrl && parsedPreset.preset === 'none' ? 'custom' : parsedPreset.preset,
+      preset: presetVal,
       title: cfg.title || cfg.bannerTitle || '',
-      subtitle: cfg.subtitle || cfg.bannerSubtitle || '',
+      subtitle: subInfo.cleanSub,
       customImageUrl: imgUrl,
       posX: Math.min(100, Math.max(0, posX)),
       posY: Math.min(100, Math.max(0, posY)),
@@ -3194,25 +3208,62 @@ init();
     };
   }
 
-  function readSessionBannerFromLocalStorage(sessionKey) {
+  function applyBannerToSessionObject(s, normalized) {
+    if (!s || typeof s !== 'object') return;
+    const cropTag = `${Math.round(normalized.posX)},${Math.round(normalized.posY)},${Math.round(normalized.zoom)}`;
+    const subWithCrop = attachCropToText(normalized.subtitle, normalized);
+
+    s.banner = {
+      preset: normalized.preset,
+      title: normalized.title,
+      subtitle: normalized.subtitle,
+      customImageUrl: normalized.customImageUrl,
+      posX: normalized.posX,
+      posY: normalized.posY,
+      zoom: normalized.zoom,
+      updatedAt: normalized.updatedAt,
+    };
+    s.bannerPreset = normalized.preset;
+    s.bannerTitle = normalized.title;
+    s.bannerSubtitle = subWithCrop;
+    s.bannerImage = normalized.customImageUrl;
+    s.bannerCrop = cropTag;
+    s.bannerPosX = normalized.posX;
+    s.bannerPosY = normalized.posY;
+    s.bannerZoom = normalized.zoom;
+  }
+
+  function findAllSessionStorages() {
+    const results = [];
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
       if (!k || k === BANNER_STORAGE_KEY || !k.toLowerCase().includes('digimap')) continue;
       try {
-        const parsed = JSON.parse(localStorage.getItem(k) || 'null');
-        const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.sessions) ? parsed.sessions : null);
-        if (list) {
-          const found = list.find((s) => s && (s.id === sessionKey || s.sessionId === sessionKey)) || list[0];
-          if (found) {
-            const rawB = found.banner && typeof found.banner === 'object'
-              ? { ...found, ...found.banner }
-              : found;
-            if (rawB.customImageUrl || rawB.bannerImage || rawB.imageUrl || rawB.preset || rawB.bannerPreset) {
-              return normalizeBannerCfg(rawB);
-            }
-          }
+        const raw = localStorage.getItem(k);
+        if (!raw || (!raw.startsWith('[') && !raw.startsWith('{'))) continue;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length && (parsed[0]?.id || parsed[0]?.title || parsed[0]?.name)) {
+          results.push({ key: k, root: parsed, sessions: parsed });
+        } else if (parsed && Array.isArray(parsed.sessions)) {
+          results.push({ key: k, root: parsed, sessions: parsed.sessions });
         }
       } catch {}
+    }
+    return results;
+  }
+
+  function readSessionBannerFromLocalStorage(sessionKey) {
+    const storages = findAllSessionStorages();
+    for (const item of storages) {
+      const found = item.sessions.find((s) => s && (s.id === sessionKey || s.sessionId === sessionKey)) || item.sessions[0];
+      if (found) {
+        const rawB = found.banner && typeof found.banner === 'object'
+          ? { ...found, ...found.banner }
+          : found;
+        if (rawB.customImageUrl || rawB.bannerImage || rawB.imageUrl || rawB.preset || rawB.bannerPreset) {
+          return normalizeBannerCfg(rawB);
+        }
+      }
     }
     return null;
   }
@@ -3243,7 +3294,6 @@ init();
 
   function saveLocalBannerConfig(sessionKey, cfg) {
     const normalized = normalizeBannerCfg({ ...cfg, updatedAt: Date.now() });
-    const encodedPreset = encodePresetWithCrop(normalized);
     const all = loadAllBanners();
     all[sessionKey] = normalized;
     all['default'] = normalized;
@@ -3252,74 +3302,45 @@ init();
       localStorage.setItem(BANNER_STORAGE_KEY, JSON.stringify(all));
     } catch {}
 
-    // Perbarui seluruh objek sesi di localStorage agar ikut terbawa ke Google Sheets
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (!k || k === BANNER_STORAGE_KEY || !k.toLowerCase().includes('digimap')) continue;
-      try {
-        const raw = localStorage.getItem(k);
-        if (!raw || (!raw.startsWith('[') && !raw.startsWith('{'))) continue;
-        const parsed = JSON.parse(raw);
-        let list = null;
-        if (Array.isArray(parsed)) list = parsed;
-        else if (parsed && Array.isArray(parsed.sessions)) list = parsed.sessions;
-
-        if (list) {
-          let changed = false;
-          list.forEach((s) => {
-            if (s && (s.id === sessionKey || s.sessionId === sessionKey || sessionKey === 'default')) {
-              s.banner = { ...normalized, preset: encodedPreset };
-              s.bannerPreset = encodedPreset;
-              s.bannerTitle = normalized.title;
-              s.bannerSubtitle = normalized.subtitle;
-              s.bannerImage = normalized.customImageUrl;
-              s.bannerPosX = normalized.posX;
-              s.bannerPosY = normalized.posY;
-              s.bannerZoom = normalized.zoom;
-              changed = true;
-            }
-          });
-          if (changed) {
-            localStorage.setItem(k, JSON.stringify(parsed));
-          }
-        }
-      } catch {}
-    }
-
-    // Perbarui variabel state sesi in-memory bawaan app.js jika berada dalam scope global/window
-    try {
-      const candidates = [window.sessions, window.quizSessions, window.appState?.sessions];
-      candidates.forEach((arr) => {
-        if (!Array.isArray(arr)) return;
-        const s = arr.find((item) => item && (item.id === sessionKey || item.sessionId === sessionKey)) || arr[0];
-        if (s) {
-          s.banner = { ...normalized, preset: encodedPreset };
-          s.bannerPreset = encodedPreset;
-          s.bannerTitle = normalized.title;
-          s.bannerSubtitle = normalized.subtitle;
-          s.bannerImage = normalized.customImageUrl;
-          s.bannerPosX = normalized.posX;
-          s.bannerPosY = normalized.posY;
-          s.bannerZoom = normalized.zoom;
+    // Perbarui seluruh objek sesi di semua key localStorage (baik berbentuk Array maupun Object state)
+    const storages = findAllSessionStorages();
+    storages.forEach((item) => {
+      let changed = false;
+      item.sessions.forEach((s) => {
+        if (s && (s.id === sessionKey || s.sessionId === sessionKey || sessionKey === 'default')) {
+          applyBannerToSessionObject(s, normalized);
+          changed = true;
         }
       });
-    } catch {}
+      if (changed) {
+        try {
+          localStorage.setItem(item.key, JSON.stringify(item.root));
+        } catch {}
+      }
+    });
 
     return normalized;
   }
 
   function findGasEndpointUrl() {
+    if (lastGasUrlUsed) return lastGasUrlUsed;
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
       if (!k || k === BANNER_STORAGE_KEY) continue;
       const val = localStorage.getItem(k) || '';
       const m = val.match(/https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec/);
-      if (m) return m[0];
+      if (m) {
+        lastGasUrlUsed = m[0];
+        return m[0];
+      }
     }
     const inp = Array.from(document.querySelectorAll('input')).find((el) =>
       (el.value || '').includes('script.google.com/macros/s/')
     );
-    if (inp && inp.value.trim()) return inp.value.trim();
+    if (inp && inp.value.trim()) {
+      lastGasUrlUsed = inp.value.trim();
+      return lastGasUrlUsed;
+    }
     return EMBEDDED_GAS_URL || '';
   }
 
@@ -3327,71 +3348,67 @@ init();
     const saved = saveLocalBannerConfig(sessionKey, cfg);
     const gasUrl = findGasEndpointUrl();
     if (!gasUrl) {
-      if (statusEl) statusEl.textContent = 'Tersimpan lokal (URL Server belum terdeteksi)';
+      if (statusEl) statusEl.textContent = 'URL Google Apps Script belum ditemukan di Preferences.';
       return;
     }
 
     if (statusEl) statusEl.textContent = 'Menyinkronkan ke Google Sheets & semua device...';
 
     try {
-      // 1. Jika input bawaan builder ada, sinkronkan nilainya agar mekanisme save bawaan ikut terpanggil
+      // 1. Sinkronkan nilai ke input builder bawaan & picu tombol sync/save bawaan app.js jika ada
       const imgInp = document.querySelector('#banner-input-image');
-      if (imgInp && imgInp.value !== saved.customImageUrl) {
-        imgInp.value = saved.customImageUrl;
-      }
+      if (imgInp) imgInp.value = saved.customImageUrl;
+      const titleInp = document.querySelector('#banner-input-title');
+      if (titleInp) titleInp.value = saved.title;
+      const subInp = document.querySelector('#banner-input-subtitle');
+      if (subInp) subInp.value = attachCropToText(saved.subtitle, saved);
 
-      // 2. Kumpulkan seluruh payload sesi yang sudah memuat banner + crop
-      let sessionsPayload = null;
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        if (!k || k === BANNER_STORAGE_KEY || !k.toLowerCase().includes('digimap')) continue;
-        try {
-          const parsed = JSON.parse(localStorage.getItem(k) || 'null');
-          if (Array.isArray(parsed) && parsed.length && (parsed[0].id || parsed[0].title)) {
-            sessionsPayload = parsed;
-            break;
-          }
-        } catch {}
-      }
+      // 2. Bangun payload sesi dari localStorage (mendukung bentuk Array maupun Object state)
+      const storages = findAllSessionStorages();
+      const primaryStorage = storages.find((x) => x.sessions.length > 0) || null;
+      const sessionsList = primaryStorage ? primaryStorage.sessions : [];
 
-      // 3. Panggil fungsi sync bawaan app.js jika tersedia
-      let nativeSynced = false;
-      for (const fnName of ['syncToCloud', 'pushCloudState', 'saveAllToCloud', 'saveSessionsToCloud']) {
-        if (typeof window[fnName] === 'function') {
-          await window[fnName](true);
-          nativeSynced = true;
-          break;
-        }
-      }
+      const payload = lastCloudPayloadTemplate && typeof lastCloudPayloadTemplate === 'object'
+        ? { ...lastCloudPayloadTemplate }
+        : { action: 'sync' };
 
-      // 4. Kirim POST ke Google Apps Script menggunakan format standar sync sesi
-      if (!nativeSynced) {
-        await fetch(gasUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({
-            action: 'sync',
-            sessions: sessionsPayload,
-            banners: loadAllBanners(),
-          }),
-        });
+      if (Array.isArray(payload.sessions)) {
+        payload.sessions = sessionsList;
+      } else if (payload.state && typeof payload.state === 'object') {
+        payload.state = { ...payload.state, sessions: sessionsList };
+      } else {
+        payload.sessions = sessionsList;
       }
+      payload.banners = loadAllBanners();
 
-      if (statusEl) statusEl.textContent = 'Tersinkron ke cloud! Refresh iPhone / Mode Staff untuk memuat perubahan.';
-    } catch {
-      if (statusEl) statusEl.textContent = 'Gagal sync ke cloud, periksa koneksi internet.';
+      const res = await fetch(gasUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload),
+      });
+
+      // Klik juga tombol sync bawaan halaman jika ada agar UI status sync ikut terbarui
+      const nativeSyncBtn = document.querySelector('#btn-sync-now, #btn-force-sync, .rt-sync-now-btn');
+      if (nativeSyncBtn) nativeSyncBtn.click();
+
+      if (res.ok) {
+        if (statusEl) statusEl.textContent = 'Tersinkron ke server! Silakan refresh iPhone untuk melihat hasilnya.';
+      } else {
+        if (statusEl) statusEl.textContent = `Server merespons HTTP ${res.status}, coba ulangi Simpan & Sync.`;
+      }
+    } catch (err) {
+      if (statusEl) statusEl.textContent = 'Gagal mengirim ke server (cek koneksi internet).';
     }
   }
 
-  // Kompres gambar unggahan agar base64 <= 32.000 karakter (selalu muat di sel Google Sheets)
   function compressImageToDataUrl(file) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => {
         const img = new Image();
         img.onload = () => {
-          let maxW = 720;
-          let quality = 0.68;
+          let maxW = 680;
+          let quality = 0.65;
           let dataUrl = '';
 
           for (let attempt = 0; attempt < 6; attempt++) {
@@ -3402,9 +3419,9 @@ init();
             const ctx = canvas.getContext('2d');
             ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
             dataUrl = canvas.toDataURL('image/jpeg', quality);
-            if (dataUrl.length <= 32000) break;
+            if (dataUrl.length <= 28000) break;
             maxW = Math.round(maxW * 0.78);
-            quality = Math.max(0.32, quality - 0.1);
+            quality = Math.max(0.30, quality - 0.1);
           }
 
           resolve(dataUrl);
@@ -3598,8 +3615,6 @@ init();
           cfg.posY = 50;
           cfg.zoom = 100;
           const saved = saveLocalBannerConfig(key, cfg);
-          const urlInp = document.querySelector('#banner-input-image');
-          if (urlInp) urlInp.value = dataUrl;
           applyBannerVisuals();
           await pushBannerToCloud(key, saved, note);
         } catch {
@@ -3626,38 +3641,35 @@ init();
     }
   }
 
-  // Intercept setiap fetch ke Google Apps Script:
-  // 1) Pada POST sync: sisipkan konfigurasi banner & crop terbaru ke dalam payload sesi
-  // 2) Pada respons JSON: baca banner & koordinat crop dari cloud untuk iPhone / device berbeda
+  // Rekam template payload & URL GAS dari traffic jaringan bawaan app.js, serta terapkan banner setelah data cloud diterima
   const prevFetch = window.fetch.bind(window);
   window.fetch = async function (...args) {
     const urlStr = typeof args[0] === 'string' ? args[0] : (args[0]?.url || '');
     const isGas = urlStr.includes('script.google.com') || urlStr.includes('macros/s/');
 
-    if (isGas && args[1] && typeof args[1].body === 'string') {
-      try {
-        const bodyObj = JSON.parse(args[1].body);
-        const allBanners = loadAllBanners();
-        if (Array.isArray(bodyObj.sessions)) {
-          bodyObj.sessions.forEach((s) => {
-            const sid = s?.id || s?.sessionId;
-            const b = (sid && allBanners[sid]) || allBanners['default'];
-            if (b) {
-              const norm = normalizeBannerCfg(b);
-              const enc = encodePresetWithCrop(norm);
-              s.banner = { ...norm, preset: enc };
-              s.bannerPreset = enc;
-              s.bannerTitle = norm.title;
-              s.bannerSubtitle = norm.subtitle;
-              s.bannerImage = norm.customImageUrl;
-              s.bannerPosX = norm.posX;
-              s.bannerPosY = norm.posY;
-              s.bannerZoom = norm.zoom;
+    if (isGas) {
+      lastGasUrlUsed = urlStr.split('?')[0];
+      if (args[1] && typeof args[1].body === 'string') {
+        try {
+          const bodyObj = JSON.parse(args[1].body);
+          if (bodyObj && typeof bodyObj === 'object') {
+            lastCloudPayloadTemplate = bodyObj;
+            const allBanners = loadAllBanners();
+            const targetSessions = Array.isArray(bodyObj.sessions)
+              ? bodyObj.sessions
+              : (bodyObj.state && Array.isArray(bodyObj.state.sessions) ? bodyObj.state.sessions : null);
+
+            if (targetSessions) {
+              targetSessions.forEach((s) => {
+                const sid = s?.id || s?.sessionId;
+                const b = (sid && allBanners[sid]) || allBanners['default'];
+                if (b) applyBannerToSessionObject(s, normalizeBannerCfg(b));
+              });
+              args[1] = { ...args[1], body: JSON.stringify(bodyObj) };
             }
-          });
-          args[1] = { ...args[1], body: JSON.stringify(bodyObj) };
-        }
-      } catch {}
+          }
+        } catch {}
+      }
     }
 
     const res = await prevFetch(...args);
@@ -3672,11 +3684,8 @@ init();
           Object.entries(data.banners).forEach(([k, v]) => {
             if (v && typeof v === 'object') {
               const incoming = normalizeBannerCfg(v);
-              const existing = localAll[k];
-              if (!existing || (incoming.updatedAt || 0) >= (existing.updatedAt || 0)) {
-                localAll[k] = incoming;
-                updated = true;
-              }
+              localAll[k] = incoming;
+              updated = true;
             }
           });
         }
@@ -3693,12 +3702,9 @@ init();
               : s;
             if (sid && rawB && (rawB.customImageUrl || rawB.bannerImage || rawB.imageUrl || rawB.preset || rawB.bannerPreset)) {
               const incoming = normalizeBannerCfg(rawB);
-              const existing = localAll[sid];
-              if (!existing || (incoming.updatedAt || 0) >= (existing.updatedAt || 0)) {
-                localAll[sid] = incoming;
-                localAll['default'] = incoming;
-                updated = true;
-              }
+              localAll[sid] = incoming;
+              localAll['default'] = incoming;
+              updated = true;
             }
           });
         }
@@ -3706,9 +3712,10 @@ init();
         if (updated) {
           cachedBanners = localAll;
           try { localStorage.setItem(BANNER_STORAGE_KEY, JSON.stringify(localAll)); } catch {}
-          applyBannerVisuals();
-          setTimeout(applyBannerVisuals, 180);
-          setTimeout(applyBannerVisuals, 600);
+          // Tunggu sebentar agar render bawaan app.js selesai lebih dulu, lalu timpa layer banner dengan posisi crop terbaru
+          setTimeout(applyBannerVisuals, 80);
+          setTimeout(applyBannerVisuals, 350);
+          setTimeout(applyBannerVisuals, 900);
         }
       }).catch(() => {});
     }
@@ -3749,7 +3756,7 @@ init();
       const key = getActiveSessionKey();
       const cfg = getSessionBannerConfig(key);
       if (el.id === 'banner-input-title') cfg.title = el.value.trim();
-      if (el.id === 'banner-input-subtitle') cfg.subtitle = el.value.trim();
+      if (el.id === 'banner-input-subtitle') cfg.subtitle = extractCropFromText(el.value).cleanSub;
       if (el.id === 'banner-input-image') {
         cfg.customImageUrl = el.value.trim();
         if (cfg.customImageUrl) cfg.preset = 'custom';
@@ -3767,14 +3774,14 @@ init();
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {
       applyBannerVisuals();
-      setTimeout(applyBannerVisuals, 400);
-      setTimeout(applyBannerVisuals, 1400);
+      setTimeout(applyBannerVisuals, 450);
+      setTimeout(applyBannerVisuals, 1500);
     });
   } else {
     applyBannerVisuals();
-    setTimeout(applyBannerVisuals, 400);
-    setTimeout(applyBannerVisuals, 1400);
+    setTimeout(applyBannerVisuals, 450);
+    setTimeout(applyBannerVisuals, 1500);
   }
 })();
-// --- V45 CROSS-DEVICE BANNER & CROP SYNC END ---
+// --- V46 TRUE CLOUD & IPHONE BANNER SYNC END ---
 
