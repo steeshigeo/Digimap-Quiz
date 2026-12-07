@@ -1727,3 +1727,62 @@ body.student-only .admin-only-controls {
     max-width: 100%;
   }
 }
+
+
+/* Centered Blur Popup for New Session Modal */
+#new-session-modal.modal-backdrop {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 9999 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 20px !important;
+  background: rgba(8, 11, 20, 0.48) !important;
+  backdrop-filter: blur(14px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(140%) !important;
+  overflow-y: auto;
+}
+#new-session-modal.modal-backdrop.hidden {
+  display: none !important;
+}
+#new-session-modal .modal-card {
+  position: relative;
+  margin: auto !important;
+  width: 100% !important;
+  max-width: 460px !important;
+  padding: 22px 24px !important;
+  border-radius: 20px !important;
+  background: var(--card-bg, rgba(24, 27, 36, 0.86)) !important;
+  border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.14)) !important;
+  color: inherit;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.42) !important;
+  backdrop-filter: blur(24px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(160%) !important;
+  animation: newSessionPopIn 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+#new-session-modal .input-group label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-muted, rgba(148, 163, 184, 0.9));
+}
+#new-session-modal .std-input {
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: 12px;
+  background: var(--input-bg, rgba(255, 255, 255, 0.06));
+  border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.14));
+  color: inherit;
+}
+@keyframes newSessionPopIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
