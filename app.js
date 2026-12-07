@@ -3766,4 +3766,22 @@ init();
 })();
 // --- V53 PERSONALIZE PANEL & THEME RELOCATION END ---
 
+
+
+// --- V54 MOBILE TAB AUTO-SCROLL START ---
+(() => {
+  document.addEventListener('click', (e) => {
+    const tab = e.target instanceof Element
+      ? e.target.closest('[role="tab"], .tab-btn, .tab-item, .nav-tab, .main-tab')
+      : null;
+    if (!tab) return;
+    setTimeout(() => {
+      try {
+        tab.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      } catch {}
+    }, 40);
+  });
+})();
+// --- V54 MOBILE TAB AUTO-SCROLL END ---
+
 })();

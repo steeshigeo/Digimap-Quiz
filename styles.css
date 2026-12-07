@@ -2599,3 +2599,71 @@ html body #quiz-hero-banner.is-banner-loading > * {
   opacity: 0 !important;
 }
 
+/* v54 Mobile Horizontal Scrollable Tabs */
+html body [role="tablist"],
+html body .tabs,
+html body .tab-bar,
+html body .nav-tabs,
+html body .main-tabs,
+html body #main-tabs,
+html body .mode-tabs,
+html body .sub-tabs {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  -webkit-overflow-scrolling: touch !important;
+  scroll-behavior: smooth !important;
+  touch-action: pan-x !important;
+  max-width: 100% !important;
+  width: 100% !important;
+  gap: 8px !important;
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+html body [role="tablist"]::-webkit-scrollbar,
+html body .tabs::-webkit-scrollbar,
+html body .tab-bar::-webkit-scrollbar,
+html body .nav-tabs::-webkit-scrollbar,
+html body .main-tabs::-webkit-scrollbar,
+html body #main-tabs::-webkit-scrollbar,
+html body .mode-tabs::-webkit-scrollbar,
+html body .sub-tabs::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+html body [role="tablist"] > *,
+html body .tabs > *,
+html body .tab-bar > *,
+html body .nav-tabs > *,
+html body .main-tabs > *,
+html body #main-tabs > *,
+html body .mode-tabs > *,
+html body .sub-tabs > * {
+  flex: 0 0 auto !important;
+  flex-shrink: 0 !important;
+  white-space: nowrap !important;
+  width: auto !important;
+  min-width: max-content !important;
+}
+
+@media (max-width: 768px) {
+  html body [role="tablist"],
+  html body .tabs,
+  html body .tab-bar,
+  html body .nav-tabs,
+  html body .main-tabs,
+  html body #main-tabs,
+  html body .mode-tabs,
+  html body .sub-tabs {
+    padding-left: 6px !important;
+    padding-right: 14px !important;
+  }
+}
+
