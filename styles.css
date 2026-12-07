@@ -1884,251 +1884,7 @@ body.student-only .session-bar-wrap {
   display: none !important;
 }
 
-
-/* v17 Real-Time Sync Progress Indicator */
-.rt-sync-banner {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px 16px;
-  margin-top: 12px;
-  border-radius: 18px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  transition: border-color 0.25s ease, background 0.25s ease;
-}
-
-.rt-sync-banner.is-syncing {
-  border-color: rgba(10, 132, 255, 0.45);
-  background: rgba(10, 132, 255, 0.08);
-}
-
-.rt-sync-banner.is-success {
-  border-color: rgba(48, 209, 88, 0.45);
-  background: rgba(48, 209, 88, 0.08);
-}
-
-.rt-sync-banner.is-error {
-  border-color: rgba(255, 69, 58, 0.5);
-  background: rgba(255, 69, 58, 0.1);
-}
-
-.rt-sync-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.rt-sync-status-left {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.rt-sync-dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 999px;
-  background: #8e8e93;
-  flex-shrink: 0;
-}
-
-.rt-sync-banner.is-syncing .rt-sync-dot {
-  background: #0a84ff;
-  box-shadow: 0 0 0 4px rgba(10, 132, 255, 0.22);
-  animation: rtPulse 1.1s infinite ease-in-out;
-}
-
-.rt-sync-banner.is-success .rt-sync-dot {
-  background: #30d158;
-  box-shadow: 0 0 0 4px rgba(48, 209, 88, 0.2);
-}
-
-.rt-sync-banner.is-error .rt-sync-dot {
-  background: #ff453a;
-  box-shadow: 0 0 0 4px rgba(255, 69, 58, 0.22);
-}
-
-.rt-sync-meta {
-  font-size: 12px;
-  opacity: 0.78;
-}
-
-.rt-sync-track {
-  width: 100%;
-  height: 6px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
-  overflow: hidden;
-}
-
-.rt-sync-fill {
-  height: 100%;
-  width: 0%;
-  border-radius: 999px;
-  background: #0a84ff;
-  transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1), background 0.25s ease;
-}
-
-.rt-sync-banner.is-success .rt-sync-fill {
-  width: 100% !important;
-  background: #30d158;
-}
-
-.rt-sync-banner.is-error .rt-sync-fill {
-  width: 100% !important;
-  background: #ff453a;
-}
-
-.rt-sync-pill-mini {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 30px;
-  padding: 0 12px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.06);
-  white-space: nowrap;
-}
-
-.rt-sync-pill-mini.is-syncing {
-  border-color: rgba(10, 132, 255, 0.45);
-  color: #64b5ff;
-}
-
-.rt-sync-pill-mini.is-success {
-  border-color: rgba(48, 209, 88, 0.45);
-  color: #4ade80;
-}
-
-.rt-sync-pill-mini.is-error {
-  border-color: rgba(255, 69, 58, 0.5);
-  color: #ff6b6b;
-}
-
-@keyframes rtPulse {
-  0%, 100% { transform: scale(1); opacity: 1; }
-  50% { transform: scale(1.3); opacity: 0.65; }
-}
-
-
-/* v19 Universal Full-Pill Columns & Inputs Everywhere */
-
-/* 1. Seluruh kolom input satu baris, search, select, opsi jawaban & kotak detail staff -> 999px (full pill seperti screenshot) */
-body input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
-body select,
-body .std-input,
-body .form-control,
-body .form-input,
-body .form-select,
-body .filter-select,
-body .search-box,
-body .search-input-wrap,
-body .autocomplete-wrap,
-body .autocomplete-wrap input,
-body #name-search-input,
-body #results-filter-q,
-body #session-selector,
-body #results-filter-session,
-body #results-filter-trainer,
-body #results-filter-status,
-body .detail-field,
-body .autofill-field,
-body .staff-meta-box,
-body .info-field,
-body .meta-field,
-body .readonly-field,
-body .option-row,
-body .choice-item,
-body .answer-option,
-body .opt-row,
-body .builder-opt-row,
-body .q-option-label {
-  border-radius: 999px !important;
-}
-
-/* 2. Seluruh tombol, tab switcher (Pre-Test / Post-Test), badge, chip, dan capsule di semua area -> 999px */
-body button:not(.export-popup-option),
-body .btn,
-body .btn-glass,
-body .btn-ghost,
-body .btn-primary,
-body .btn-secondary,
-body .btn-danger,
-body .btn-danger-outline,
-body .btn-xs,
-body .btn-sm,
-body .tab-btn,
-body .nav-pill,
-body .quiz-type-switch,
-body .quiz-type-switch > *,
-body .quiz-mode-switch,
-body .quiz-mode-switch > *,
-body .mode-switch,
-body .mode-switch > *,
-body .segmented,
-body .segmented > *,
-body .segmented-control,
-body .segmented-control > *,
-body .mode-pill,
-body .mode-btn,
-body .quiz-mode-pill,
-body [data-quiz-type],
-body [data-mode],
-body #btn-mode-pre,
-body #btn-mode-post,
-body .pill,
-body .badge,
-body .status-badge,
-body .score-pill,
-body .gain-pill,
-body .chip,
-body .tag,
-body .session-pill,
-body .session-date-pill,
-body .session-badge,
-body .rt-sync-pill-mini,
-body .rt-sync-track,
-body .rt-sync-fill {
-  border-radius: 999px !important;
-}
-
-/* 3. Textarea multi-baris, dropdown autocomplete, popup & container kartu/tabel -> rounded besar (24px) agar proporsional */
-body textarea,
-body .autocomplete-list,
-body .autocomplete-dropdown,
-body .export-popup-option {
-  border-radius: 22px !important;
-}
-
-body .card,
-body .panel-card,
-body .settings-card,
-body .glass-card,
-body .stat-card,
-body .kpi-card,
-body .info-box,
-body .detail-box,
-body .question-card,
-body .builder-card,
-body .table-wrap,
-body .results-table-wrap,
-body .modal-card,
-body .rt-sync-banner,
-body #session-manager-bar {
-  border-radius: 24px !important;
-}
-
-/* v22 50% Reduced Rounding (5px Columns, 6px Cards) */
+/* v23 Clean Uniform Rounding (5px Columns/Inputs, 6px Cards/Tables) */
 :root {
   --radius-sm: 4px;
   --radius-md: 5px;
@@ -2136,7 +1892,7 @@ body #session-manager-bar {
   --radius-xl: 8px;
 }
 
-/* 1. Sync status + tombol Sinkronisasi Sekarang di sampingnya */
+/* Sync status + tombol Sinkronisasi Sekarang di sampingnya */
 html body .rt-sync-top {
   display: flex !important;
   align-items: center !important;
@@ -2158,7 +1914,7 @@ html body .rt-sync-actions {
   margin-left: auto;
 }
 
-/* 2. Seluruh kolom input, select, search box, dan textarea dikurangi 50% (10px -> 5px) */
+/* Semua kolom input, select, search box, textarea, opsi jawaban & kotak detail -> 5px */
 html body input[type="text"],
 html body input[type="number"],
 html body input[type="date"],
@@ -2187,13 +1943,7 @@ html body .autocomplete-dropdown,
 html body .b-question,
 html body .b-desc,
 html body .b-opt-text,
-html body .b-short-answer {
-  border-radius: 5px !important;
-  padding-left: 12px !important;
-  padding-right: 12px !important;
-}
-
-/* 3. Kolom detail identitas staff, kotak info, & baris pilihan jawaban (10px -> 5px) */
+html body .b-short-answer,
 html body .detail-field,
 html body .autofill-field,
 html body .staff-meta-box,
@@ -2208,11 +1958,9 @@ html body .option-pill,
 html body .summary-pill-row,
 html body .export-popup-option {
   border-radius: 5px !important;
-  padding-left: 12px !important;
-  padding-right: 12px !important;
 }
 
-/* 4. Kartu kontainer, tabel, banner sync & modal dikurangi 50% (12.5px -> 6px) */
+/* Kartu kontainer, tabel, banner sync & modal -> 6px */
 html body .card,
 html body .panel-card,
 html body .settings-card,
@@ -2229,27 +1977,7 @@ html body #session-manager-bar {
   border-radius: 6px !important;
 }
 
-html body .table-wrap thead tr:first-child th:first-child,
-html body .results-table-wrap thead tr:first-child th:first-child {
-  border-top-left-radius: 5px !important;
-}
-
-html body .table-wrap thead tr:first-child th:last-child,
-html body .results-table-wrap thead tr:first-child th:last-child {
-  border-top-right-radius: 5px !important;
-}
-
-html body .table-wrap tbody tr:last-child td:first-child,
-html body .results-table-wrap tbody tr:last-child td:first-child {
-  border-bottom-left-radius: 5px !important;
-}
-
-html body .table-wrap tbody tr:last-child td:last-child,
-html body .results-table-wrap tbody tr:last-child td:last-child {
-  border-bottom-right-radius: 5px !important;
-}
-
-/* 5. Tombol & badge kecil tetap rounded pill (999px) */
+/* Tombol & badge kecil tetap pill rounded */
 html body .btn,
 html body button:not(.export-popup-option),
 html body .badge,
