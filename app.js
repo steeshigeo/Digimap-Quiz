@@ -2314,5 +2314,153 @@ document.addEventListener('click', (e) => {
 }, true);
 // --- EXPORT CAPTURE CLICK HANDLER END ---
 
+
+// --- REALTIME SYNC MONITOR START ---
+(() => {
+  let syncTimer = null;
+  let currentPct = 0;
+
+  function formatTimeNow() {
+    const now = new Date();
+    return now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  }
+
+  function ensureSyncWidgets() {
+    // 1. Banner detail + progress bar di tab Preferences
+    const prefTab = document.querySelector('#tab-settings') || document.querySelector('#tab-preferences') || document.querySelector('[data-tab-panel="settings"]');
+    if (prefTab && !document.querySelector('#rt-sync-banner')) {
+      const targetAnchor = prefTab.querySelector('.card, .panel-card, .settings-card') || prefTab;
+      const banner = document.createElement('div');
+      banner.id = 'rt-sync-banner';
+      banner.className = 'rt-sync-banner';
+      banner.innerHTML = `
+        <div class="rt-sync-top">
+          <div class="rt-sync-status-left">
+            <span class="rt-sync-dot"></span>
+            <span id="rt-sync-label">Siap sinkronisasi dengan Google Sheets</span>
+          </div>
+          <span class="rt-sync-meta" id="rt-sync-time">Belum ada aktivitas sync</span>
+        </div>
+        <div class="rt-sync-track">
+          <div class="rt-sync-fill" id="rt-sync-fill"></div>
+        </div>
+      `;
+      targetAnchor.appendChild(banner);
+    }
+
+    // 2. Pill status real-time di sebelah tombol Refresh pada Hasil & Rekap
+    const refreshBtn = document.querySelector('#btn-refresh-results');
+    if (refreshBtn && refreshBtn.parentElement && !document.querySelector('#rt-sync-pill-mini')) {
+      const mini = document.createElement('span');
+      mini.id = 'rt-sync-pill-mini';
+      mini.className = 'rt-sync-pill-mini';
+      mini.innerHTML = `<span class="rt-sync-dot"></span><span id="rt-sync-mini-text">Idle</span>`;
+      refreshBtn.parentElement.insertBefore(mini, refreshBtn);
+    }
+  }
+
+  function updateSyncState(state, labelText, metaText, pct) {
+    ensureSyncWidgets();
+    const banner = document.querySelector('#rt-sync-banner');
+    const label = document.querySelector('#rt-sync-label');
+    const meta = document.querySelector('#rt-sync-time');
+    const fill = document.querySelector('#rt-sync-fill');
+    const mini = document.querySelector('#rt-sync-pill-mini');
+    const miniText = document.querySelector('#rt-sync-mini-text');
+
+    if (banner) {
+      banner.classList.remove('is-syncing', 'is-success', 'is-error');
+      if (state) banner.classList.add(`is-${state}`);
+    }
+    if (mini) {
+      mini.classList.remove('is-syncing', 'is-success', 'is-error');
+      if (state) mini.classList.add(`is-${state}`);
+    }
+    if (label && labelText) label.textContent = labelText;
+    if (meta && metaText) meta.textContent = metaText;
+    if (fill && typeof pct === 'number') fill.style.width = `${Math.min(100, Math.max(0, pct))}%`;
+    if (miniText) {
+      if (state === 'syncing') miniText.textContent = `Syncing ${Math.round(pct || 0)}%...`;
+      else if (state === 'success') miniText.textContent = `Synced • ${formatTimeNow()}`;
+      else if (state === 'error') miniText.textContent = 'Sync Gagal';
+    }
+  }
+
+  function startSyncProgress(actionLabel) {
+    clearInterval(syncTimer);
+    currentPct = 14;
+    updateSyncState('syncing', actionLabel || 'Menghubungkan ke server Google Sheets...', `Mulai ${formatTimeNow()}`, currentPct);
+    syncTimer = setInterval(() => {
+      if (currentPct < 88) {
+        currentPct += (90 - currentPct) * 0.18;
+        const stage = currentPct < 45
+          ? 'Mengirim permintaan ke Apps Script...'
+          : currentPct < 72
+            ? 'Memproses data Recap, Sesi & Hasil Kuis...'
+            : 'Memvalidasi respons server...';
+        updateSyncState('syncing', stage, `Berjalan • ${Math.round(currentPct)}%`, currentPct);
+      }
+    }, 280);
+  }
+
+  function finishSyncSuccess(detail) {
+    clearInterval(syncTimer);
+    currentPct = 100;
+    const info = detail ? `Sync Berhasil (${detail})` : 'Sync Berhasil dengan Google Sheets';
+    updateSyncState('success', info, `Terakhir sukses: ${formatTimeNow()}`, 100);
+  }
+
+  function finishSyncError(errMsg) {
+    clearInterval(syncTimer);
+    currentPct = 100;
+    updateSyncState('error', `Sync Gagal: ${errMsg || 'Tidak dapat terhubung ke server'}`, `Gagal pada: ${formatTimeNow()}`, 100);
+  }
+
+  // Intercept fetch ke Google Apps Script untuk melacak status sync secara real time
+  const origFetch = window.fetch.bind(window);
+  window.fetch = async function (...args) {
+    const urlStr = typeof args[0] === 'string' ? args[0] : (args[0]?.url || '');
+    const isGasCall = urlStr.includes('script.google.com') || urlStr.includes('macros/s/');
+    if (!isGasCall) return origFetch(...args);
+
+    const opts = args[1] || {};
+    const isPost = String(opts.method || 'GET').toUpperCase() === 'POST';
+    startSyncProgress(isPost ? 'Mengirim & menyinkronkan data ke server...' : 'Mengambil data terbaru dari Google Sheets...');
+
+    try {
+      const response = await origFetch(...args);
+      if (!response.ok) {
+        finishSyncError(`HTTP ${response.status}`);
+        return response;
+      }
+      const cloned = response.clone();
+      cloned.json().then((data) => {
+        if (data && data.ok === false) {
+          finishSyncError(data.error || 'Respons server tidak valid');
+        } else {
+          const parts = [];
+          if (Array.isArray(data?.sessions)) parts.push(`${data.sessions.length} sesi`);
+          if (Array.isArray(data?.participants)) parts.push(`${data.participants.length} staff`);
+          if (Array.isArray(data?.results)) parts.push(`${data.results.length} hasil`);
+          finishSyncSuccess(parts.join(', '));
+        }
+      }).catch(() => {
+        finishSyncSuccess('');
+      });
+      return response;
+    } catch (err) {
+      finishSyncError(err?.message || 'Koneksi terputus');
+      throw err;
+    }
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', ensureSyncWidgets);
+  } else {
+    ensureSyncWidgets();
+  }
+})();
+// --- REALTIME SYNC MONITOR END ---
+
 init();
 })();
