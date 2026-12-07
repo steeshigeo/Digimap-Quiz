@@ -3107,7 +3107,9 @@ document.addEventListener('click', (e) => {
 init();
 
 
-// --- V51 INNER-SCOPE CLOUD BANNER SYNC START ---
+
+
+// --- V53 PERSONALIZE PANEL & THEME RELOCATION START ---
 (() => {
   const FALLBACK_GAS_URL = 'https://script.google.com/macros/s/AKfycbwZkne6u-vbdD_w5I3uR9AUHbx3peKIuu3yDG_59noP28lAEOCQ7_J761S_keCEAj4fqA/exec';
   const BANNER_STORAGE_KEY = 'digimap_quiz_session_banners_v1';
@@ -3121,25 +3123,16 @@ init();
   };
 
   let cachedBanners = null;
-  let isCropMode = false;
+  let isPersonalizeOpen = false;
   let isDragging = false;
   let dragStartX = 0;
   let dragStartY = 0;
   let startPosX = 50;
   let startPosY = 50;
+  let initialCloudResolved = false;
 
   function cleanCropMarker(text) {
     return String(text || '').replace(/\s*\[crop:[^\]]*\]/g, '').trim();
-  }
-
-  function normalizeImageUrl(rawUrl) {
-    const u = String(rawUrl || '').trim();
-    if (!u) return '';
-    const driveFileMatch = u.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
-    if (driveFileMatch) return `https://lh3.googleusercontent.com/d/${driveFileMatch[1]}`;
-    const driveOpenMatch = u.match(/drive\.google\.com\/(?:open|uc)\?.*id=([a-zA-Z0-9_-]+)/);
-    if (driveOpenMatch) return `https://lh3.googleusercontent.com/d/${driveOpenMatch[1]}`;
-    return u;
   }
 
   function parsePresetAndCrop(rawPreset) {
@@ -3162,6 +3155,26 @@ init();
   function isStaffMode() {
     const p = new URLSearchParams(window.location.search);
     return p.get('mode') === 'staff' || document.body.classList.contains('staff-mode');
+  }
+
+  function hasAnyCachedBanner() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(BANNER_STORAGE_KEY) || '{}');
+      return Object.values(raw).some((b) => b && (b.customImageUrl || (b.preset && b.preset !== 'none') || b.title));
+    } catch {
+      return false;
+    }
+  }
+
+  function setInitialLoadingSkeleton(active) {
+    const bannerEl = document.querySelector('#quiz-hero-banner');
+    if (!bannerEl) return;
+    if (active && isStaffMode() && !hasAnyCachedBanner() && !initialCloudResolved) {
+      bannerEl.classList.remove('hidden');
+      bannerEl.classList.add('is-banner-loading');
+    } else {
+      bannerEl.classList.remove('is-banner-loading');
+    }
   }
 
   function getCurrentSessionObj() {
@@ -3201,7 +3214,7 @@ init();
 
   function normalizeBannerCfg(raw) {
     const cfg = raw || {};
-    const imgUrl = normalizeImageUrl(cfg.customImageUrl || cfg.imageUrl || cfg.bannerImage || '');
+    const imgUrl = String(cfg.customImageUrl || cfg.imageUrl || cfg.bannerImage || '').trim();
     const parsed = parsePresetAndCrop(cfg.preset || cfg.bannerPreset || (imgUrl ? 'custom' : 'none'));
     const posX = typeof cfg.posX === 'number' ? cfg.posX : (typeof cfg.bannerPosX === 'number' ? cfg.bannerPosX : (parsed.posX ?? 50));
     const posY = typeof cfg.posY === 'number' ? cfg.posY : (typeof cfg.bannerPosY === 'number' ? cfg.bannerPosY : (parsed.posY ?? 50));
@@ -3245,14 +3258,13 @@ init();
     if (cloudBanner) return cloudBanner;
     if (localBanner) return localBanner;
 
-    const imgInp = document.querySelector('#banner-input-image');
     const titleInp = document.querySelector('#banner-input-title');
     const subInp = document.querySelector('#banner-input-subtitle');
     return normalizeBannerCfg({
-      customImageUrl: imgInp ? imgInp.value.trim() : '',
+      customImageUrl: '',
       title: titleInp ? titleInp.value.trim() : '',
       subtitle: subInp ? subInp.value.trim() : '',
-      preset: (imgInp && imgInp.value.trim()) ? 'custom' : 'none',
+      preset: 'none',
     });
   }
 
@@ -3291,10 +3303,8 @@ init();
     const saved = saveBannerToSessionAndLocal(sessionKey, cfg);
     const sess = getCurrentSessionObj();
 
-    const imgInp = document.querySelector('#banner-input-image');
     const titleInp = document.querySelector('#banner-input-title');
     const subInp = document.querySelector('#banner-input-subtitle');
-    if (imgInp) imgInp.value = saved.customImageUrl;
     if (titleInp && saved.title) titleInp.value = saved.title;
     if (subInp) subInp.value = saved.subtitle;
 
@@ -3326,9 +3336,9 @@ init();
       if (res && res.ok === false) {
         if (statusEl) statusEl.textContent = `Gagal simpan server: ${res.error || 'cek ukuran gambar'}`;
       } else {
-        if (statusEl) statusEl.textContent = 'Tersimpan ke Google Sheets! Refresh Safari iPhone sekarang.';
+        if (statusEl) statusEl.textContent = 'Tersimpan ke Google Sheets & tersinkron ke semua perangkat!';
       }
-    } catch (err) {
+    } catch {
       if (statusEl) statusEl.textContent = 'Gagal terhubung ke Google Sheets.';
     }
   }
@@ -3366,6 +3376,60 @@ init();
     });
   }
 
+  // Hilangkan kolom URL gambar background dari tab Kelola Soal / section Theme Background Banner Soal
+  function removeImageUrlField(rootEl) {
+    if (!rootEl) return;
+    const imgInput = rootEl.querySelector('#banner-input-image');
+    if (imgInput) {
+      const fieldWrapper = imgInput.closest('.form-group, .field-group, .input-group, label, div');
+      if (fieldWrapper && fieldWrapper !== rootEl && !fieldWrapper.querySelector('#banner-input-title, #banner-input-subtitle')) {
+        fieldWrapper.remove();
+      } else {
+        imgInput.remove();
+      }
+    }
+    rootEl.querySelectorAll('label, .field-label, span, p').forEach((lbl) => {
+      if (/url gambar background/i.test((lbl.textContent || '').trim())) {
+        const box = lbl.closest('.form-group, .field-group, .input-group, div');
+        if (box && box !== rootEl && !box.querySelector('#banner-input-title, #banner-input-subtitle')) {
+          box.remove();
+        } else {
+          lbl.remove();
+        }
+      }
+    });
+  }
+
+  // Temukan section "Theme Background Banner Soal (Mode Staff & Pratinjau)" di Kelola Soal & pindahkan ke slot dalam panel Personalize
+  function relocateThemeBannerSection() {
+    const slot = document.querySelector('#quiz-banner-theme-slot');
+    let themeSection = document.querySelector('#banner-customizer-card, #banner-theme-section, [data-banner-theme-section]');
+
+    if (!themeSection) {
+      const presetBtn = document.querySelector('[data-banner-preset]');
+      if (presetBtn) {
+        themeSection = presetBtn.closest('.card, .glass-card, .panel, section, .builder-section') || presetBtn.parentElement?.parentElement;
+      }
+    }
+
+    if (!themeSection) {
+      const heading = Array.from(document.querySelectorAll('h2, h3, h4, .section-title, .card-title')).find((el) =>
+        /theme background banner soal/i.test(el.textContent || '')
+      );
+      if (heading) {
+        themeSection = heading.closest('.card, .glass-card, .panel, section, .builder-section') || heading.parentElement;
+      }
+    }
+
+    if (!themeSection) return;
+    themeSection.setAttribute('data-banner-theme-section', '1');
+    removeImageUrlField(themeSection);
+
+    if (slot && themeSection.parentElement !== slot) {
+      slot.appendChild(themeSection);
+    }
+  }
+
   function applyBannerVisuals() {
     const bannerEl = document.querySelector('#quiz-hero-banner');
     if (!bannerEl) return;
@@ -3389,7 +3453,9 @@ init();
     const hasCustomImg = Boolean((cfg.customImageUrl || '').trim());
     const isEnabled = cfg.preset !== 'none' || hasCustomImg || Boolean((cfg.title || '').trim());
 
-    if (!isEnabled) {
+    // Di Mode Staff, sembunyikan banner jika memang tidak diatur.
+    // Di Mode Trainer (Form Kuis), tetap tampilkan banner agar tombol "Personalize" selalu mudah diakses.
+    if (!isEnabled && isStaffMode()) {
       bannerEl.classList.add('hidden');
       document.querySelector('#quiz-banner-crop-bar')?.classList.remove('is-open');
       return;
@@ -3400,7 +3466,7 @@ init();
 
     const nextBg = hasCustomImg
       ? `url("${cfg.customImageUrl.trim()}")`
-      : (BANNER_PRESETS[cfg.preset] || BANNER_PRESETS['midnight-apple']);
+      : (BANNER_PRESETS[cfg.preset] || BANNER_PRESETS['none']);
 
     if (bgLayer.dataset.lastBg !== nextBg) {
       bgLayer.dataset.lastBg = nextBg;
@@ -3431,15 +3497,12 @@ init();
     if (zoomSlider && document.activeElement !== zoomSlider) {
       zoomSlider.value = String(Math.round(cfg.zoom));
     }
-    const urlBarInput = document.querySelector('#quiz-banner-url-bar-input');
-    if (urlBarInput && document.activeElement !== urlBarInput && !cfg.customImageUrl.startsWith('data:')) {
-      urlBarInput.value = cfg.customImageUrl;
-    }
 
-    ensureBannerCropEditorControls(bannerEl);
+    ensureBannerPersonalizeControls(bannerEl);
+    relocateThemeBannerSection();
   }
 
-  function ensureBannerCropEditorControls(bannerEl) {
+  function ensureBannerPersonalizeControls(bannerEl) {
     if (isStaffMode()) {
       bannerEl.querySelector('.quiz-banner-edit-trigger')?.remove();
       document.querySelector('#quiz-banner-crop-bar')?.remove();
@@ -3451,15 +3514,17 @@ init();
       triggerBtn = document.createElement('button');
       triggerBtn.type = 'button';
       triggerBtn.className = 'quiz-banner-edit-trigger';
-      triggerBtn.innerHTML = '<span>✂️ Atur Posisi &amp; Crop</span>';
+      triggerBtn.innerHTML = '<span>✨ Personalize</span>';
       bannerEl.appendChild(triggerBtn);
 
       triggerBtn.addEventListener('click', (e) => {
         e.stopPropagation();
-        isCropMode = !isCropMode;
-        bannerEl.classList.toggle('is-cropping', isCropMode);
-        document.querySelector('#quiz-banner-crop-bar')?.classList.toggle('is-open', isCropMode);
-        triggerBtn.innerHTML = isCropMode ? '<span>✓ Selesai Atur</span>' : '<span>✂️ Atur Posisi &amp; Crop</span>';
+        isPersonalizeOpen = !isPersonalizeOpen;
+        bannerEl.classList.toggle('is-cropping', isPersonalizeOpen);
+        const cropBarEl = document.querySelector('#quiz-banner-crop-bar');
+        cropBarEl?.classList.toggle('is-open', isPersonalizeOpen);
+        triggerBtn.innerHTML = isPersonalizeOpen ? '<span>✓ Selesai</span>' : '<span>✨ Personalize</span>';
+        if (isPersonalizeOpen) relocateThemeBannerSection();
       });
     }
 
@@ -3469,29 +3534,31 @@ init();
       cropBar.id = 'quiz-banner-crop-bar';
       cropBar.className = 'quiz-banner-crop-bar';
       cropBar.innerHTML = `
-        <div class="quiz-banner-crop-controls">
-          <span style="font-size:12px;font-weight:600;">Geser gambar pada banner</span>
-          <label class="quiz-banner-zoom-group">
-            <span>Zoom</span>
-            <input type="range" id="quiz-banner-zoom-slider" min="100" max="250" step="1" value="100" />
-          </label>
-          <span class="quiz-banner-coord-pill" id="quiz-banner-coord-pill">Zoom: 100% • Posisi: 50%, 50%</span>
-          <input type="url" id="quiz-banner-url-bar-input" class="quiz-banner-url-input" placeholder="Tempel URL gambar / Google Drive..." />
+        <div class="quiz-banner-personalize-top">
+          <div class="quiz-banner-crop-controls">
+            <span style="font-size:12px;font-weight:600;">Geser gambar pada banner</span>
+            <label class="quiz-banner-zoom-group">
+              <span>Zoom</span>
+              <input type="range" id="quiz-banner-zoom-slider" min="100" max="250" step="1" value="100" />
+            </label>
+            <span class="quiz-banner-coord-pill" id="quiz-banner-coord-pill">Zoom: 100% • Posisi: 50%, 50%</span>
+          </div>
+          <div class="quiz-banner-crop-actions">
+            <label class="btn btn-glass" style="margin:0;">
+              Upload Gambar
+              <input type="file" id="quiz-banner-file-input" accept="image/*" style="display:none;" />
+            </label>
+            <button type="button" class="btn btn-glass" id="quiz-banner-reset-crop">Reset</button>
+            <button type="button" class="btn btn-primary" id="quiz-banner-save-sync">Simpan &amp; Sync</button>
+          </div>
         </div>
-        <div class="quiz-banner-crop-actions">
-          <label class="btn btn-glass" style="margin:0;">
-            Upload File
-            <input type="file" id="quiz-banner-file-input" accept="image/*" style="display:none;" />
-          </label>
-          <button type="button" class="btn btn-glass" id="quiz-banner-reset-crop">Reset</button>
-          <button type="button" class="btn btn-primary" id="quiz-banner-save-sync">Simpan &amp; Sync</button>
-        </div>
+        <div id="quiz-banner-theme-slot"></div>
         <div id="quiz-banner-sync-note" style="width:100%;font-size:11.5px;opacity:0.85;"></div>
       `;
       bannerEl.insertAdjacentElement('afterend', cropBar);
 
       bannerEl.addEventListener('pointerdown', (e) => {
-        if (!isCropMode) return;
+        if (!isPersonalizeOpen) return;
         if (e.target instanceof Element && e.target.closest('button, input, label')) return;
         isDragging = true;
         dragStartX = e.clientX;
@@ -3503,7 +3570,7 @@ init();
       });
 
       bannerEl.addEventListener('pointermove', (e) => {
-        if (!isCropMode || !isDragging) return;
+        if (!isPersonalizeOpen || !isDragging) return;
         const rect = bannerEl.getBoundingClientRect();
         if (!rect.width || !rect.height) return;
         const dxPct = ((e.clientX - dragStartX) / rect.width) * 100;
@@ -3530,21 +3597,6 @@ init();
         cfg.zoom = Number(e.target.value) || 100;
         saveBannerToSessionAndLocal(key, cfg);
         applyBannerVisuals();
-      });
-
-      cropBar.querySelector('#quiz-banner-url-bar-input')?.addEventListener('change', async (e) => {
-        const normalizedUrl = normalizeImageUrl(e.target.value);
-        e.target.value = normalizedUrl;
-        const key = getActiveSessionKey();
-        const cfg = getEffectiveBannerConfig(key);
-        cfg.preset = normalizedUrl ? 'custom' : 'none';
-        cfg.customImageUrl = normalizedUrl;
-        cfg.posX = 50;
-        cfg.posY = 50;
-        cfg.zoom = 100;
-        const saved = saveBannerToSessionAndLocal(key, cfg);
-        applyBannerVisuals();
-        await syncBannerToGoogleSheets(key, saved, document.querySelector('#quiz-banner-sync-note'));
       });
 
       cropBar.querySelector('#quiz-banner-file-input')?.addEventListener('change', async (e) => {
@@ -3597,6 +3649,15 @@ init();
     };
   }
 
+  if (typeof ensureBannerCustomizerUI === 'function') {
+    const origEnsureBannerCustomizerUI = ensureBannerCustomizerUI;
+    ensureBannerCustomizerUI = function (...args) {
+      const res = origEnsureBannerCustomizerUI.apply(this, args);
+      relocateThemeBannerSection();
+      return res;
+    };
+  }
+
   if (typeof syncFromCloud === 'function') {
     const origSyncFromCloud = syncFromCloud;
     syncFromCloud = async function (...args) {
@@ -3617,6 +3678,39 @@ init();
       return res;
     };
   }
+
+  // Tangkap respons ?action=init seketika tanpa menunggu ?action=recap selesai
+  const prevFetch = window.fetch.bind(window);
+  window.fetch = async function (...args) {
+    const res = await prevFetch(...args);
+    const urlStr = typeof args[0] === 'string' ? args[0] : (args[0]?.url || '');
+    if (urlStr.includes('action=init')) {
+      res.clone().json().then((data) => {
+        initialCloudResolved = true;
+        setInitialLoadingSkeleton(false);
+        if (!data || !Array.isArray(data.sessions)) return;
+        const all = loadAllBannersLocal();
+        const urlSess = new URLSearchParams(window.location.search).get('session');
+        data.sessions.forEach((s) => {
+          if (!s || !s.id) return;
+          const cfgBanner = s.config && s.config.banner ? s.config.banner : null;
+          const hasTop = s.bannerImage || s.bannerPreset || s.bannerTitle || s.bannerSubtitle;
+          if (cfgBanner || hasTop) {
+            const merged = normalizeBannerCfg({ ...(hasTop ? s : {}), ...(cfgBanner || {}) });
+            all[s.id] = merged;
+            if (!urlSess || s.id === urlSess) all['default'] = merged;
+          }
+        });
+        cachedBanners = all;
+        try { localStorage.setItem(BANNER_STORAGE_KEY, JSON.stringify(all)); } catch {}
+        applyBannerVisuals();
+      }).catch(() => {
+        initialCloudResolved = true;
+        setInitialLoadingSkeleton(false);
+      });
+    }
+    return res;
+  };
 
   document.addEventListener('click', (e) => {
     const el = e.target instanceof Element ? e.target : null;
@@ -3640,15 +3734,11 @@ init();
   document.addEventListener('change', (e) => {
     const el = e.target instanceof Element ? e.target : null;
     if (!el) return;
-    if (['banner-input-title', 'banner-input-subtitle', 'banner-input-image'].includes(el.id)) {
+    if (['banner-input-title', 'banner-input-subtitle'].includes(el.id)) {
       const key = getActiveSessionKey();
       const cfg = getEffectiveBannerConfig(key);
       if (el.id === 'banner-input-title') cfg.title = cleanCropMarker(el.value);
       if (el.id === 'banner-input-subtitle') cfg.subtitle = cleanCropMarker(el.value);
-      if (el.id === 'banner-input-image') {
-        cfg.customImageUrl = normalizeImageUrl(el.value);
-        if (cfg.customImageUrl) cfg.preset = 'custom';
-      }
       saveBannerToSessionAndLocal(key, cfg);
       applyBannerVisuals();
       syncBannerToGoogleSheets(key, cfg, document.querySelector('#quiz-banner-sync-note'));
@@ -3660,93 +3750,20 @@ init();
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {
+      setInitialLoadingSkeleton(true);
       applyBannerVisuals();
-      setTimeout(applyBannerVisuals, 400);
+      setTimeout(applyBannerVisuals, 350);
     });
   } else {
-    applyBannerVisuals();
-    setTimeout(applyBannerVisuals, 400);
-  }
-})();
-// --- V51 INNER-SCOPE CLOUD BANNER SYNC END ---
-
-
-
-// --- V52 INSTANT INIT BANNER RENDER START ---
-(() => {
-  const BANNER_STORAGE_KEY = 'digimap_quiz_session_banners_v1';
-  let initialCloudResolved = false;
-
-  function isStaffMode() {
-    const p = new URLSearchParams(window.location.search);
-    return p.get('mode') === 'staff' || document.body.classList.contains('staff-mode');
-  }
-
-  function hasAnyCachedBanner() {
-    try {
-      const raw = JSON.parse(localStorage.getItem(BANNER_STORAGE_KEY) || '{}');
-      return Object.values(raw).some((b) => b && (b.customImageUrl || (b.preset && b.preset !== 'none') || b.title));
-    } catch {
-      return false;
-    }
-  }
-
-  // Tampilkan shimmer ringan pada Mode Staff jika cache lokal belum ada, agar tidak ada lonjakan layout saat gambar muncul
-  function setInitialLoadingSkeleton(active) {
-    const bannerEl = document.querySelector('#quiz-hero-banner');
-    if (!bannerEl) return;
-    if (active && isStaffMode() && !hasAnyCachedBanner() && !initialCloudResolved) {
-      bannerEl.classList.remove('hidden');
-      bannerEl.classList.add('is-banner-loading');
-    } else {
-      bannerEl.classList.remove('is-banner-loading');
-    }
-  }
-
-  // Tangkap respons ?action=init seketika tanpa menunggu ?action=recap selesai di Promise.all
-  const prevFetch = window.fetch.bind(window);
-  window.fetch = async function (...args) {
-    const res = await prevFetch(...args);
-    const urlStr = typeof args[0] === 'string' ? args[0] : (args[0]?.url || '');
-    if (urlStr.includes('action=init')) {
-      res.clone().json().then((data) => {
-        initialCloudResolved = true;
-        setInitialLoadingSkeleton(false);
-        if (!data || !Array.isArray(data.sessions)) return;
-        try {
-          const cached = JSON.parse(localStorage.getItem(BANNER_STORAGE_KEY) || '{}') || {};
-          const urlSess = new URLSearchParams(window.location.search).get('session');
-          data.sessions.forEach((s) => {
-            if (!s || !s.id) return;
-            const cfgBanner = s.config && s.config.banner ? s.config.banner : null;
-            const hasTop = s.bannerImage || s.bannerPreset || s.bannerTitle || s.bannerSubtitle;
-            if (cfgBanner || hasTop) {
-              const merged = { ...(hasTop ? s : {}), ...(cfgBanner || {}) };
-              cached[s.id] = merged;
-              if (!urlSess || s.id === urlSess) cached['default'] = merged;
-            }
-          });
-          localStorage.setItem(BANNER_STORAGE_KEY, JSON.stringify(cached));
-          window.dispatchEvent(new StorageEvent('storage', { key: BANNER_STORAGE_KEY }));
-        } catch {}
-      }).catch(() => {
-        initialCloudResolved = true;
-        setInitialLoadingSkeleton(false);
-      });
-    }
-    return res;
-  };
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => setInitialLoadingSkeleton(true));
-  } else {
     setInitialLoadingSkeleton(true);
+    applyBannerVisuals();
+    setTimeout(applyBannerVisuals, 350);
   }
   setTimeout(() => {
     initialCloudResolved = true;
     setInitialLoadingSkeleton(false);
   }, 4500);
 })();
-// --- V52 INSTANT INIT BANNER RENDER END ---
+// --- V53 PERSONALIZE PANEL & THEME RELOCATION END ---
 
 })();
