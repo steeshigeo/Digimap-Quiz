@@ -1885,65 +1885,6 @@ body.student-only .session-bar-wrap {
 }
 
 
-/* v16 Uniform Rounded Columns, Inputs & Cards */
-.std-input,
-input[type="text"],
-input[type="number"],
-input[type="date"],
-input[type="datetime-local"],
-input[type="password"],
-input[type="search"],
-textarea,
-select.std-input,
-.search-box,
-.search-input-wrap,
-.autocomplete-wrap input,
-#name-search-input,
-#results-filter-q {
-  border-radius: 16px !important;
-}
-
-.detail-field,
-.autofill-field,
-.info-box,
-.info-card,
-.stat-card,
-.kpi-card,
-.panel-card,
-.question-card,
-.builder-card,
-.breakdown-item,
-.gate-banner,
-.table-wrap,
-.results-table-wrap,
-table.data-table,
-table.results-table {
-  border-radius: 18px !important;
-}
-
-.table-wrap table,
-.results-table-wrap table,
-.table-wrap thead tr:first-child th:first-child,
-.results-table-wrap thead tr:first-child th:first-child {
-  border-top-left-radius: 16px;
-}
-
-.table-wrap thead tr:first-child th:last-child,
-.results-table-wrap thead tr:first-child th:last-child {
-  border-top-right-radius: 16px;
-}
-
-.table-wrap tbody tr:last-child td:first-child,
-.results-table-wrap tbody tr:last-child td:first-child {
-  border-bottom-left-radius: 16px;
-}
-
-.table-wrap tbody tr:last-child td:last-child,
-.results-table-wrap tbody tr:last-child td:last-child {
-  border-bottom-right-radius: 16px;
-}
-
-
 /* v17 Real-Time Sync Progress Indicator */
 .rt-sync-banner {
   display: flex;
@@ -2080,187 +2021,6 @@ table.results-table {
 }
 
 
-/* v18 Complete Uniform Capsules, Rounded Columns & Sync Button Placement */
-
-/* 1. Sync status + tombol Sinkronisasi Sekarang di sampingnya */
-.rt-sync-top {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  gap: 12px !important;
-  flex-wrap: wrap !important;
-}
-
-.rt-sync-text-group {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.rt-sync-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-left: auto;
-}
-
-.rt-sync-now-btn {
-  border-radius: 999px !important;
-  height: 36px !important;
-  padding: 0 16px !important;
-  font-size: 12.5px !important;
-  font-weight: 600 !important;
-  white-space: nowrap !important;
-}
-
-/* 2. Semua Capsule & Pill wajib full rounded (999px) dengan spesifisitas tinggi */
-/* a. View Form Kuis: Pre-Test & Post-Test switcher + pills */
-body #tab-form .quiz-type-switch,
-body #tab-form .quiz-mode-switch,
-body #tab-form .mode-switch,
-body #tab-form .segmented,
-body #tab-form .segmented-control,
-body #tab-form .mode-pills,
-body #tab-form .pill-group,
-body .quiz-type-switch,
-body .quiz-mode-switch,
-body .mode-switch,
-body .segmented,
-body .segmented-control {
-  border-radius: 999px !important;
-  overflow: hidden;
-}
-
-body #tab-form .quiz-type-switch > *,
-body #tab-form .quiz-mode-switch > *,
-body #tab-form .mode-switch > *,
-body #tab-form .segmented > *,
-body #tab-form .segmented-control > *,
-body #tab-form .mode-pill,
-body #tab-form .mode-btn,
-body #tab-form .quiz-mode-pill,
-body #tab-form [data-quiz-type],
-body #tab-form [data-mode],
-body #btn-mode-pre,
-body #btn-mode-post {
-  border-radius: 999px !important;
-}
-
-/* b. Sesi & Tanggal Kuis: capsule tanggal, badge soal, dan dropdown sesi */
-body #session-manager-bar,
-body .session-bar-wrap {
-  border-radius: 22px !important;
-}
-
-body #session-manager-bar .session-date-pill,
-body #session-manager-bar .session-badge,
-body #session-manager-bar .pill,
-body #session-manager-bar .badge,
-body #session-manager-bar .chip,
-body #session-manager-bar span[class*="pill"],
-body #session-manager-bar span[class*="badge"],
-body #session-manager-bar span[class*="date"],
-body #session-manager-bar select,
-body #session-manager-bar button,
-body #session-selector,
-body #session-date-pill,
-body .session-pill {
-  border-radius: 999px !important;
-}
-
-/* c. Hasil & Rekap: Refresh, Export, Reset Semua Hasil, Sesi, Semua Trainer HO, Semua Status */
-body #tab-results .btn,
-body #tab-results .btn-glass,
-body #tab-results .btn-ghost,
-body #tab-results .btn-primary,
-body #tab-results .btn-danger,
-body #tab-results .btn-danger-outline,
-body #tab-results button:not(.export-popup-option),
-body #tab-results select,
-body #tab-results .form-select,
-body #tab-results .filter-select,
-body #btn-refresh-results,
-body #btn-export-toggle,
-body #btn-clear-results,
-body #results-filter-session,
-body #results-filter-trainer,
-body #results-filter-status,
-body .rt-sync-pill-mini {
-  border-radius: 999px !important;
-}
-
-/* d. Seluruh tombol & badge capsule di tab lain (Kelola Soal, Preferences, Tabel Aksi) */
-body .btn,
-body .btn-glass,
-body .btn-ghost,
-body .btn-primary,
-body .btn-secondary,
-body .btn-danger,
-body .btn-danger-outline,
-body .btn-xs,
-body .btn-sm,
-body .tab-btn,
-body .nav-pill,
-body .badge,
-body .status-badge,
-body .score-pill,
-body .gain-pill,
-body .chip,
-body .tag {
-  border-radius: 999px !important;
-}
-
-/* 3. Seragamkan semua kolom, input, select, card & tabel menjadi rounded yang konsisten */
-body input[type="text"],
-body input[type="number"],
-body input[type="date"],
-body input[type="time"],
-body input[type="datetime-local"],
-body input[type="email"],
-body input[type="password"],
-body input[type="search"],
-body textarea,
-body .form-control,
-body .form-input,
-body .std-input,
-body #name-search-input,
-body #results-filter-q,
-body .search-box,
-body .autocomplete-list,
-body .autocomplete-dropdown {
-  border-radius: 16px !important;
-}
-
-/* Select non-filter (mis. di Kelola Soal / Preferences / Form) tetap rounded 16px jika bukan pill bar */
-body #tab-builder select,
-body #tab-settings select,
-body #tab-form select {
-  border-radius: 16px !important;
-}
-
-/* Kartu, kotak informasi identitas, kolom detail, dan container tabel */
-body .card,
-body .panel-card,
-body .settings-card,
-body .glass-card,
-body .stat-card,
-body .kpi-card,
-body .info-box,
-body .detail-box,
-body .detail-field,
-body .autofill-field,
-body .staff-meta-box,
-body .question-card,
-body .builder-card,
-body .option-row,
-body .choice-item,
-body .table-wrap,
-body .results-table-wrap,
-body .modal-card {
-  border-radius: 20px !important;
-}
-
-
 /* v19 Universal Full-Pill Columns & Inputs Everywhere */
 
 /* 1. Seluruh kolom input satu baris, search, select, opsi jawaban & kotak detail staff -> 999px (full pill seperti screenshot) */
@@ -2368,202 +2128,135 @@ body #session-manager-bar {
   border-radius: 24px !important;
 }
 
-
-/* v19 Full Stadium Capsule (999px) on All Columns & Inputs */
-
-/* 1. Seluruh kolom input, select, search box, dan textarea compact dibuat full capsule 999px */
-body input[type="text"],
-body input[type="number"],
-body input[type="date"],
-body input[type="time"],
-body input[type="datetime-local"],
-body input[type="email"],
-body input[type="password"],
-body input[type="search"],
-body select,
-body .form-control,
-body .form-input,
-body .form-select,
-body .filter-select,
-body .std-input,
-body #name-search-input,
-body #results-filter-q,
-body #results-filter-session,
-body #results-filter-trainer,
-body #results-filter-status,
-body #session-selector,
-body .search-box,
-body .search-input-wrap,
-body .b-question,
-body .b-desc,
-body .b-opt-text,
-body .b-short-answer,
-body textarea.std-input,
-body textarea.form-control {
-  border-radius: 999px !important;
-  padding-left: 20px !important;
-  padding-right: 20px !important;
+/* v22 50% Reduced Rounding (5px Columns, 6px Cards) */
+:root {
+  --radius-sm: 4px;
+  --radius-md: 5px;
+  --radius-lg: 6px;
+  --radius-xl: 8px;
 }
 
-/* Textarea multi-baris yang tinggi tetap membulat halus agar tidak terpotong */
-body textarea:not(.b-question):not(.b-desc):not(.std-input):not(.form-control) {
-  border-radius: 26px !important;
-  padding: 14px 20px !important;
+/* 1. Sync status + tombol Sinkronisasi Sekarang di sampingnya */
+html body .rt-sync-top {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  flex-wrap: wrap !important;
 }
 
-/* 2. Kolom detail identitas staff (Auto-fill), baris pilihan jawaban, & item list */
-body .detail-field,
-body .autofill-field,
-body .staff-meta-box,
-body .info-box,
-body .detail-box,
-body .option-row,
-body .choice-item,
-body .builder-opt-row,
-body .quiz-option,
-body .answer-option,
-body .option-pill,
-body .summary-pill-row {
-  border-radius: 999px !important;
-  padding-left: 20px !important;
-  padding-right: 20px !important;
+html body .rt-sync-text-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
-/* 3. Switcher Pre-Test / Post-Test & seluruh tombol / badge / pill */
-body .quiz-type-switch,
-body .quiz-mode-switch,
-body .mode-switch,
-body .segmented,
-body .segmented-control,
-body .quiz-type-switch > *,
-body .quiz-mode-switch > *,
-body .mode-switch > *,
-body .segmented > *,
-body .segmented-control > *,
-body .btn,
-body button:not(.export-popup-option),
-body .badge,
-body .pill,
-body .chip,
-body .tag,
-body .rt-sync-pill-mini {
-  border-radius: 999px !important;
+html body .rt-sync-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
 }
 
-/* 4. Kartu kontainer besar & tabel menggunakan lengkungan besar yang serasi */
-body .card,
-body .panel-card,
-body .settings-card,
-body .glass-card,
-body .stat-card,
-body .kpi-card,
-body .question-card,
-body .builder-card,
-body .table-wrap,
-body .results-table-wrap,
-body .rt-sync-banner,
-body .modal-card {
-  border-radius: 26px !important;
+/* 2. Seluruh kolom input, select, search box, dan textarea dikurangi 50% (10px -> 5px) */
+html body input[type="text"],
+html body input[type="number"],
+html body input[type="date"],
+html body input[type="time"],
+html body input[type="datetime-local"],
+html body input[type="email"],
+html body input[type="password"],
+html body input[type="search"],
+html body select,
+html body textarea,
+html body .form-control,
+html body .form-input,
+html body .form-select,
+html body .filter-select,
+html body .std-input,
+html body #name-search-input,
+html body #results-filter-q,
+html body #results-filter-session,
+html body #results-filter-trainer,
+html body #results-filter-status,
+html body #session-selector,
+html body .search-box,
+html body .search-input-wrap,
+html body .autocomplete-list,
+html body .autocomplete-dropdown,
+html body .b-question,
+html body .b-desc,
+html body .b-opt-text,
+html body .b-short-answer {
+  border-radius: 5px !important;
+  padding-left: 12px !important;
+  padding-right: 12px !important;
 }
 
-/* v21 30% Reduced Rounding (10px Columns, 12.5px Cards) */
-
-/* 1. Kolom input, select, search box, dan textarea dikurangi 30% (14px -> 10px) */
-body input[type="text"],
-body input[type="number"],
-body input[type="date"],
-body input[type="time"],
-body input[type="datetime-local"],
-body input[type="email"],
-body input[type="password"],
-body input[type="search"],
-body select,
-body textarea,
-body .form-control,
-body .form-input,
-body .form-select,
-body .filter-select,
-body .std-input,
-body #name-search-input,
-body #results-filter-q,
-body #results-filter-session,
-body #results-filter-trainer,
-body #results-filter-status,
-body #session-selector,
-body .search-box,
-body .search-input-wrap,
-body .b-question,
-body .b-desc,
-body .b-opt-text,
-body .b-short-answer {
-  border-radius: 10px !important;
-  padding-left: 13px !important;
-  padding-right: 13px !important;
+/* 3. Kolom detail identitas staff, kotak info, & baris pilihan jawaban (10px -> 5px) */
+html body .detail-field,
+html body .autofill-field,
+html body .staff-meta-box,
+html body .info-box,
+html body .detail-box,
+html body .option-row,
+html body .choice-item,
+html body .builder-opt-row,
+html body .quiz-option,
+html body .answer-option,
+html body .option-pill,
+html body .summary-pill-row,
+html body .export-popup-option {
+  border-radius: 5px !important;
+  padding-left: 12px !important;
+  padding-right: 12px !important;
 }
 
-/* 2. Kolom detail identitas staff, kotak info, & baris pilihan jawaban (14px -> 10px) */
-body .detail-field,
-body .autofill-field,
-body .staff-meta-box,
-body .info-box,
-body .detail-box,
-body .option-row,
-body .choice-item,
-body .builder-opt-row,
-body .quiz-option,
-body .answer-option,
-body .option-pill,
-body .summary-pill-row {
-  border-radius: 10px !important;
-  padding-left: 13px !important;
-  padding-right: 13px !important;
+/* 4. Kartu kontainer, tabel, banner sync & modal dikurangi 50% (12.5px -> 6px) */
+html body .card,
+html body .panel-card,
+html body .settings-card,
+html body .glass-card,
+html body .stat-card,
+html body .kpi-card,
+html body .question-card,
+html body .builder-card,
+html body .table-wrap,
+html body .results-table-wrap,
+html body .rt-sync-banner,
+html body .modal-card,
+html body #session-manager-bar {
+  border-radius: 6px !important;
 }
 
-/* 3. Kartu kontainer, tabel, banner sync & modal dikurangi 30% (18px -> 12.5px) */
-body .card,
-body .panel-card,
-body .settings-card,
-body .glass-card,
-body .stat-card,
-body .kpi-card,
-body .question-card,
-body .builder-card,
-body .table-wrap,
-body .results-table-wrap,
-body .rt-sync-banner,
-body .modal-card,
-body #session-manager-bar {
-  border-radius: 12.5px !important;
+html body .table-wrap thead tr:first-child th:first-child,
+html body .results-table-wrap thead tr:first-child th:first-child {
+  border-top-left-radius: 5px !important;
 }
 
-body .table-wrap thead tr:first-child th:first-child,
-body .results-table-wrap thead tr:first-child th:first-child {
-  border-top-left-radius: 10px !important;
+html body .table-wrap thead tr:first-child th:last-child,
+html body .results-table-wrap thead tr:first-child th:last-child {
+  border-top-right-radius: 5px !important;
 }
 
-body .table-wrap thead tr:first-child th:last-child,
-body .results-table-wrap thead tr:first-child th:last-child {
-  border-top-right-radius: 10px !important;
+html body .table-wrap tbody tr:last-child td:first-child,
+html body .results-table-wrap tbody tr:last-child td:first-child {
+  border-bottom-left-radius: 5px !important;
 }
 
-body .table-wrap tbody tr:last-child td:first-child,
-body .results-table-wrap tbody tr:last-child td:first-child {
-  border-bottom-left-radius: 10px !important;
+html body .table-wrap tbody tr:last-child td:last-child,
+html body .results-table-wrap tbody tr:last-child td:last-child {
+  border-bottom-right-radius: 5px !important;
 }
 
-body .table-wrap tbody tr:last-child td:last-child,
-body .results-table-wrap tbody tr:last-child td:last-child {
-  border-bottom-right-radius: 10px !important;
-}
-
-/* 4. Tombol & badge kecil tetap rounded pill (999px) */
-body .btn,
-body button:not(.export-popup-option),
-body .badge,
-body .pill,
-body .chip,
-body .tag,
-body .rt-sync-pill-mini,
-body .rt-sync-now-btn {
+/* 5. Tombol & badge kecil tetap rounded pill (999px) */
+html body .btn,
+html body button:not(.export-popup-option),
+html body .badge,
+html body .pill,
+html body .chip,
+html body .tag,
+html body .rt-sync-pill-mini,
+html body .rt-sync-now-btn {
   border-radius: 999px !important;
 }
