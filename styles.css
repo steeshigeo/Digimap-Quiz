@@ -2202,3 +2202,64 @@ html body .session-bar-wrap select {
   padding-right: 36px !important;
   min-height: 40px !important;
 }
+
+/* v28 Mac & iOS Safari Identical Rounding */
+
+/* 1. Paksa macOS Safari melepas gaya Aqua bawaan pada dropdown sesi & filter pill */
+html body #session-selector,
+html body #session-manager-bar select,
+html body .session-bar-wrap select,
+html body #results-filter-session,
+html body #results-filter-trainer,
+html body #results-filter-status {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  border-radius: 999px !important;
+  padding-left: 18px !important;
+  padding-right: 38px !important;
+  min-height: 40px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='7 9 12 4 17 9'/%3E%3Cpolyline points='7 15 12 20 17 15'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 14px center !important;
+  background-size: 13px 13px !important;
+}
+
+/* 2. Seragamkan seluruh capsule, switcher Pre-Test/Post-Test, dan chip info (Tanggal, Waktu, KKM) */
+html body .pre-post-switch-wrap,
+html body .quiz-type-switch,
+html body .quiz-mode-switch,
+html body .mode-switch,
+html body .segmented,
+html body .segmented-control,
+html body .pre-post-switch-wrap > *,
+html body .quiz-type-switch > *,
+html body .quiz-mode-switch > *,
+html body .mode-switch > *,
+html body .segmented > *,
+html body .segmented-control > *,
+html body .meta-pill,
+html body .rule-pill,
+html body .info-chip,
+html body .quiz-meta-item,
+html body .quiz-rules-row > *,
+html body .quiz-meta-row > * {
+  border-radius: 999px !important;
+}
+
+/* 3. Samakan lengkungan kartu luar & banner di Mac agar identik dengan iPhone (24px) */
+html body .card,
+html body .panel-card,
+html body .settings-card,
+html body .glass-card,
+html body .stat-card,
+html body .kpi-card,
+html body .question-card,
+html body .builder-card,
+html body .table-wrap,
+html body .results-table-wrap,
+html body .rt-sync-banner,
+html body .modal-card,
+html body #session-manager-bar,
+html body .quiz-hero-banner {
+  border-radius: 24px !important;
+}
