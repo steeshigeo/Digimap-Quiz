@@ -1626,3 +1626,16 @@ textarea.std-input {
     width: 100%;
   }
 }
+
+/* Full width Form Kuis matching Menu Set & Time */
+#tab-form,
+#tab-form > div,
+#tab-form .panel-card,
+#tab-form .question-card,
+#tab-form #quiz-form,
+#tab-form #autofill-panel,
+#tab-form #gate-card,
+#tab-form #result-card {
+  max-width: 100% !important;
+  width: 100% !important;
+}
