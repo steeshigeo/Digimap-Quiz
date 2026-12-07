@@ -3784,4 +3784,187 @@ init();
 })();
 // --- V54 MOBILE TAB AUTO-SCROLL END ---
 
+
+
+// --- V56 COMPACT AKSI CEK POPUP START ---
+(() => {
+  let activeRowButtons = {};
+
+  function ensureAksiCekModal() {
+    let backdrop = document.querySelector('#aksi-cek-backdrop');
+    if (backdrop) return backdrop;
+
+    backdrop = document.createElement('div');
+    backdrop.id = 'aksi-cek-backdrop';
+    backdrop.className = 'aksi-cek-backdrop';
+    backdrop.innerHTML = `
+      <div class="aksi-cek-modal" role="dialog" aria-modal="true" aria-labelledby="aksi-cek-modal-title">
+        <div class="aksi-cek-modal-header">
+          <div>
+            <h4 class="aksi-cek-modal-title" id="aksi-cek-modal-title">Aksi Staff</h4>
+            <div class="aksi-cek-modal-sub" id="aksi-cek-modal-sub">Pilih tindakan untuk hasil tes ini</div>
+          </div>
+          <button type="button" class="aksi-cek-close-btn" id="aksi-cek-close-btn" aria-label="Tutup">✕</button>
+        </div>
+        <div class="aksi-cek-actions-grid">
+          <button type="button" class="aksi-cek-action-item is-detail" data-aksi-target="detail-pre">Detail Pre</button>
+          <button type="button" class="aksi-cek-action-item is-detail" data-aksi-target="detail-post">Detail Post</button>
+          <button type="button" class="aksi-cek-action-item is-reset" data-aksi-target="reset-pre">Reset Pre</button>
+          <button type="button" class="aksi-cek-action-item is-reset" data-aksi-target="reset-post">Reset Post</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(backdrop);
+
+    const closeModal = () => {
+      backdrop.classList.remove('is-open');
+      activeRowButtons = {};
+    };
+
+    backdrop.addEventListener('click', (e) => {
+      if (e.target === backdrop) closeModal();
+    });
+    backdrop.querySelector('#aksi-cek-close-btn')?.addEventListener('click', closeModal);
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && backdrop.classList.contains('is-open')) closeModal();
+    });
+
+    backdrop.querySelectorAll('[data-aksi-target]').forEach((modalBtn) => {
+      modalBtn.addEventListener('click', () => {
+        const key = modalBtn.getAttribute('data-aksi-target');
+        const originalBtn = activeRowButtons[key];
+        closeModal();
+        if (originalBtn && !originalBtn.disabled) {
+          originalBtn.click();
+        }
+      });
+    });
+
+    return backdrop;
+  }
+
+  function openAksiCekModal(rowEl, btnMap) {
+    const backdrop = ensureAksiCekModal();
+    activeRowButtons = btnMap;
+
+    // Ambil nama staff & info store dari baris tabel untuk judul popup
+    const cells = Array.from(rowEl.querySelectorAll('td'));
+    const staffText = cells
+      .slice(0, 3)
+      .map((td) => (td.textContent || '').trim())
+      .filter((t) => t && !/^\d+$/.test(t))[0] || 'Aksi Staff';
+    const storeText = cells
+      .slice(1, 4)
+      .map((td) => (td.textContent || '').trim())
+      .filter((t) => t && t !== staffText && !/^\d+$/.test(t))[0] || 'Pilih detail atau reset hasil tes';
+
+    const titleEl = backdrop.querySelector('#aksi-cek-modal-title');
+    const subEl = backdrop.querySelector('#aksi-cek-modal-sub');
+    if (titleEl) titleEl.textContent = staffText;
+    if (subEl) subEl.textContent = storeText;
+
+    ['detail-pre', 'detail-post', 'reset-pre', 'reset-post'].forEach((k) => {
+      const mBtn = backdrop.querySelector(`[data-aksi-target="${k}"]`);
+      const orig = btnMap[k];
+      if (!mBtn) return;
+      if (!orig) {
+        mBtn.style.display = 'none';
+      } else {
+        mBtn.style.display = 'flex';
+        mBtn.disabled = Boolean(orig.disabled);
+      }
+    });
+
+    backdrop.classList.add('is-open');
+  }
+
+  function compactRecapAksiCells() {
+    const rows = document.querySelectorAll('table tbody tr');
+    rows.forEach((tr) => {
+      const lastCell = tr.querySelector('td:last-child');
+      if (!lastCell || lastCell.dataset.aksiCompacted === '1') return;
+
+      const buttons = Array.from(lastCell.querySelectorAll('button')).filter(
+        (b) => !b.classList.contains('aksi-cek-trigger-btn')
+      );
+      if (buttons.length < 2) return;
+
+      const btnMap = {};
+      buttons.forEach((b) => {
+        const label = (b.textContent || '').trim().toLowerCase();
+        if (label.includes('detail pre')) btnMap['detail-pre'] = b;
+        else if (label.includes('detail post')) btnMap['detail-post'] = b;
+        else if (label.includes('reset pre')) btnMap['reset-pre'] = b;
+        else if (label.includes('reset post')) btnMap['reset-post'] = b;
+      });
+
+      if (!Object.keys(btnMap).length) return;
+
+      // Sembunyikan tombol bertumpuk asli tanpa menghapusnya agar event listener bawaan tetap utuh
+      buttons.forEach((b) => b.classList.add('aksi-cek-hidden-group'));
+      Array.from(lastCell.children).forEach((child) => {
+        if (child.querySelector('.aksi-cek-hidden-group') && !child.classList.contains('aksi-cek-trigger-btn')) {
+          child.classList.add('aksi-cek-hidden-group');
+        }
+      });
+
+      const cekBtn = document.createElement('button');
+      cekBtn.type = 'button';
+      cekBtn.className = 'btn btn-glass aksi-cek-trigger-btn';
+      cekBtn.textContent = 'Cek';
+      cekBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openAksiCekModal(tr, btnMap);
+      });
+
+      lastCell.appendChild(cekBtn);
+      lastCell.dataset.aksiCompacted = '1';
+    });
+  }
+
+  // Kaitkan ke fungsi render rekap bawaan jika tersedia + interaksi tab/filter/search
+  const recapFnNames = ['renderRecapTable', 'renderRecap', 'renderResultsTable', 'applyRecapFilters'];
+  recapFnNames.forEach((fnName) => {
+    try {
+      const fn = eval(`typeof ${fnName} === 'function' ? ${fnName} : null`);
+      if (fn) {
+        eval(`${fnName} = function(...args) { const r = fn.apply(this, args); compactRecapAksiCells(); return r; };`);
+      }
+    } catch {}
+  });
+
+  document.addEventListener('click', (e) => {
+    if (e.target instanceof Element && e.target.closest('button, [role="tab"]')) {
+      setTimeout(compactRecapAksiCells, 60);
+      setTimeout(compactRecapAksiCells, 300);
+    }
+  });
+
+  document.addEventListener('input', (e) => {
+    if (e.target instanceof Element && e.target.closest('input, select')) {
+      setTimeout(compactRecapAksiCells, 80);
+    }
+  });
+
+  document.addEventListener('change', (e) => {
+    if (e.target instanceof Element && e.target.closest('select, input')) {
+      setTimeout(compactRecapAksiCells, 80);
+    }
+  });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
+      compactRecapAksiCells();
+      setTimeout(compactRecapAksiCells, 500);
+      setTimeout(compactRecapAksiCells, 1500);
+    });
+  } else {
+    compactRecapAksiCells();
+    setTimeout(compactRecapAksiCells, 500);
+    setTimeout(compactRecapAksiCells, 1500);
+  }
+})();
+// --- V56 COMPACT AKSI CEK POPUP END ---
+
 })();

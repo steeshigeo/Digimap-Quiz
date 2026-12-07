@@ -2664,3 +2664,179 @@ html body .session-mode-tabs > * {
   min-width: max-content !important;
 }
 
+/* v56 Compact Aksi Cek Button & Blur Popup */
+.aksi-cek-hidden-group {
+  display: none !important;
+}
+
+.aksi-cek-trigger-btn {
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 0 16px !important;
+  border-radius: 999px !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.01em;
+  background: rgba(255, 255, 255, 0.09) !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  color: inherit !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  cursor: pointer !important;
+  transition: transform 0.14s ease, background 0.18s ease, border-color 0.18s ease !important;
+  white-space: nowrap !important;
+}
+
+.aksi-cek-trigger-btn:hover {
+  background: rgba(10, 132, 255, 0.22) !important;
+  border-color: rgba(10, 132, 255, 0.5) !important;
+}
+
+.aksi-cek-trigger-btn:active {
+  transform: scale(0.96);
+}
+
+.aksi-cek-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(8, 11, 18, 0.52);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  animation: aksiBackdropFadeIn 0.18s ease-out;
+}
+
+.aksi-cek-backdrop.is-open {
+  display: flex;
+}
+
+@keyframes aksiBackdropFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes aksiModalPopIn {
+  from { opacity: 0; transform: scale(0.94) translateY(8px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.aksi-cek-modal {
+  width: 100%;
+  max-width: 340px;
+  padding: 20px;
+  border-radius: 26px;
+  background: rgba(24, 28, 38, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  color: #f8fafc;
+  animation: aksiModalPopIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html[data-theme="light"] .aksi-cek-modal,
+body.light-mode .aksi-cek-modal {
+  background: rgba(255, 255, 255, 0.84);
+  border-color: rgba(15, 23, 42, 0.12);
+  color: #0f172a;
+  box-shadow: 0 24px 54px rgba(15, 23, 42, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.aksi-cek-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.aksi-cek-modal-title {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+  margin: 0;
+}
+
+.aksi-cek-modal-sub {
+  font-size: 12px;
+  opacity: 0.72;
+  margin-top: 3px;
+}
+
+.aksi-cek-close-btn {
+  width: 30px !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: inherit !important;
+  font-size: 14px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  flex-shrink: 0;
+}
+
+.aksi-cek-actions-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.aksi-cek-action-item {
+  width: 100% !important;
+  height: 42px !important;
+  min-height: 42px !important;
+  padding: 0 18px !important;
+  border-radius: 999px !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  cursor: pointer !important;
+  transition: transform 0.12s ease, opacity 0.16s ease !important;
+}
+
+.aksi-cek-action-item:active {
+  transform: scale(0.98);
+}
+
+.aksi-cek-action-item.is-detail {
+  background: rgba(255, 255, 255, 0.1) !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  color: inherit !important;
+}
+
+html[data-theme="light"] .aksi-cek-action-item.is-detail,
+body.light-mode .aksi-cek-action-item.is-detail {
+  background: rgba(15, 23, 42, 0.06) !important;
+  border-color: rgba(15, 23, 42, 0.12) !important;
+}
+
+.aksi-cek-action-item.is-reset {
+  background: rgba(239, 68, 68, 0.16) !important;
+  border: 1px solid rgba(239, 68, 68, 0.36) !important;
+  color: #f87171 !important;
+}
+
+html[data-theme="light"] .aksi-cek-action-item.is-reset,
+body.light-mode .aksi-cek-action-item.is-reset {
+  color: #dc2626 !important;
+}
+
+.aksi-cek-action-item[disabled] {
+  opacity: 0.42 !important;
+  cursor: not-allowed !important;
+}
+
