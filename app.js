@@ -4,10 +4,29 @@
   const EMBEDDED_GAS_URL = 'https://script.google.com/macros/s/AKfycbwZkne6u-vbdD_w5I3uR9AUHbx3peKIuu3yDG_59noP28lAEOCQ7_J761S_keCEAj4fqA/exec';
 
   const LS_KEYS = {
-    CONFIG: 'digimap_quiz_config_v1',
-    QUESTIONS: 'digimap_quiz_questions_v1',
-    SUBMISSIONS: 'digimap_quiz_submissions_v1',
+    SESSIONS: 'digimap_quiz_sessions_v2',
+    ACTIVE_SESSION: 'digimap_quiz_active_session_v2',
+    SUBMISSIONS: 'digimap_quiz_submissions_v2',
+    LEGACY_CONFIG: 'digimap_quiz_config_v1',
+    LEGACY_QUESTIONS: 'digimap_quiz_questions_v1',
+    LEGACY_SUBS: 'digimap_quiz_submissions_v1',
   };
+
+  function todayIso() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function formatDateId(iso) {
+    if (!iso) return 'Tanpa Tanggal';
+    const [y, m, d] = String(iso).split('-');
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    if (!y || !m || !d) return iso;
+    return `${Number(d)} ${months[Number(m) - 1] || m} ${y}`;
+  }
 
   const DEFAULT_CONFIG = {
     title: 'Kuis Test Digimap Knowledege Staff',
@@ -121,9 +140,12 @@
     activeTab: 'form',
     quizType: 'pre',
     participants: [],
+    sessions: [],
+    activeSessionId: 'sess-default',
     config: null,
     questions: [],
     submissions: [],
+    resultsSessionFilter: 'current',
     selectedParticipant: null,
     participantStatus: null,
     activeAttempt: null,
@@ -161,6 +183,8 @@
     trash: '<polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
     alert: '<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>',
     shieldCheck: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
+    calendar: '<rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>',
+    share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>',
   };
 
   function svgIcon(name, size = 16, extraClass = '') {
@@ -230,29 +254,94 @@
     return `name:${String(p.nama || '').trim().toLowerCase()}|${String(p.store || '').trim().toLowerCase()}`;
   }
 
+  function getGlobalAdminPin() {
+    for (const s of state.sessions) {
+      if (s.config && s.config.adminPin) return String(s.config.adminPin);
+    }
+    return '1234';
+  }
+
+  function getActiveSession() {
+    let found = state.sessions.find((s) => s.id === state.activeSessionId);
+    if (!found && state.sessions.length) {
+      found = state.sessions[0];
+      state.activeSessionId = found.id;
+    }
+    return found;
+  }
+
+  function bindActiveSessionRefs() {
+    const sess = getActiveSession();
+    if (!sess) return;
+    sess.config = { ...DEFAULT_CONFIG, ...(sess.config || {}), gasUrl: EMBEDDED_GAS_URL };
+    sess.questions = Array.isArray(sess.questions) ? sess.questions : [];
+    state.config = sess.config;
+    state.questions = sess.questions;
+  }
+
   function loadLocalStore() {
     try {
-      const savedCfg = JSON.parse(localStorage.getItem(LS_KEYS.CONFIG) || 'null');
-      state.config = {
-        ...DEFAULT_CONFIG,
-        ...(savedCfg || {}),
-        adminPin: (savedCfg && savedCfg.adminPin) || '1234',
-        gasUrl: EMBEDDED_GAS_URL,
-      };
-      const savedQs = JSON.parse(localStorage.getItem(LS_KEYS.QUESTIONS) || 'null');
-      state.questions = Array.isArray(savedQs) && savedQs.length ? savedQs : JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
-      state.submissions = JSON.parse(localStorage.getItem(LS_KEYS.SUBMISSIONS) || '[]');
+      let sessions = JSON.parse(localStorage.getItem(LS_KEYS.SESSIONS) || 'null');
+      let subs = JSON.parse(localStorage.getItem(LS_KEYS.SUBMISSIONS) || 'null');
+
+      // Migrasi otomatis dari format 1-sesi lama jika ada
+      if (!Array.isArray(sessions) || !sessions.length) {
+        const legCfg = JSON.parse(localStorage.getItem(LS_KEYS.LEGACY_CONFIG) || 'null');
+        const legQs = JSON.parse(localStorage.getItem(LS_KEYS.LEGACY_QUESTIONS) || 'null');
+        const legSubs = JSON.parse(localStorage.getItem(LS_KEYS.LEGACY_SUBS) || '[]');
+        sessions = [
+          {
+            id: 'sess-default',
+            date: todayIso(),
+            config: { ...DEFAULT_CONFIG, ...(legCfg || {}), gasUrl: EMBEDDED_GAS_URL },
+            questions: Array.isArray(legQs) && legQs.length ? legQs : JSON.parse(JSON.stringify(DEFAULT_QUESTIONS)),
+            createdAt: new Date().toISOString(),
+          },
+        ];
+        if (!Array.isArray(subs)) {
+          subs = (legSubs || []).map((s) => ({
+            ...s,
+            sessionId: s.sessionId || 'sess-default',
+            sessionDate: s.sessionDate || todayIso(),
+            sessionTitle: s.sessionTitle || sessions[0].config.title,
+          }));
+        }
+      }
+
+      state.sessions = sessions;
+      state.submissions = Array.isArray(subs) ? subs : [];
+
+      const params = new URLSearchParams(window.location.search);
+      const urlSessId = params.get('session');
+      const savedSessId = localStorage.getItem(LS_KEYS.ACTIVE_SESSION);
+      if (urlSessId && state.sessions.some((s) => s.id === urlSessId)) {
+        state.activeSessionId = urlSessId;
+      } else if (savedSessId && state.sessions.some((s) => s.id === savedSessId)) {
+        state.activeSessionId = savedSessId;
+      } else {
+        state.activeSessionId = state.sessions[0].id;
+      }
+      bindActiveSessionRefs();
     } catch {
-      state.config = { ...DEFAULT_CONFIG };
-      state.questions = JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
+      state.sessions = [
+        {
+          id: 'sess-default',
+          date: todayIso(),
+          config: { ...DEFAULT_CONFIG },
+          questions: JSON.parse(JSON.stringify(DEFAULT_QUESTIONS)),
+          createdAt: new Date().toISOString(),
+        },
+      ];
+      state.activeSessionId = 'sess-default';
       state.submissions = [];
+      bindActiveSessionRefs();
     }
   }
 
   function saveLocalStore() {
     try {
-      localStorage.setItem(LS_KEYS.CONFIG, JSON.stringify(state.config));
-      localStorage.setItem(LS_KEYS.QUESTIONS, JSON.stringify(state.questions));
+      localStorage.setItem(LS_KEYS.SESSIONS, JSON.stringify(state.sessions));
+      localStorage.setItem(LS_KEYS.ACTIVE_SESSION, state.activeSessionId);
       localStorage.setItem(LS_KEYS.SUBMISSIONS, JSON.stringify(state.submissions));
     } catch {}
   }
@@ -294,16 +383,26 @@
       const recapData = await recapRes.json();
 
       if (data.ok) {
-        if (data.config) {
-          state.config = {
-            ...state.config,
-            ...data.config,
-            adminPin: data.config.adminPin || state.config.adminPin || '1234',
-            gasUrl: url,
-          };
+        if (Array.isArray(data.sessions) && data.sessions.length) {
+          state.sessions = data.sessions.map((s) => ({
+            ...s,
+            config: { ...DEFAULT_CONFIG, ...(s.config || {}), gasUrl: url },
+          }));
+          const params = new URLSearchParams(window.location.search);
+          const urlSessId = params.get('session');
+          if (urlSessId && state.sessions.some((s) => s.id === urlSessId)) {
+            state.activeSessionId = urlSessId;
+          } else if (!state.sessions.some((s) => s.id === state.activeSessionId)) {
+            state.activeSessionId = state.sessions[0].id;
+          }
+          bindActiveSessionRefs();
         }
-        if (Array.isArray(data.questions) && data.questions.length) state.questions = data.questions;
-        if (Array.isArray(data.submissions)) state.submissions = data.submissions;
+        if (Array.isArray(data.submissions)) {
+          state.submissions = data.submissions.map((s) => ({
+            ...s,
+            sessionId: s.sessionId || 'sess-default',
+          }));
+        }
       }
 
       if (recapData.ok && Array.isArray(recapData.participants) && recapData.participants.length) {
@@ -314,19 +413,226 @@
       }
 
       saveLocalStore();
+      renderSessionBar();
       applyHeaderUI();
-      if (!silent) showToast(`Sinkronisasi berhasil (${state.participants.length} staff Recap)!`);
+      if (!silent) showToast(`Sinkronisasi berhasil (${state.sessions.length} sesi kuis, ${state.participants.length} staff)!`);
     } catch (err) {
       if (!silent) showToast('Gagal terhubung ke Apps Script: ' + err.message);
     }
   }
 
+  function injectSessionBarUI() {
+    if ($('#session-manager-bar')) return;
+    const tabsNav = $('.tabs-nav');
+    if (!tabsNav) return;
+
+    const bar = document.createElement('section');
+    bar.id = 'session-manager-bar';
+    bar.className = 'session-bar-wrap';
+    bar.innerHTML = `
+      <div class="session-bar-inner">
+        <div class="session-bar-left">
+          <span class="session-bar-label">${svgIcon('calendar', 15)} <span>Sesi &amp; Tanggal Kuis:</span></span>
+          <select id="session-selector" class="std-input session-select" aria-label="Pilih Sesi Kuis"></select>
+          <span id="session-date-pill" class="badge badge-muted"></span>
+        </div>
+        <div class="session-bar-right admin-only-controls">
+          <button type="button" class="btn btn-glass btn-xs" id="btn-share-session">${svgIcon('share', 14)}<span>Share Sesi Ini</span></button>
+          <button type="button" class="btn btn-accent btn-xs" id="btn-open-new-session">${svgIcon('plus', 14)}<span>Buat Sesi Tanggal Baru</span></button>
+        </div>
+      </div>
+    `;
+    tabsNav.parentNode.insertBefore(bar, tabsNav.nextSibling);
+
+    // Modal Buat Sesi Kuis Baru
+    const modal = document.createElement('div');
+    modal.id = 'new-session-modal';
+    modal.className = 'modal-backdrop hidden';
+    modal.innerHTML = `
+      <div class="modal-card" style="max-width:480px;">
+        <h3 style="margin:0 0 6px;">Buat Sesi Kuis Baru</h3>
+        <p style="margin:0 0 14px;font-size:13.5px;color:var(--text-muted);">
+          Setiap sesi memiliki tanggal, materi soal, pengaturan waktu, dan link share sendiri. Sesi tanggal sebelumnya tetap tersimpan.
+        </p>
+        <div class="input-group" style="margin-bottom:12px;">
+          <label for="new-sess-date">Tanggal Pelaksanaan Kuis</label>
+          <input type="date" id="new-sess-date" class="std-input" />
+        </div>
+        <div class="input-group" style="margin-bottom:12px;">
+          <label for="new-sess-title">Judul / Materi Kuis</label>
+          <input type="text" id="new-sess-title" class="std-input" placeholder="Misal: Kuis Product Knowledge iPhone 17 &amp; Promo" />
+        </div>
+        <div class="input-group" style="margin-bottom:16px;">
+          <label for="new-sess-template">Template Soal Awal</label>
+          <select id="new-sess-template" class="std-input">
+            <option value="empty">Kosong (Mulai buat soal baru dari awal)</option>
+            <option value="clone">Salin soal &amp; aturan dari sesi yang sedang aktif</option>
+          </select>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;">
+          <button type="button" class="btn btn-ghost" id="btn-cancel-new-session">Batal</button>
+          <button type="button" class="btn btn-accent" id="btn-confirm-new-session">Buat &amp; Buka Sesi</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+
+    // Tambah tombol Hapus Sesi di tab Menu Set & Time
+    const settingsHeader = $('#tab-settings .panel-header-row > div:last-child');
+    if (settingsHeader && !$('#btn-delete-session')) {
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.id = 'btn-delete-session';
+      delBtn.className = 'btn btn-danger-outline';
+      delBtn.style.marginRight = '8px';
+      delBtn.innerHTML = `${svgIcon('trash', 15)}<span>Hapus Sesi Ini</span>`;
+      settingsHeader.insertBefore(delBtn, settingsHeader.firstChild);
+    }
+
+    // Tambah input Tanggal Pelaksanaan di tab Menu Set & Time
+    const titleInputGroup = $('#set-title')?.closest('.input-group');
+    if (titleInputGroup && !$('#set-sessionDate')) {
+      const dateDiv = document.createElement('div');
+      dateDiv.className = 'input-group';
+      dateDiv.innerHTML = `
+        <label for="set-sessionDate">Tanggal Pelaksanaan Sesi Ini</label>
+        <input type="date" id="set-sessionDate" class="std-input" />
+      `;
+      titleInputGroup.parentNode.insertBefore(dateDiv, titleInputGroup);
+    }
+  }
+
+  function renderSessionBar() {
+    const sel = $('#session-selector');
+    const pill = $('#session-date-pill');
+    if (!sel) return;
+
+    const sorted = [...state.sessions].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    sel.innerHTML = sorted
+      .map(
+        (s) =>
+          `<option value="${escapeHtml(s.id)}" ${s.id === state.activeSessionId ? 'selected' : ''}>${escapeHtml(formatDateId(s.date))} — ${escapeHtml(s.config?.title || 'Kuis Tanpa Judul')}</option>`
+      )
+      .join('');
+
+    const active = getActiveSession();
+    if (pill && active) {
+      pill.textContent = `${formatDateId(active.date)} • ${(active.questions || []).length} Soal`;
+    }
+  }
+
+  function getSessionShareUrl(sessionId) {
+    const base = `${window.location.origin}${window.location.pathname}`;
+    return `${base}?mode=staff&session=${encodeURIComponent(sessionId)}`;
+  }
+
+  function copySessionShareLink(sessionId = state.activeSessionId) {
+    const sess = state.sessions.find((s) => s.id === sessionId) || getActiveSession();
+    const url = getSessionShareUrl(sess.id);
+    const label = `${formatDateId(sess.date)} (${sess.config?.title || 'Kuis'})`;
+    navigator.clipboard?.writeText(url).then(
+      () => showToast(`Link sesi "${label}" berhasil disalin!`),
+      () => showToast('Salin link ini: ' + url)
+    );
+  }
+
+  function switchActiveSession(nextId) {
+    if (nextId === state.activeSessionId) return;
+    if (state.activeAttempt) {
+      if (!confirm('Anda sedang mengerjakan kuis. Pindah sesi akan membatalkan sesi aktif. Lanjutkan?')) {
+        renderSessionBar();
+        return;
+      }
+      stopActiveAttempt();
+    }
+    state.activeSessionId = nextId;
+    bindActiveSessionRefs();
+    saveLocalStore();
+    renderSessionBar();
+    applyHeaderUI();
+    renderQuizModePills();
+
+    $('#result-card').classList.add('hidden');
+    if (state.selectedParticipant) refreshParticipantStatus();
+    if (state.activeTab === 'builder') renderBuilder();
+    if (state.activeTab === 'settings') renderSettingsForm();
+    if (state.activeTab === 'results') renderResultsView();
+  }
+
+  async function createNewSession() {
+    const dateVal = $('#new-sess-date').value || todayIso();
+    const titleVal = $('#new-sess-title').value.trim();
+    const tplVal = $('#new-sess-template').value;
+
+    if (!titleVal) {
+      showToast('Masukkan judul atau materi kuis terlebih dahulu.');
+      $('#new-sess-title').focus();
+      return;
+    }
+
+    const current = getActiveSession();
+    const newId = 'sess-' + dateVal.replace(/-/g, '') + '-' + Math.random().toString(36).slice(2, 6);
+    const baseCfg = tplVal === 'clone' && current ? JSON.parse(JSON.stringify(current.config)) : { ...DEFAULT_CONFIG };
+    baseCfg.title = titleVal;
+    baseCfg.adminPin = getGlobalAdminPin();
+    baseCfg.gasUrl = EMBEDDED_GAS_URL;
+
+    const baseQs =
+      tplVal === 'clone' && current
+        ? JSON.parse(JSON.stringify(current.questions || []))
+        : [];
+
+    const newSession = {
+      id: newId,
+      date: dateVal,
+      config: baseCfg,
+      questions: baseQs,
+      createdAt: new Date().toISOString(),
+    };
+
+    state.sessions.unshift(newSession);
+    state.activeSessionId = newId;
+    bindActiveSessionRefs();
+    saveLocalStore();
+
+    $('#new-session-modal').classList.add('hidden');
+    renderSessionBar();
+    applyHeaderUI();
+    renderQuizModePills();
+
+    await gasPost({ action: 'saveSession', session: newSession }).catch(() => {});
+    showToast(`Sesi "${formatDateId(dateVal)} — ${titleVal}" dibuat!`);
+    switchTab('builder');
+  }
+
+  async function deleteActiveSession() {
+    if (state.sessions.length <= 1) {
+      showToast('Minimal harus ada 1 sesi kuis yang tersimpan.');
+      return;
+    }
+    const active = getActiveSession();
+    if (!confirm(`Hapus sesi "${formatDateId(active.date)} — ${active.config.title}"? Soal di sesi ini akan ikut terhapus.`)) return;
+
+    const deletedId = active.id;
+    state.sessions = state.sessions.filter((s) => s.id !== deletedId);
+    state.activeSessionId = state.sessions[0].id;
+    bindActiveSessionRefs();
+    saveLocalStore();
+
+    renderSessionBar();
+    applyHeaderUI();
+    renderSettingsForm();
+    await gasPost({ action: 'deleteSession', id: deletedId }).catch(() => {});
+    showToast('Sesi kuis berhasil dihapus.');
+  }
+
   function applyHeaderUI() {
     const cfg = state.config;
+    const sess = getActiveSession();
     applyTheme(cfg.themeColor);
     document.title = cfg.title;
     $('#topbar-title').textContent = cfg.title;
-    $('#form-title').textContent = cfg.title;
+    $('#form-title').textContent = `${cfg.title}${sess?.date ? ` (${formatDateId(sess.date)})` : ''}`;
     $('#form-description').textContent = cfg.description;
     renderFormHeaderChips();
   }
@@ -338,7 +644,9 @@
     }
     if (params.get('quiz') === 'post') state.quizType = 'post';
 
+    injectSessionBarUI();
     loadLocalStore();
+    renderSessionBar();
     bindEvents();
     applyHeaderUI();
     renderQuizModePills();
@@ -361,12 +669,16 @@
 
   function renderFormHeaderChips() {
     const cfg = state.config;
+    const sess = getActiveSession();
     if (!cfg) return;
     const isPre = state.quizType === 'pre';
     const count = getQuestionsForType(state.quizType).length;
     $('#form-question-count').textContent = `${count} Pertanyaan`;
 
     const chips = [];
+    if (sess?.date) {
+      chips.push({ icon: 'calendar', text: `Tanggal: ${formatDateId(sess.date)}` });
+    }
     if (cfg.timerEnabled) {
       const mins = isPre ? cfg.preTestDurationMinutes : cfg.postTestDurationMinutes;
       chips.push({ icon: 'clock', text: `Waktu: ${mins} Menit` });
@@ -390,14 +702,33 @@
 
     $('#btn-theme-toggle')?.addEventListener('click', toggleColorMode);
 
-    $('#btn-copy-student-link').addEventListener('click', () => {
-      const base = `${window.location.origin}${window.location.pathname}`;
-      const url = `${base}?mode=staff`;
-      navigator.clipboard?.writeText(url).then(
-        () => showToast('Link khusus staff disalin!'),
-        () => showToast('Salin URL ini: ' + url)
-      );
+    $('#btn-copy-student-link').addEventListener('click', () => copySessionShareLink());
+    $('#btn-share-session')?.addEventListener('click', () => copySessionShareLink());
+
+    $('#session-selector')?.addEventListener('change', (e) => {
+      switchActiveSession(e.target.value);
     });
+
+    $('#btn-open-new-session')?.addEventListener('click', () => {
+      if (!state.adminVerified && state.adminPin !== getGlobalAdminPin()) {
+        state.pendingAdminTab = '__new_session__';
+        $('#pin-input').value = '';
+        $('#pin-error').classList.add('hidden');
+        $('#pin-modal').classList.remove('hidden');
+        setTimeout(() => $('#pin-input').focus(), 50);
+        return;
+      }
+      $('#new-sess-date').value = todayIso();
+      $('#new-sess-title').value = '';
+      $('#new-session-modal').classList.remove('hidden');
+      setTimeout(() => $('#new-sess-title').focus(), 50);
+    });
+
+    $('#btn-cancel-new-session')?.addEventListener('click', () => {
+      $('#new-session-modal').classList.add('hidden');
+    });
+    $('#btn-confirm-new-session')?.addEventListener('click', createNewSession);
+    $('#btn-delete-session')?.addEventListener('click', deleteActiveSession);
 
     $$('.mode-pill').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -522,7 +853,7 @@
   }
 
   async function switchTab(tab) {
-    const activePin = String(state.config?.adminPin || '1234');
+    const activePin = getGlobalAdminPin();
     if (tab !== 'form' && !state.adminVerified) {
       if (state.adminPin && state.adminPin === activePin) {
         state.adminVerified = true;
@@ -555,7 +886,7 @@
 
   function verifyAdminPin() {
     const pin = $('#pin-input').value.trim();
-    const activePin = String(state.config?.adminPin || '1234');
+    const activePin = getGlobalAdminPin();
     if (pin === activePin) {
       state.adminPin = pin;
       state.adminVerified = true;
@@ -563,7 +894,14 @@
       $('#pin-modal').classList.add('hidden');
       const target = state.pendingAdminTab || 'builder';
       state.pendingAdminTab = null;
-      switchTab(target);
+      if (target === '__new_session__') {
+        $('#new-sess-date').value = todayIso();
+        $('#new-sess-title').value = '';
+        $('#new-session-modal').classList.remove('hidden');
+        setTimeout(() => $('#new-sess-title').focus(), 50);
+      } else {
+        switchTab(target);
+      }
     } else {
       $('#pin-error').classList.remove('hidden');
     }
@@ -715,11 +1053,11 @@
     const cfg = state.config;
     const now = Date.now();
     if (quizType === 'pre') {
-      if (!cfg.preTestEnabled) return { open: false, reason: 'Pre-Test sedang ditutup oleh Trainer.' };
+      if (!cfg.preTestEnabled) return { open: false, reason: 'Pre-Test pada sesi ini sedang ditutup oleh Trainer.' };
       if (cfg.preTestStartAt && now < new Date(cfg.preTestStartAt).getTime()) return { open: false, reason: 'Pre-Test belum dibuka.' };
       if (cfg.preTestEndAt && now > new Date(cfg.preTestEndAt).getTime()) return { open: false, reason: 'Batas waktu Pre-Test telah berakhir.' };
     } else {
-      if (!cfg.postTestEnabled) return { open: false, reason: 'Post-Test sedang ditutup oleh Trainer.' };
+      if (!cfg.postTestEnabled) return { open: false, reason: 'Post-Test pada sesi ini sedang ditutup oleh Trainer.' };
       if (cfg.postTestStartAt && now < new Date(cfg.postTestStartAt).getTime()) return { open: false, reason: 'Post-Test belum dibuka.' };
       if (cfg.postTestEndAt && now > new Date(cfg.postTestEndAt).getTime()) return { open: false, reason: 'Batas waktu Post-Test telah berakhir.' };
     }
@@ -728,7 +1066,10 @@
 
   function computeParticipantStatus(participantKey) {
     const cfg = state.config;
-    const subs = state.submissions.filter((s) => s.participantKey === participantKey);
+    const sessId = state.activeSessionId;
+    const subs = state.submissions.filter(
+      (s) => s.participantKey === participantKey && (s.sessionId || 'sess-default') === sessId
+    );
     const preSub = subs.filter((s) => s.quizType === 'pre').sort((a, b) => b.submittedAt.localeCompare(a.submittedAt))[0] || null;
     const postSub = subs.filter((s) => s.quizType === 'post').sort((a, b) => b.submittedAt.localeCompare(a.submittedAt))[0] || null;
 
@@ -741,7 +1082,7 @@
     const preBlockReason = !preAvail.open
       ? preAvail.reason
       : preCompleted && !cfg.allowRetakePre
-        ? 'Anda sudah menyelesaikan Pre-Test ini.'
+        ? 'Anda sudah menyelesaikan Pre-Test pada sesi tanggal ini.'
         : '';
 
     let canTakePost = true;
@@ -751,10 +1092,10 @@
       postBlockReason = postAvail.reason;
     } else if (cfg.requirePreTestForPostTest && !preCompleted) {
       canTakePost = false;
-      postBlockReason = 'Anda belum mengerjakan Pre-Test. Selesaikan Pre-Test terlebih dahulu.';
+      postBlockReason = 'Anda belum mengerjakan Pre-Test sesi ini. Selesaikan Pre-Test terlebih dahulu.';
     } else if (postCompleted && !cfg.allowRetakePost) {
       canTakePost = false;
-      postBlockReason = 'Anda sudah menyelesaikan Post-Test ini.';
+      postBlockReason = 'Anda sudah menyelesaikan Post-Test pada sesi tanggal ini.';
     }
 
     return {
@@ -798,7 +1139,7 @@
               <div class="gate-icon-wrap">${svgIcon('lock', 20)}</div>
               <div>
                 <div class="gate-title">Post-Test Terkunci — Wajib Pre-Test Terlebih Dahulu</div>
-                <div class="gate-desc">Halo <strong>${escapeHtml(state.selectedParticipant.nama)}</strong>, Anda belum mengerjakan <strong>Pre-Test</strong>.</div>
+                <div class="gate-desc">Halo <strong>${escapeHtml(state.selectedParticipant.nama)}</strong>, Anda belum mengerjakan <strong>Pre-Test</strong> untuk sesi ini.</div>
               </div>
             </div>
             <div class="gate-actions">
@@ -850,8 +1191,8 @@
         <div class="gate-banner locked">
           <div class="gate-icon-wrap">${svgIcon('fileText', 20)}</div>
           <div>
-            <div class="gate-title">Belum Ada Pertanyaan</div>
-            <div class="gate-desc">Trainer belum menambahkan soal untuk ${isPre ? 'Pre-Test' : 'Post-Test'} ini.</div>
+            <div class="gate-title">Belum Ada Pertanyaan di Sesi Ini</div>
+            <div class="gate-desc">Trainer belum menambahkan soal untuk ${isPre ? 'Pre-Test' : 'Post-Test'} pada sesi tanggal ini.</div>
           </div>
         </div>
       `;
@@ -905,7 +1246,7 @@
     }
 
     state.activeAttempt = {
-      session: { id: 'sess-' + nowMs, startedAt: nowMs, expiresAt, timerEnabled: cfg.timerEnabled && durationMin > 0, autoSubmitOnTimeout: cfg.autoSubmitOnTimeout },
+      session: { id: 'attempt-' + nowMs, startedAt: nowMs, expiresAt, timerEnabled: cfg.timerEnabled && durationMin > 0, autoSubmitOnTimeout: cfg.autoSubmitOnTimeout },
       questions: qs,
     };
 
@@ -1102,9 +1443,13 @@
       const percentage = maxScore > 0 ? Math.round((totalScore / maxScore) * 1000) / 10 : 100;
       const passed = percentage >= Number(state.config.passingScore || 75);
       const durationSeconds = Math.max(1, Math.round((Date.now() - state.activeAttempt.session.startedAt) / 1000));
+      const activeSess = getActiveSession();
 
       const submission = {
         id: 'sub-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        sessionId: activeSess.id,
+        sessionDate: activeSess.date || '',
+        sessionTitle: activeSess.config?.title || '',
         participantId: state.selectedParticipant.id,
         participantKey: state.selectedParticipant.participantKey,
         participant: state.selectedParticipant,
@@ -1213,6 +1558,7 @@
     return m > 0 ? `${m} menit ${s} detik` : `${s} detik`;
   }
 
+  // ==================== BUILDER ====================
   function markBuilderDirty() {
     state.builderDirty = true;
     $('#builder-unsaved-banner').classList.remove('hidden');
@@ -1242,7 +1588,7 @@
   function renderBuilder() {
     const list = $('#builder-list');
     if (!state.questions.length) {
-      list.innerHTML = `<div class="panel-card" style="padding:36px;text-align:center;color:var(--text-muted);">Belum ada pertanyaan. Klik <strong>Tambah Pertanyaan</strong>.</div>`;
+      list.innerHTML = `<div class="panel-card" style="padding:36px;text-align:center;color:var(--text-muted);">Belum ada pertanyaan untuk sesi ini. Klik <strong>Tambah Pertanyaan</strong>.</div>`;
       return;
     }
 
@@ -1418,16 +1764,21 @@
   }
 
   async function saveBuilderQuestions() {
+    const sess = getActiveSession();
+    sess.questions = state.questions;
     saveLocalStore();
     state.builderDirty = false;
     $('#builder-unsaved-banner').classList.add('hidden');
+    renderSessionBar();
     renderFormHeaderChips();
-    await gasPost({ action: 'saveQuestions', questions: state.questions }).catch(() => {});
-    showToast('Semua pertanyaan berhasil disimpan!');
+    await gasPost({ action: 'saveSession', session: sess }).catch(() => {});
+    showToast(`Soal sesi "${formatDateId(sess.date)}" berhasil disimpan!`);
   }
 
+  // ==================== SETTINGS ====================
   function renderSettingsForm() {
     const c = state.config;
+    const sess = getActiveSession();
     $('#set-timerEnabled').checked = Boolean(c.timerEnabled);
     $('#set-preTestDurationMinutes').value = c.preTestDurationMinutes;
     $('#set-postTestDurationMinutes').value = c.postTestDurationMinutes;
@@ -1446,6 +1797,7 @@
     $('#set-showScoreAfterSubmit').checked = Boolean(c.showScoreAfterSubmit);
     $('#set-showCorrectAnswers').checked = Boolean(c.showCorrectAnswers);
     $('#set-passingScore').value = c.passingScore;
+    if ($('#set-sessionDate')) $('#set-sessionDate').value = sess?.date || todayIso();
     $('#set-title').value = c.title;
     $('#set-description').value = c.description;
     $('#set-adminPin').value = c.adminPin;
@@ -1455,7 +1807,12 @@
 
   async function saveSettings() {
     const activeSwatch = $('.swatch.active');
-    state.config = {
+    const sess = getActiveSession();
+    const newPin = $('#set-adminPin').value.trim() || state.adminPin || '1234';
+    const newDate = $('#set-sessionDate')?.value || sess.date || todayIso();
+
+    sess.date = newDate;
+    sess.config = {
       ...state.config,
       timerEnabled: $('#set-timerEnabled').checked,
       preTestDurationMinutes: Number($('#set-preTestDurationMinutes').value || 15),
@@ -1477,24 +1834,49 @@
       passingScore: Number($('#set-passingScore').value || 75),
       title: $('#set-title').value.trim() || 'Kuis Test Digimap Knowledege Staff',
       description: $('#set-description').value,
-      adminPin: $('#set-adminPin').value.trim() || state.adminPin || '1234',
+      adminPin: newPin,
       gasUrl: EMBEDDED_GAS_URL,
       themeColor: activeSwatch ? activeSwatch.dataset.color : state.config.themeColor,
     };
-    state.adminPin = state.config.adminPin;
-    sessionStorage.setItem('kuis_admin_pin', state.adminPin);
+
+    // Sinkronkan PIN ke semua sesi
+    state.sessions.forEach((s) => {
+      if (s.config) s.config.adminPin = newPin;
+    });
+
+    bindActiveSessionRefs();
+    state.adminPin = newPin;
+    sessionStorage.setItem('kuis_admin_pin', newPin);
     saveLocalStore();
+    renderSessionBar();
     applyHeaderUI();
-    await gasPost({ action: 'saveConfig', config: state.config }).catch(() => {});
-    showToast('Pengaturan waktu & kuis berhasil disimpan!');
+    await gasPost({ action: 'saveSession', session: sess }).catch(() => {});
+    showToast(`Pengaturan sesi "${formatDateId(newDate)}" berhasil disimpan!`);
+  }
+
+  // ==================== RESULTS ====================
+  function getFilteredSessionSubmissions() {
+    if (state.resultsSessionFilter === 'all') return state.submissions;
+    const targetId = state.resultsSessionFilter === 'current' ? state.activeSessionId : state.resultsSessionFilter;
+    return state.submissions.filter((s) => (s.sessionId || 'sess-default') === targetId);
   }
 
   function buildPairedResults() {
+    const subs = getFilteredSessionSubmissions();
     const pairedMap = new Map();
-    for (const sub of state.submissions) {
-      const key = sub.participantKey || getParticipantKey(sub.participant);
+    for (const sub of subs) {
+      const sId = sub.sessionId || 'sess-default';
+      const key = `${sId}::${sub.participantKey || getParticipantKey(sub.participant)}`;
       if (!pairedMap.has(key)) {
-        pairedMap.set(key, { participantKey: key, participant: sub.participant, pre: null, post: null });
+        pairedMap.set(key, {
+          participantKey: key,
+          sessionId: sId,
+          sessionDate: sub.sessionDate || '',
+          sessionTitle: sub.sessionTitle || '',
+          participant: sub.participant,
+          pre: null,
+          post: null,
+        });
       }
       const entry = pairedMap.get(key);
       if (sub.quizType === 'pre' && !entry.pre) entry.pre = sub;
@@ -1507,6 +1889,33 @@
   }
 
   function renderResultsView() {
+    // Sisipkan filter Sesi Kuis di toolbar Hasil & Rekap jika belum ada
+    const toolbar = $('#tab-results .filter-row') || $('#results-filter-trainer')?.parentElement;
+    if (toolbar && !$('#results-filter-session')) {
+      const sessSel = document.createElement('select');
+      sessSel.id = 'results-filter-session';
+      sessSel.className = 'std-input';
+      sessSel.addEventListener('change', () => {
+        state.resultsSessionFilter = sessSel.value;
+        renderResultsView();
+      });
+      toolbar.insertBefore(sessSel, toolbar.firstChild);
+    }
+
+    const sessSel = $('#results-filter-session');
+    if (sessSel) {
+      const sorted = [...state.sessions].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      sessSel.innerHTML =
+        `<option value="current" ${state.resultsSessionFilter === 'current' ? 'selected' : ''}>Sesi Aktif (${formatDateId(getActiveSession()?.date)})</option>` +
+        `<option value="all" ${state.resultsSessionFilter === 'all' ? 'selected' : ''}>Semua Sesi &amp; Tanggal</option>` +
+        sorted
+          .map(
+            (s) =>
+              `<option value="${escapeHtml(s.id)}" ${state.resultsSessionFilter === s.id ? 'selected' : ''}>${escapeHtml(formatDateId(s.date))} — ${escapeHtml(s.config?.title || 'Kuis')}</option>`
+          )
+          .join('');
+    }
+
     const paired = buildPairedResults();
     const sel = $('#results-filter-trainer');
     const prev = sel.value;
@@ -1539,7 +1948,7 @@
 
     const filtered = paired.filter((row) => {
       const p = row.participant;
-      if (q && !`${p.nama} ${p.nik} ${p.store} ${p.seedEmail}`.toLowerCase().includes(q)) return false;
+      if (q && !`${p.nama} ${p.nik} ${p.store} ${p.seedEmail} ${row.sessionTitle}`.toLowerCase().includes(q)) return false;
       if (statusFilter === 'both' && !(row.pre && row.post)) return false;
       if (statusFilter === 'pre_only' && !(row.pre && !row.post)) return false;
       if (trainerFilter !== 'all' && p.trainerHo !== trainerFilter) return false;
@@ -1548,7 +1957,7 @@
 
     const tbody = $('#results-tbody');
     if (!filtered.length) {
-      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:28px;">Belum ada data submission yang sesuai filter.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:28px;">Belum ada data submission pada sesi/filter ini.</td></tr>`;
       return;
     }
 
@@ -1562,10 +1971,13 @@
           ? `<div><span class="badge ${row.post.passed ? 'badge-success' : 'badge-warn'}">${row.post.percentage}% (${row.post.score}/${row.post.maxScore})</span></div><div style="font-size:11.5px;color:var(--text-muted);margin-top:4px;">${formatDuration(row.post.durationSeconds)}</div>`
           : `<span class="badge badge-muted">Terkunci / Belum</span>`;
         const gainCell = row.gainPercentage === null ? '-' : `<span class="badge ${row.gainPercentage >= 0 ? 'badge-success' : 'badge-warn'}">${row.gainPercentage > 0 ? '+' : ''}${row.gainPercentage}%</span>`;
+        const sessBadge = state.resultsSessionFilter === 'all'
+          ? `<div style="font-size:11px;color:var(--accent);margin-top:3px;">${escapeHtml(formatDateId(row.sessionDate))} • ${escapeHtml(row.sessionTitle || '')}</div>`
+          : '';
 
         return `
           <tr>
-            <td><strong>${escapeHtml(p.nama)}</strong><div style="font-size:12px;color:var(--text-muted);">NIK: ${escapeHtml(p.nik || '-')} • ${escapeHtml(p.seedEmail || '-')}</div></td>
+            <td><strong>${escapeHtml(p.nama)}</strong><div style="font-size:12px;color:var(--text-muted);">NIK: ${escapeHtml(p.nik || '-')} • ${escapeHtml(p.seedEmail || '-')}</div>${sessBadge}</td>
             <td><div>${escapeHtml(p.store || '-')}</div><div style="font-size:12px;color:var(--text-muted);">${escapeHtml(p.positions || '-')} (${escapeHtml(p.typeStore || '-')})</div></td>
             <td><div>${escapeHtml(p.trainerHo || '-')}</div><div style="font-size:12px;color:var(--text-muted);">AM: ${escapeHtml(p.am || '-')}</div></td>
             <td>${preCell}</td>
@@ -1594,6 +2006,7 @@
     $('#detail-modal-title').textContent = `${sub.quizType === 'pre' ? 'Pre-Test' : 'Post-Test'} — ${sub.participant.nama}`;
     $('#detail-modal-body').innerHTML = `
       <div style="margin-bottom:12px;font-size:13.5px;color:var(--text-muted);">
+        Sesi: <strong>${escapeHtml(formatDateId(sub.sessionDate))} — ${escapeHtml(sub.sessionTitle || '')}</strong><br/>
         Store: <strong>${escapeHtml(sub.participant.store)}</strong> • NIK: <strong>${escapeHtml(sub.participant.nik || '-')}</strong><br/>
         Skor: <strong>${sub.score}/${sub.maxScore} (${sub.percentage}%)</strong> • Durasi: <strong>${formatDuration(sub.durationSeconds)}</strong>
       </div>
@@ -1623,27 +2036,37 @@
   }
 
   async function clearAllResults() {
-    if (!confirm('Yakin ingin menghapus SEMUA data hasil Pre-Test & Post-Test?')) return;
-    state.submissions = [];
+    const isAll = state.resultsSessionFilter === 'all';
+    const targetId = isAll ? 'all' : (state.resultsSessionFilter === 'current' ? state.activeSessionId : state.resultsSessionFilter);
+    const msg = isAll
+      ? 'Yakin ingin menghapus SEMUA hasil kuis dari seluruh tanggal sesi?'
+      : 'Yakin ingin menghapus semua hasil kuis pada sesi tanggal yang dipilih ini?';
+    if (!confirm(msg)) return;
+
+    if (isAll) {
+      state.submissions = [];
+    } else {
+      state.submissions = state.submissions.filter((s) => (s.sessionId || 'sess-default') !== targetId);
+    }
     saveLocalStore();
-    await gasPost({ action: 'clearResults' }).catch(() => {});
+    await gasPost({ action: 'clearResults', sessionId: targetId }).catch(() => {});
     renderResultsView();
-    showToast('Semua hasil berhasil direset.');
+    showToast('Hasil kuis berhasil direset.');
   }
 
   function exportResultsCsv() {
     const paired = buildPairedResults();
     const esc = (v) => (/[",\n\r]/.test(String(v ?? '')) ? `"${String(v ?? '').replace(/"/g, '""')}"` : String(v ?? ''));
-    const headers = ['Nama', 'NIK', 'Store', 'Type Store', 'Positions', 'Trainer HO', 'AM', 'RH', 'Pre-Test (%)', 'Post-Test (%)', 'Peningkatan (%)'];
+    const headers = ['Tanggal Sesi', 'Materi Kuis', 'Nama', 'NIK', 'Store', 'Type Store', 'Positions', 'Trainer HO', 'AM', 'RH', 'Pre-Test (%)', 'Post-Test (%)', 'Peningkatan (%)'];
     const lines = [headers.map(esc).join(',')];
     for (const r of paired) {
       const p = r.participant;
-      lines.push([p.nama, p.nik, p.store, p.typeStore, p.positions, p.trainerHo, p.am, p.rh, r.pre ? r.pre.percentage : '', r.post ? r.post.percentage : '', r.gainPercentage ?? ''].map(esc).join(','));
+      lines.push([r.sessionDate, r.sessionTitle, p.nama, p.nik, p.store, p.typeStore, p.positions, p.trainerHo, p.am, p.rh, r.pre ? r.pre.percentage : '', r.post ? r.post.percentage : '', r.gainPercentage ?? ''].map(esc).join(','));
     }
     const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'rekap-digimap-quiz.csv';
+    a.download = `rekap-digimap-quiz-${todayIso()}.csv`;
     a.click();
   }
 

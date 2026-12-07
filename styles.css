@@ -1639,3 +1639,46 @@ textarea.std-input {
   max-width: 100% !important;
   width: 100% !important;
 }
+
+/* Session Bar & Multi-Date Selector */
+.session-bar-wrap {
+  max-width: 1140px;
+  margin: 0 auto 16px;
+  padding: 0 20px;
+}
+.session-bar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--card-bg, rgba(28, 30, 38, 0.72));
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.1));
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+.session-bar-left, .session-bar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.session-bar-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.session-select {
+  min-width: 280px;
+  max-width: 440px;
+  font-weight: 600;
+  padding: 7px 12px;
+}
+body.student-only .admin-only-controls {
+  display: none !important;
+}
