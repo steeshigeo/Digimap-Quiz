@@ -1613,3 +1613,16 @@ textarea.std-input {
     padding: 18px;
   }
 }
+
+/* Desktop full-width alignment for Form Kuis tab */
+@media (min-width: 769px) {
+  #tab-form,
+  #tab-form > .form-container,
+  #tab-form > .narrow-wrap,
+  #tab-form > .container-narrow,
+  #tab-form .panel-card,
+  #tab-form .question-card {
+    max-width: 1140px !important;
+    width: 100%;
+  }
+}
