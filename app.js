@@ -3107,7 +3107,7 @@ document.addEventListener('click', (e) => {
 init();
 })();
 
-// --- V46 TRUE CLOUD & IPHONE BANNER SYNC START ---
+// --- V47 NATIVE PIPELINE BANNER & CROP SYNC START ---
 (() => {
   const EMBEDDED_GAS_URL = 'https://script.google.com/macros/s/AKfycbwZkne6u-vbdD_w5I3uR9AUHbx3peKIuu3yDG_59noP28lAEOCQ7_J761S_keCEAj4fqA/exec';
   const BANNER_STORAGE_KEY = 'digimap_quiz_session_banners_v1';
@@ -3122,7 +3122,6 @@ init();
 
   let cachedBanners = null;
   let lastGasUrlUsed = EMBEDDED_GAS_URL || '';
-  let lastCloudPayloadTemplate = null;
   let isCropMode = false;
   let isDragging = false;
   let dragStartX = 0;
@@ -3130,6 +3129,16 @@ init();
   let startPosX = 50;
   let startPosY = 50;
   let autoSyncTimer = null;
+
+  // Simpan parameter ?gas= atau ?api= dari URL ke localStorage saat iPhone membuka Link Staff
+  (() => {
+    const p = new URLSearchParams(window.location.search);
+    const urlGas = p.get('gas') || p.get('api') || p.get('endpoint') || p.get('script');
+    if (urlGas && urlGas.includes('script.google.com')) {
+      lastGasUrlUsed = urlGas.trim();
+      try { localStorage.setItem('digimap_quiz_gas_url_v1', lastGasUrlUsed); } catch {}
+    }
+  })();
 
   function isStaffMode() {
     const p = new URLSearchParams(window.location.search);
@@ -3152,7 +3161,6 @@ init();
     return cachedBanners;
   }
 
-  // Simpan koordinat crop di akhir subtitle dengan marker tak terlihat atau di field khusus agar aman di semua kolom Google Sheets
   function extractCropFromText(subText) {
     const raw = String(subText || '');
     const m = raw.match(/\s*\[crop:(\d+),(\d+),(\d+)\]$/);
@@ -3206,31 +3214,6 @@ init();
       zoom: Math.min(250, Math.max(100, zoom)),
       updatedAt: cfg.updatedAt || Date.now(),
     };
-  }
-
-  function applyBannerToSessionObject(s, normalized) {
-    if (!s || typeof s !== 'object') return;
-    const cropTag = `${Math.round(normalized.posX)},${Math.round(normalized.posY)},${Math.round(normalized.zoom)}`;
-    const subWithCrop = attachCropToText(normalized.subtitle, normalized);
-
-    s.banner = {
-      preset: normalized.preset,
-      title: normalized.title,
-      subtitle: normalized.subtitle,
-      customImageUrl: normalized.customImageUrl,
-      posX: normalized.posX,
-      posY: normalized.posY,
-      zoom: normalized.zoom,
-      updatedAt: normalized.updatedAt,
-    };
-    s.bannerPreset = normalized.preset;
-    s.bannerTitle = normalized.title;
-    s.bannerSubtitle = subWithCrop;
-    s.bannerImage = normalized.customImageUrl;
-    s.bannerCrop = cropTag;
-    s.bannerPosX = normalized.posX;
-    s.bannerPosY = normalized.posY;
-    s.bannerZoom = normalized.zoom;
   }
 
   function findAllSessionStorages() {
@@ -3292,6 +3275,31 @@ init();
     });
   }
 
+  function applyBannerToSessionObject(s, normalized) {
+    if (!s || typeof s !== 'object') return;
+    const cropTag = `${Math.round(normalized.posX)},${Math.round(normalized.posY)},${Math.round(normalized.zoom)}`;
+    const subWithCrop = attachCropToText(normalized.subtitle, normalized);
+
+    s.banner = {
+      preset: normalized.preset,
+      title: normalized.title,
+      subtitle: normalized.subtitle,
+      customImageUrl: normalized.customImageUrl,
+      posX: normalized.posX,
+      posY: normalized.posY,
+      zoom: normalized.zoom,
+      updatedAt: normalized.updatedAt,
+    };
+    s.bannerPreset = normalized.preset;
+    s.bannerTitle = normalized.title;
+    s.bannerSubtitle = subWithCrop;
+    s.bannerImage = normalized.customImageUrl;
+    s.bannerCrop = cropTag;
+    s.bannerPosX = normalized.posX;
+    s.bannerPosY = normalized.posY;
+    s.bannerZoom = normalized.zoom;
+  }
+
   function saveLocalBannerConfig(sessionKey, cfg) {
     const normalized = normalizeBannerCfg({ ...cfg, updatedAt: Date.now() });
     const all = loadAllBanners();
@@ -3302,7 +3310,6 @@ init();
       localStorage.setItem(BANNER_STORAGE_KEY, JSON.stringify(all));
     } catch {}
 
-    // Perbarui seluruh objek sesi di semua key localStorage (baik berbentuk Array maupun Object state)
     const storages = findAllSessionStorages();
     storages.forEach((item) => {
       let changed = false;
@@ -3344,60 +3351,72 @@ init();
     return EMBEDDED_GAS_URL || '';
   }
 
+  // Sinkronkan menggunakan mekanisme input & tombol save asli dari tab Kelola Soal agar 100% mengikuti skema Google Sheets Anda
   async function pushBannerToCloud(sessionKey, cfg, statusEl) {
     const saved = saveLocalBannerConfig(sessionKey, cfg);
     const gasUrl = findGasEndpointUrl();
+
+    // 1. Isi input asli di tab Kelola Soal & picu event input/change bawaan app.js
+    const imgInp = document.querySelector('#banner-input-image');
+    const titleInp = document.querySelector('#banner-input-title');
+    const subInp = document.querySelector('#banner-input-subtitle');
+
+    if (imgInp) {
+      imgInp.value = saved.customImageUrl;
+      imgInp.dispatchEvent(new Event('input', { bubbles: true }));
+      imgInp.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    if (titleInp && saved.title) {
+      titleInp.value = saved.title;
+      titleInp.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    if (subInp) {
+      subInp.value = attachCropToText(saved.subtitle, saved);
+      subInp.dispatchEvent(new Event('input', { bubbles: true }));
+      subInp.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
+    // 2. Klik tombol Simpan Perubahan Soal / Sync bawaan app.js agar state in-memory asli terkirim ke Google Sheets
+    const nativeSaveBtn = Array.from(document.querySelectorAll('button')).find((b) =>
+      /simpan sekarang|simpan perubahan|simpan soal|save/i.test((b.textContent || '').trim()) &&
+      b.id !== 'quiz-banner-save-sync'
+    );
+    if (nativeSaveBtn && !nativeSaveBtn.disabled) {
+      nativeSaveBtn.click();
+    }
+
     if (!gasUrl) {
-      if (statusEl) statusEl.textContent = 'URL Google Apps Script belum ditemukan di Preferences.';
+      if (statusEl) statusEl.textContent = 'URL Server belum terdeteksi. Pastikan URL Apps Script sudah diisi di Preferences.';
       return;
     }
 
-    if (statusEl) statusEl.textContent = 'Menyinkronkan ke Google Sheets & semua device...';
+    if (statusEl) statusEl.textContent = 'Mengirim ke server...';
 
     try {
-      // 1. Sinkronkan nilai ke input builder bawaan & picu tombol sync/save bawaan app.js jika ada
-      const imgInp = document.querySelector('#banner-input-image');
-      if (imgInp) imgInp.value = saved.customImageUrl;
-      const titleInp = document.querySelector('#banner-input-title');
-      if (titleInp) titleInp.value = saved.title;
-      const subInp = document.querySelector('#banner-input-subtitle');
-      if (subInp) subInp.value = attachCropToText(saved.subtitle, saved);
-
-      // 2. Bangun payload sesi dari localStorage (mendukung bentuk Array maupun Object state)
       const storages = findAllSessionStorages();
       const primaryStorage = storages.find((x) => x.sessions.length > 0) || null;
       const sessionsList = primaryStorage ? primaryStorage.sessions : [];
 
-      const payload = lastCloudPayloadTemplate && typeof lastCloudPayloadTemplate === 'object'
-        ? { ...lastCloudPayloadTemplate }
-        : { action: 'sync' };
-
-      if (Array.isArray(payload.sessions)) {
-        payload.sessions = sessionsList;
-      } else if (payload.state && typeof payload.state === 'object') {
-        payload.state = { ...payload.state, sessions: sessionsList };
-      } else {
-        payload.sessions = sessionsList;
-      }
-      payload.banners = loadAllBanners();
-
       const res = await fetch(gasUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({
+          action: 'saveState',
+          sessions: sessionsList,
+          banners: loadAllBanners(),
+        }),
       });
 
-      // Klik juga tombol sync bawaan halaman jika ada agar UI status sync ikut terbarui
-      const nativeSyncBtn = document.querySelector('#btn-sync-now, #btn-force-sync, .rt-sync-now-btn');
-      if (nativeSyncBtn) nativeSyncBtn.click();
-
+      const textRes = await res.text();
       if (res.ok) {
-        if (statusEl) statusEl.textContent = 'Tersinkron ke server! Silakan refresh iPhone untuk melihat hasilnya.';
+        if (statusEl) {
+          statusEl.textContent = `Terkirim ke Google Sheets (size: ${Math.round((saved.customImageUrl || '').length / 1024)} KB). Refresh iPhone sekarang.`;
+        }
       } else {
-        if (statusEl) statusEl.textContent = `Server merespons HTTP ${res.status}, coba ulangi Simpan & Sync.`;
+        if (statusEl) statusEl.textContent = `Server error (${res.status}): ${textRes.slice(0, 60)}`;
       }
-    } catch (err) {
-      if (statusEl) statusEl.textContent = 'Gagal mengirim ke server (cek koneksi internet).';
+    } catch {
+      if (statusEl) statusEl.textContent = 'Gagal terhubung ke Google Sheets.';
     }
   }
 
@@ -3407,19 +3426,19 @@ init();
       reader.onload = () => {
         const img = new Image();
         img.onload = () => {
-          let maxW = 680;
-          let quality = 0.65;
+          let maxW = 640;
+          let quality = 0.62;
           let dataUrl = '';
 
           for (let attempt = 0; attempt < 6; attempt++) {
             const scale = img.width > maxW ? maxW / img.width : 1;
             const canvas = document.createElement('canvas');
-            canvas.width = Math.max(220, Math.round(img.width * scale));
-            canvas.height = Math.max(90, Math.round(img.height * scale));
+            canvas.width = Math.max(200, Math.round(img.width * scale));
+            canvas.height = Math.max(85, Math.round(img.height * scale));
             const ctx = canvas.getContext('2d');
             ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
             dataUrl = canvas.toDataURL('image/jpeg', quality);
-            if (dataUrl.length <= 28000) break;
+            if (dataUrl.length <= 24000) break;
             maxW = Math.round(maxW * 0.78);
             quality = Math.max(0.30, quality - 0.1);
           }
@@ -3641,7 +3660,6 @@ init();
     }
   }
 
-  // Rekam template payload & URL GAS dari traffic jaringan bawaan app.js, serta terapkan banner setelah data cloud diterima
   const prevFetch = window.fetch.bind(window);
   window.fetch = async function (...args) {
     const urlStr = typeof args[0] === 'string' ? args[0] : (args[0]?.url || '');
@@ -3653,7 +3671,6 @@ init();
         try {
           const bodyObj = JSON.parse(args[1].body);
           if (bodyObj && typeof bodyObj === 'object') {
-            lastCloudPayloadTemplate = bodyObj;
             const allBanners = loadAllBanners();
             const targetSessions = Array.isArray(bodyObj.sessions)
               ? bodyObj.sessions
@@ -3683,8 +3700,7 @@ init();
         if (data.banners && typeof data.banners === 'object') {
           Object.entries(data.banners).forEach(([k, v]) => {
             if (v && typeof v === 'object') {
-              const incoming = normalizeBannerCfg(v);
-              localAll[k] = incoming;
+              localAll[k] = normalizeBannerCfg(v);
               updated = true;
             }
           });
@@ -3712,7 +3728,6 @@ init();
         if (updated) {
           cachedBanners = localAll;
           try { localStorage.setItem(BANNER_STORAGE_KEY, JSON.stringify(localAll)); } catch {}
-          // Tunggu sebentar agar render bawaan app.js selesai lebih dulu, lalu timpa layer banner dengan posisi crop terbaru
           setTimeout(applyBannerVisuals, 80);
           setTimeout(applyBannerVisuals, 350);
           setTimeout(applyBannerVisuals, 900);
@@ -3722,52 +3737,34 @@ init();
     return res;
   };
 
-  window.addEventListener('storage', (e) => {
-    if (e.key === BANNER_STORAGE_KEY || (e.key && e.key.toLowerCase().includes('digimap'))) {
-      cachedBanners = null;
-      applyBannerVisuals();
-    }
-  });
-
+  // Saat salin Link Staff di Mac, pastikan parameter ?gas=... ikut terbawa jika URL GAS tersimpan di Mac
   document.addEventListener('click', (e) => {
     const el = e.target instanceof Element ? e.target : null;
     if (!el) return;
-    if (el.closest('[data-banner-preset]')) {
-      setTimeout(() => {
-        const key = getActiveSessionKey();
-        const presetId = el.closest('[data-banner-preset]').getAttribute('data-banner-preset') || 'none';
-        const cfg = getSessionBannerConfig(key);
-        cfg.preset = presetId;
-        if (presetId !== 'none') cfg.customImageUrl = '';
-        saveLocalBannerConfig(key, cfg);
-        applyBannerVisuals();
-        pushBannerToCloud(key, cfg, document.querySelector('#quiz-banner-sync-note'));
-      }, 60);
-    } else if (el.closest('button, [role="tab"]')) {
+    if (el.closest('#btn-copy-staff-link, #btn-share-session')) {
+      const gas = findGasEndpointUrl();
+      if (gas && navigator.clipboard && navigator.clipboard.writeText) {
+        setTimeout(async () => {
+          try {
+            const txt = await navigator.clipboard.readText();
+            if (txt && txt.includes('mode=staff') && !txt.includes('gas=')) {
+              const sep = txt.includes('?') ? '&' : '?';
+              await navigator.clipboard.writeText(`${txt}${sep}gas=${encodeURIComponent(gas)}`);
+            }
+          } catch {}
+        }, 120);
+      }
+    }
+    if (el.closest('button, [role="tab"]')) {
       setTimeout(applyBannerVisuals, 80);
       setTimeout(applyBannerVisuals, 300);
     }
   });
 
-  document.addEventListener('change', (e) => {
-    const el = e.target instanceof Element ? e.target : null;
-    if (!el) return;
-    if (['banner-input-title', 'banner-input-subtitle', 'banner-input-image'].includes(el.id)) {
-      const key = getActiveSessionKey();
-      const cfg = getSessionBannerConfig(key);
-      if (el.id === 'banner-input-title') cfg.title = el.value.trim();
-      if (el.id === 'banner-input-subtitle') cfg.subtitle = extractCropFromText(el.value).cleanSub;
-      if (el.id === 'banner-input-image') {
-        cfg.customImageUrl = el.value.trim();
-        if (cfg.customImageUrl) cfg.preset = 'custom';
-      }
-      saveLocalBannerConfig(key, cfg);
+  window.addEventListener('storage', (e) => {
+    if (e.key === BANNER_STORAGE_KEY || (e.key && e.key.toLowerCase().includes('digimap'))) {
+      cachedBanners = null;
       applyBannerVisuals();
-      pushBannerToCloud(key, cfg, document.querySelector('#quiz-banner-sync-note'));
-    }
-    if (el.id === 'session-selector') {
-      setTimeout(applyBannerVisuals, 60);
-      setTimeout(applyBannerVisuals, 250);
     }
   });
 
@@ -3783,5 +3780,5 @@ init();
     setTimeout(applyBannerVisuals, 1500);
   }
 })();
-// --- V46 TRUE CLOUD & IPHONE BANNER SYNC END ---
+// --- V47 NATIVE PIPELINE BANNER & CROP SYNC END ---
 
