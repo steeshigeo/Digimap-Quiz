@@ -1642,9 +1642,9 @@ textarea.std-input {
 
 /* Session Bar & Multi-Date Selector */
 .session-bar-wrap {
-  max-width: 1140px;
-  margin: 0 auto 16px;
-  padding: 0 20px;
+  max-width: 100%;
+  margin: 0 0 16px;
+  padding: 0;
 }
 .session-bar-inner {
   display: flex;
@@ -1652,33 +1652,78 @@ textarea.std-input {
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  padding: 12px 16px;
-  border-radius: 16px;
-  background: var(--card-bg, rgba(28, 30, 38, 0.72));
-  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.1));
+  padding: 10px 14px;
+  border-radius: 18px;
+  background: var(--card-bg, rgba(255, 255, 255, 0.06));
+  border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.12));
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
 }
-.session-bar-left, .session-bar-right {
+.session-bar-left,
+.session-bar-right {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 .session-bar-label {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--input-bg, rgba(255, 255, 255, 0.05));
+  border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.12));
+  font-size: 12.5px;
   font-weight: 600;
-  color: var(--text-muted);
+  color: var(--text-muted, rgba(148, 163, 184, 0.9));
+  line-height: 1.2;
 }
 .session-select {
-  min-width: 280px;
-  max-width: 440px;
+  min-width: 260px;
+  max-width: 420px;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 999px !important;
+  background: var(--input-bg, rgba(255, 255, 255, 0.05));
+  border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.12));
+  color: inherit;
+  font-size: 12.5px;
   font-weight: 600;
-  padding: 7px 12px;
+}
+#session-date-pill.badge {
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--accent-soft, rgba(10, 132, 255, 0.14));
+  border: 1px solid var(--accent-border, rgba(10, 132, 255, 0.35));
+  color: var(--accent, #0a84ff);
+  font-size: 12px;
+  font-weight: 600;
+}
+.session-bar-right .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 999px !important;
+  font-size: 12.5px;
+  font-weight: 600;
 }
 body.student-only .admin-only-controls {
   display: none !important;
+}
+@media (max-width: 768px) {
+  .session-bar-inner {
+    border-radius: 14px;
+    padding: 10px 12px;
+  }
+  .session-select {
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+  }
 }
