@@ -3670,4 +3670,83 @@ init();
 })();
 // --- V51 INNER-SCOPE CLOUD BANNER SYNC END ---
 
+
+
+// --- V52 INSTANT INIT BANNER RENDER START ---
+(() => {
+  const BANNER_STORAGE_KEY = 'digimap_quiz_session_banners_v1';
+  let initialCloudResolved = false;
+
+  function isStaffMode() {
+    const p = new URLSearchParams(window.location.search);
+    return p.get('mode') === 'staff' || document.body.classList.contains('staff-mode');
+  }
+
+  function hasAnyCachedBanner() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(BANNER_STORAGE_KEY) || '{}');
+      return Object.values(raw).some((b) => b && (b.customImageUrl || (b.preset && b.preset !== 'none') || b.title));
+    } catch {
+      return false;
+    }
+  }
+
+  // Tampilkan shimmer ringan pada Mode Staff jika cache lokal belum ada, agar tidak ada lonjakan layout saat gambar muncul
+  function setInitialLoadingSkeleton(active) {
+    const bannerEl = document.querySelector('#quiz-hero-banner');
+    if (!bannerEl) return;
+    if (active && isStaffMode() && !hasAnyCachedBanner() && !initialCloudResolved) {
+      bannerEl.classList.remove('hidden');
+      bannerEl.classList.add('is-banner-loading');
+    } else {
+      bannerEl.classList.remove('is-banner-loading');
+    }
+  }
+
+  // Tangkap respons ?action=init seketika tanpa menunggu ?action=recap selesai di Promise.all
+  const prevFetch = window.fetch.bind(window);
+  window.fetch = async function (...args) {
+    const res = await prevFetch(...args);
+    const urlStr = typeof args[0] === 'string' ? args[0] : (args[0]?.url || '');
+    if (urlStr.includes('action=init')) {
+      res.clone().json().then((data) => {
+        initialCloudResolved = true;
+        setInitialLoadingSkeleton(false);
+        if (!data || !Array.isArray(data.sessions)) return;
+        try {
+          const cached = JSON.parse(localStorage.getItem(BANNER_STORAGE_KEY) || '{}') || {};
+          const urlSess = new URLSearchParams(window.location.search).get('session');
+          data.sessions.forEach((s) => {
+            if (!s || !s.id) return;
+            const cfgBanner = s.config && s.config.banner ? s.config.banner : null;
+            const hasTop = s.bannerImage || s.bannerPreset || s.bannerTitle || s.bannerSubtitle;
+            if (cfgBanner || hasTop) {
+              const merged = { ...(hasTop ? s : {}), ...(cfgBanner || {}) };
+              cached[s.id] = merged;
+              if (!urlSess || s.id === urlSess) cached['default'] = merged;
+            }
+          });
+          localStorage.setItem(BANNER_STORAGE_KEY, JSON.stringify(cached));
+          window.dispatchEvent(new StorageEvent('storage', { key: BANNER_STORAGE_KEY }));
+        } catch {}
+      }).catch(() => {
+        initialCloudResolved = true;
+        setInitialLoadingSkeleton(false);
+      });
+    }
+    return res;
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => setInitialLoadingSkeleton(true));
+  } else {
+    setInitialLoadingSkeleton(true);
+  }
+  setTimeout(() => {
+    initialCloudResolved = true;
+    setInitialLoadingSkeleton(false);
+  }, 4500);
+})();
+// --- V52 INSTANT INIT BANNER RENDER END ---
+
 })();

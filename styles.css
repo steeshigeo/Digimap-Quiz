@@ -2565,3 +2565,30 @@ html body .quiz-hero-banner.is-cropping .quiz-banner-grid-overlay {
   cursor: pointer !important;
 }
 
+/* v52 Instant Banner Skeleton Shimmer */
+@keyframes quizBannerShimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+html body #quiz-hero-banner.is-banner-loading {
+  display: block !important;
+  min-height: 118px !important;
+  background: linear-gradient(
+    110deg,
+    rgba(255, 255, 255, 0.04) 25%,
+    rgba(255, 255, 255, 0.11) 50%,
+    rgba(255, 255, 255, 0.04) 75%
+  ) !important;
+  background-size: 200% 100% !important;
+  animation: quizBannerShimmer 1.35s ease-in-out infinite !important;
+}
+
+html body #quiz-hero-banner.is-banner-loading > * {
+  opacity: 0 !important;
+}
+
+html body .quiz-hero-banner-bg {
+  transition: transform 0.08s ease-out, opacity 0.22s ease !important;
+}
+
