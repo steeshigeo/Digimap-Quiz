@@ -885,6 +885,50 @@
     $('#detail-modal').addEventListener('click', (e) => {
       if (e.target.id === 'detail-modal') $('#detail-modal').classList.add('hidden');
     });
+
+    // --- EXPORT POPUP WIRING START ---
+    const wireExportPopup = () => {
+      const toggleBtn = document.querySelector('#btn-export-toggle');
+      const modalEl = document.querySelector('#export-popup-modal');
+      const closeBtn = document.querySelector('#btn-close-export-popup');
+      const xlsxBtn = document.querySelector('#btn-export-xlsx');
+      const csvBtn = document.querySelector('#btn-export-csv');
+      if (!toggleBtn || !modalEl) return;
+
+      const openPopup = () => {
+        modalEl.classList.remove('hidden');
+        toggleBtn.setAttribute('aria-expanded', 'true');
+      };
+      const closePopup = () => {
+        modalEl.classList.add('hidden');
+        toggleBtn.setAttribute('aria-expanded', 'false');
+      };
+
+      toggleBtn.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        openPopup();
+      };
+      if (closeBtn) closeBtn.onclick = (e) => { e.preventDefault(); closePopup(); };
+      modalEl.onclick = (e) => { if (e.target === modalEl) closePopup(); };
+      if (xlsxBtn) {
+        xlsxBtn.onclick = (e) => {
+          e.preventDefault();
+          closePopup();
+          if (typeof exportResultsXlsx === 'function') exportResultsXlsx();
+        };
+      }
+      if (csvBtn) {
+        csvBtn.onclick = (e) => {
+          e.preventDefault();
+          closePopup();
+          if (typeof exportResultsCsv === 'function') exportResultsCsv();
+        };
+      }
+    };
+    wireExportPopup();
+    // --- EXPORT POPUP WIRING END ---
+
   }
 
   async function switchTab(tab) {
@@ -1920,6 +1964,7 @@
   }
 
   function renderResultsView() {
+    if (typeof wireExportPopup === 'function') wireExportPopup();
     const toolbar = $('#tab-results .filter-row') || $('#results-filter-trainer')?.parentElement;
     if (toolbar && !$('#results-filter-session')) {
       const sessSel = document.createElement('select');
