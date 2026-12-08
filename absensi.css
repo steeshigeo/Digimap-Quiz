@@ -1,4 +1,4 @@
-/* Modul Absensi & Monitoring Kelengkapan Tes (Identik dengan UI ?mode=staff v=93) */
+/* Modul Absensi & Monitoring Kelengkapan Tes (Terisolasi dari styles.css v=93) */
 .abs-extra-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -33,7 +33,7 @@
   box-sizing: border-box;
 }
 
-/* Styling untuk kartu monitoring absensi di tab Hasil & Rekap Trainer */
+/* Styling untuk kartu monitoring & kelola absensi di tab Trainer */
 .abs-match-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -143,47 +143,48 @@ body.light-mode .abs-table td {
   letter-spacing: 0.03em;
   opacity: 0.75;
 }
-/* v3 Stacking & Dropdown Layer Fix agar suggest-dropdown tidak tertutup card bawahnya */
-#abs-participant-card {
+
+/* Stacking & Dropdown Layer Fix agar suggest-dropdown tidak tertutup card bawahnya */
+.abs-participant-card {
   position: relative !important;
   z-index: 25 !important;
   overflow: visible !important;
 }
 
-#abs-participant-card.dropdown-active {
+.abs-participant-card.dropdown-active {
   z-index: 80 !important;
 }
 
-#abs-autocomplete-wrap {
+.abs-autocomplete-wrap {
   position: relative !important;
   z-index: 85 !important;
 }
 
-#abs-suggest-dropdown {
+.abs-suggest-dropdown {
   z-index: 999 !important;
   max-height: 290px !important;
   overflow-y: auto !important;
 }
 
-#abs-attendance-form,
-#abs-result-card {
+.abs-lower-card {
   position: relative !important;
   z-index: 1 !important;
 }
-/* v4 Desktop Full-Width Layout & Accent Highlight (Identik 100% dengan #tab-form) */
-#tab-absensi,
-#tab-absensi > div,
-#tab-absensi .form-column,
-#tab-absensi .panel-card,
-#tab-absensi #abs-attendance-form,
-#tab-absensi #abs-autofill-panel,
-#tab-absensi #abs-result-card {
+
+/* Desktop Full-Width Layout & Accent Highlight (Identik 100% dengan #tab-form) */
+#tab-absensi-form,
+#tab-absensi-form > div,
+#tab-absensi-form .form-column,
+#tab-absensi-form .panel-card,
+#tab-absensi-form .abs-attendance-form,
+#tab-absensi-form .autofill-panel,
+#tab-absensi-form .abs-result-card {
   max-width: 100% !important;
   width: 100% !important;
 }
 
-#abs-suggest-dropdown .suggest-name mark,
-#abs-suggest-dropdown mark {
+.abs-suggest-dropdown .suggest-name mark,
+.abs-suggest-dropdown mark {
   background: rgba(59, 130, 246, 0.22);
   color: var(--accent, #60a5fa);
   font-weight: 700;
@@ -191,10 +192,29 @@ body.light-mode .abs-table td {
   border-radius: 4px;
 }
 
-html[data-theme="light"] #abs-suggest-dropdown .suggest-name mark,
-html[data-theme="light"] #abs-suggest-dropdown mark,
-body.light-mode #abs-suggest-dropdown .suggest-name mark,
-body.light-mode #abs-suggest-dropdown mark {
+html[data-theme="light"] .abs-suggest-dropdown .suggest-name mark,
+html[data-theme="light"] .abs-suggest-dropdown mark,
+body.light-mode .abs-suggest-dropdown .suggest-name mark,
+body.light-mode .abs-suggest-dropdown mark {
   background: rgba(37, 99, 235, 0.14);
   color: var(--accent, #2563eb);
+}
+
+/* Item daftar materi di Kelola Absensi */
+.abs-materi-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+html[data-theme="light"] .abs-materi-item,
+body.light-mode .abs-materi-item {
+  background: rgba(15, 23, 42, 0.03);
+  border-color: rgba(15, 23, 42, 0.1);
 }
