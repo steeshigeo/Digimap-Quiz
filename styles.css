@@ -3187,7 +3187,7 @@ html body .pemadanan-sync-status-tight {
   }
 }
 
-/* v85 Direct Mobile Bottom-Left Button & 50% Smaller Sync Text */
+/* v86 Exact ID #btn-sync-sheet Mobile Bottom-Left & 50% Smaller Sync Text */
 html body #iphone-sync-inline-pair .iphone-sync-meta-col,
 html body #iphone-sync-inline-pair .iphone-sync-meta-col > *,
 html body #iphone-sync-inline-pair .iphone-sync-meta-col span,
@@ -3228,9 +3228,9 @@ html body .v85-sync-small-text {
     line-height: 1.25 !important;
   }
 
+  html body #btn-sync-sheet,
+  html body #iphone-sync-inline-pair > #btn-sync-sheet,
   html body #iphone-sync-inline-pair > button,
-  html body #iphone-sync-inline-pair > button[id],
-  html body #iphone-sync-inline-pair button.btn,
   html body button.v85-mobile-left-btn {
     align-self: flex-start !important;
     justify-self: flex-start !important;
