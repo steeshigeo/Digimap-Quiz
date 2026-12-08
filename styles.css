@@ -3009,7 +3009,7 @@ html body .synced-capsule-parent-row {
   gap: 8px !important;
 }
 
-/* v68 Header Save Button & Ultra-Tight Sync Spacing */
+/* v69 Header Save Button & Relocated Sync Action Block */
 .menu-set-header-flex {
   display: flex !important;
   flex-direction: row !important;
@@ -3072,7 +3072,7 @@ html body .pemadanan-sync-relocated,
 html[data-theme="light"] body .pemadanan-sync-relocated,
 body.light-mode .pemadanan-sync-relocated {
   margin-top: 0 !important;
-  margin-bottom: 0 !important;
+  margin-bottom: 6px !important;
   padding: 0 !important;
   border-radius: 0 !important;
   background: transparent !important;
@@ -3082,7 +3082,7 @@ body.light-mode .pemadanan-sync-relocated {
   display: flex !important;
   flex-direction: column !important;
   align-items: flex-start !important;
-  gap: 1px !important;
+  gap: 2px !important;
 }
 
 html body .pemadanan-sync-title-inline {
@@ -3098,19 +3098,13 @@ html body .pemadanan-sync-status-tight {
   line-height: 1.3 !important;
 }
 
-html body .pemadanan-sync-action-tight {
-  margin-top: 2px !important;
-  margin-bottom: 0 !important;
+html body .pemadanan-sync-action-relocated {
+  margin-top: 4px !important;
+  margin-bottom: 14px !important;
   padding-top: 0 !important;
   padding-bottom: 0 !important;
   border-top: none !important;
-}
-
-html body .pemadanan-sync-action-tight p,
-html body .pemadanan-sync-action-tight div,
-html body .pemadanan-sync-action-tight span {
-  margin-top: 0 !important;
-  margin-bottom: 0 !important;
-  line-height: 1.35 !important;
+  background: transparent !important;
+  box-shadow: none !important;
 }
 
