@@ -4,23 +4,7 @@
   const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbwZkne6u-vbdD_w5I3uR9AUHbx3peKIuu3yDG_59noP28lAEOCQ7_J761S_keCEAj4fqA/exec';
 
   function getGasUrl() {
-    try {
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        const raw = localStorage.getItem(k);
-        if (raw && raw.includes('script.google.com/macros/s/')) {
-          try {
-            const parsed = JSON.parse(raw);
-            if (parsed && typeof parsed.gasUrl === 'string' && parsed.gasUrl.includes('script.google.com')) {
-              return parsed.gasUrl;
-            }
-          } catch (_) {
-            if (raw.startsWith('https://script.google.com/')) return raw.trim();
-          }
-        }
-      }
-    } catch (_) {}
-    return DEFAULT_GAS_URL;
+    return 'https://script.google.com/macros/s/AKfycbwZkne6u-vbdD_w5I3uR9AUHbx3peKIuu3yDG_59noP28lAEOCQ7_J761S_keCEAj4fqA/exec';
   }
 
   function esc(str) {
@@ -88,11 +72,17 @@
     store.loading = true;
     const url = getGasUrl();
     try {
+      const safeFetchJson = async (endpoint) => {
+        const res = await fetch(endpoint, { method: 'GET', redirect: 'follow' });
+        const text = await res.text();
+        return JSON.parse(text);
+      };
       const [recapRes, initRes, attRes] = await Promise.all([
-        fetch(`${url}?action=recap`).then((r) => r.json()).catch(() => ({ ok: false })),
-        fetch(`${url}?action=init`).then((r) => r.json()).catch(() => ({ ok: false })),
-        fetch(`${url}?action=attendance`).then((r) => r.json()).catch(() => ({ ok: false }))
+        safeFetchJson(`${url}?action=recap`).catch((e) => ({ ok: false, error: e.message })),
+        safeFetchJson(`${url}?action=init`).catch((e) => ({ ok: false, error: e.message })),
+        safeFetchJson(`${url}?action=attendance`).catch((e) => ({ ok: false, error: e.message }))
       ]);
+      store.lastError = (recapRes && recapRes.error) || '';
 
       if (recapRes && recapRes.ok && Array.isArray(recapRes.participants)) {
         store.participants = recapRes.participants;
@@ -324,7 +314,7 @@
       statusPill.innerHTML = '<span>Online</span>';
       countPill.textContent = `${store.participants.length} Staff Recap`;
     } else {
-      statusPill.innerHTML = '<span>Offline / Cek Deploy GAS</span>';
+      statusPill.innerHTML = `<span>Offline${store.lastError ? ': ' + esc(store.lastError) : ''}</span>`;
       countPill.textContent = '0 Staff Recap';
     }
 
