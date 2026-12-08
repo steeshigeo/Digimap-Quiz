@@ -2878,3 +2878,17 @@ html body input[type="time"]::-webkit-date-and-time-value {
   max-width: 100% !important;
 }
 
+/* v59 Flatten Require Pre-Test Toggle Row */
+html body :has(> #set-requirePreTestForPostTest),
+html body :has(> label > #set-requirePreTestForPostTest),
+html body :has(> .switch > #set-requirePreTestForPostTest),
+html body :has(> .toggle-switch > #set-requirePreTestForPostTest) {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
