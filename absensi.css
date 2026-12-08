@@ -1,0 +1,281 @@
+/* Modul Absensi & Monitoring Kelengkapan Tes (Terisolasi dari styles.css v=93) */
+.abs-standalone-wrap {
+  max-width: 720px;
+  margin: 24px auto 48px;
+  padding: 0 16px;
+}
+
+.abs-card {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 24px;
+  padding: 22px;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.22);
+  margin-bottom: 20px;
+}
+
+html[data-theme="light"] .abs-card,
+body.light-mode .abs-card {
+  background: rgba(255, 255, 255, 0.86);
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+}
+
+.abs-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.abs-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.abs-subtitle {
+  font-size: 0.86rem;
+  opacity: 0.78;
+  margin: 4px 0 0;
+}
+
+.abs-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  background: rgba(59, 130, 246, 0.16);
+  border: 1px solid rgba(59, 130, 246, 0.34);
+  color: #60a5fa;
+}
+
+html[data-theme="light"] .abs-pill,
+body.light-mode .abs-pill {
+  color: #1d4ed8;
+}
+
+.abs-pill-ok {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(16, 185, 129, 0.36);
+  color: #34d399;
+}
+
+html[data-theme="light"] .abs-pill-ok,
+body.light-mode .abs-pill-ok {
+  color: #047857;
+}
+
+.abs-pill-warn {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(245, 158, 11, 0.36);
+  color: #fbbf24;
+}
+
+html[data-theme="light"] .abs-pill-warn,
+body.light-mode .abs-pill-warn {
+  color: #b45309;
+}
+
+.abs-pill-no {
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(239, 68, 68, 0.32);
+  color: #f87171;
+}
+
+html[data-theme="light"] .abs-pill-no,
+body.light-mode .abs-pill-no {
+  color: #b91c1c;
+}
+
+.abs-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 640px) {
+  .abs-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.abs-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.abs-field-full {
+  grid-column: 1 / -1;
+}
+
+.abs-label {
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.abs-input,
+.abs-select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 14px;
+  border-radius: 14px;
+  font-size: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(15, 23, 42, 0.45);
+  color: inherit;
+  outline: none;
+}
+
+html[data-theme="light"] .abs-input,
+html[data-theme="light"] .abs-select,
+body.light-mode .abs-input,
+body.light-mode .abs-select {
+  background: rgba(248, 250, 252, 0.95);
+  border: 1px solid rgba(15, 23, 42, 0.16);
+}
+
+.abs-input[readonly] {
+  opacity: 0.78;
+  cursor: default;
+}
+
+.abs-autofill-box {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding: 12px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px dashed rgba(255, 255, 255, 0.16);
+  font-size: 12px;
+}
+
+html[data-theme="light"] .abs-autofill-box,
+body.light-mode .abs-autofill-box {
+  background: rgba(15, 23, 42, 0.03);
+  border-color: rgba(15, 23, 42, 0.15);
+}
+
+@media (max-width: 640px) {
+  .abs-autofill-box {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.abs-meta-item span {
+  display: block;
+  font-size: 11px;
+  opacity: 0.65;
+}
+
+.abs-meta-item strong {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.abs-btn-submit {
+  width: 100%;
+  margin-top: 16px;
+  padding: 12px 18px;
+  border-radius: 999px;
+  border: none;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  color: #fff;
+  background: linear-gradient(135deg, #2563eb, #3b82f6);
+  box-shadow: 0 8px 22px rgba(37, 99, 235, 0.35);
+}
+
+.abs-btn-submit:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.abs-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.08);
+  color: inherit;
+}
+
+html[data-theme="light"] .abs-btn-secondary,
+body.light-mode .abs-btn-secondary {
+  border-color: rgba(15, 23, 42, 0.15);
+  background: rgba(15, 23, 42, 0.05);
+}
+
+.abs-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.abs-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+html[data-theme="light"] .abs-table-wrap,
+body.light-mode .abs-table-wrap {
+  border-color: rgba(15, 23, 42, 0.12);
+}
+
+.abs-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+.abs-table th,
+.abs-table td {
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  white-space: nowrap;
+}
+
+html[data-theme="light"] .abs-table th,
+html[data-theme="light"] .abs-table td,
+body.light-mode .abs-table th,
+body.light-mode .abs-table td {
+  border-bottom-color: rgba(15, 23, 42, 0.08);
+}
+
+.abs-table th {
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  opacity: 0.75;
+}
+
+.abs-footer-mark {
+  text-align: center;
+  font-size: 12px;
+  opacity: 0.65;
+  margin-top: 18px;
+}
