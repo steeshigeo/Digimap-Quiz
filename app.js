@@ -4132,7 +4132,9 @@ init();
 
 
 
-// --- V74 SAFE NON-LOOP SYNC STACK START ---
+
+
+// --- V75 CLEAN VERTICAL SYNC STACK START ---
 (() => {
   const OLD_SUB = 'Atur timer pengerjaan, jadwal buka/tutup, syarat wajib Pre-Test sebelum Post-Test, dan sinkronisasi data Recap';
   const NEW_SUB = 'Atur timer pengerjaan, jadwal buka/tutup, syarat wajib Pre-Test sebelum Post-Test, dan sinkronisasi data pemadanan';
@@ -4198,6 +4200,7 @@ init();
         /Sinkronisasi Sekarang/i.test((b.textContent || '').trim())
       );
 
+      // Tombol "Simpan Pengaturan" sejajar di pojok kanan atas dengan "Menu Set: Waktu, Aturan & Tampilan"
       if (menuSetTitleEl) {
         const cardContainer = menuSetTitleEl.closest('.card, .glass-card, .panel, section') || menuSetTitleEl.parentElement?.parentElement;
         const saveBtn = cardContainer
@@ -4231,25 +4234,32 @@ init();
       syncHeadingEl.classList.add('pemadanan-sync-title-inline');
       if (syncStatusEl) syncStatusEl.classList.add('pemadanan-sync-status-tight');
 
-      let syncWrapper = syncHeadingEl.parentElement;
-      if (syncStatusEl && syncWrapper && !syncWrapper.contains(syncStatusEl)) {
-        syncWrapper = syncWrapper.parentElement;
+      // Buat wrapper khusus untuk #1 ("Sinkronisasi Data Staff" + "Terhubung ke Pemadanan Server.") agar tidak tertukar dengan baris lain
+      let syncWrapper = document.querySelector('#pemadanan-sync-info-group');
+      if (!syncWrapper) {
+        syncWrapper = document.createElement('div');
+        syncWrapper.id = 'pemadanan-sync-info-group';
+      }
+      syncWrapper.className = 'pemadanan-sync-relocated';
+
+      if (syncHeadingEl.parentElement !== syncWrapper) {
+        syncWrapper.appendChild(syncHeadingEl);
+      }
+      if (syncStatusEl && syncStatusEl.parentElement !== syncWrapper) {
+        syncWrapper.appendChild(syncStatusEl);
       }
 
-      if (!syncWrapper || syncWrapper.contains(targetSubtitleEl)) return;
-      syncWrapper.classList.add('pemadanan-sync-relocated');
+      // Garis pembatas adaptif tepat di bawah deskripsi
+      let dividerWrap = document.querySelector('#pemadanan-adaptive-divider-wrap');
+      if (!dividerWrap) {
+        dividerWrap = document.createElement('div');
+        dividerWrap.id = 'pemadanan-adaptive-divider-wrap';
+        dividerWrap.innerHTML = '<span class="pemadanan-adaptive-divider-line"></span>';
+      }
+      dividerWrap.className = 'pemadanan-adaptive-divider-wrap';
 
-      let dividerWrap = targetSubtitleEl.nextElementSibling;
-      if (!dividerWrap || !dividerWrap.classList.contains('pemadanan-adaptive-divider-wrap')) {
-        dividerWrap = document.querySelector('.pemadanan-adaptive-divider-wrap');
-        if (!dividerWrap) {
-          dividerWrap = document.createElement('div');
-          dividerWrap.className = 'pemadanan-adaptive-divider-wrap';
-          dividerWrap.innerHTML = '<span class="pemadanan-adaptive-divider-line"></span>';
-        }
-        if (targetSubtitleEl.nextElementSibling !== dividerWrap) {
-          targetSubtitleEl.insertAdjacentElement('afterend', dividerWrap);
-        }
+      if (targetSubtitleEl.nextElementSibling !== dividerWrap) {
+        targetSubtitleEl.insertAdjacentElement('afterend', dividerWrap);
       }
 
       const lineEl = dividerWrap.querySelector('.pemadanan-adaptive-divider-line');
@@ -4261,28 +4271,31 @@ init();
         }
       }
 
+      // #1: Sinkronisasi Data Staff & Terhubung ke Pemadanan Server.
       if (dividerWrap.nextElementSibling !== syncWrapper) {
         dividerWrap.insertAdjacentElement('afterend', syncWrapper);
       }
 
+      // #2: Stack Sync Berhasil (...) & Terakhir sukses: ... tepat di bawah #1
       let successGroup = document.querySelector('#pemadanan-sync-berhasil-box');
       if (syncSuccessEl || lastSuccessEl) {
         if (!successGroup) {
           successGroup = document.createElement('div');
           successGroup.id = 'pemadanan-sync-berhasil-box';
         }
+        successGroup.className = 'pemadanan-sync-berhasil-box';
         if (syncSuccessEl && syncSuccessEl.parentElement !== successGroup) {
           successGroup.appendChild(syncSuccessEl);
         }
         if (lastSuccessEl && lastSuccessEl.parentElement !== successGroup) {
           successGroup.appendChild(lastSuccessEl);
         }
-        successGroup.classList.add('pemadanan-sync-berhasil-box');
         if (syncWrapper.nextElementSibling !== successGroup) {
           syncWrapper.insertAdjacentElement('afterend', successGroup);
         }
       }
 
+      // #3: Baris tombol Sinkronisasi Sekarang + kapsul Synced • ... sejajar di kanannya, di bawah #2
       if (syncNowBtn) {
         let actionRow = document.querySelector('#pemadanan-sync-action-row');
         if (!actionRow) {
@@ -4297,6 +4310,48 @@ init();
         }
         if (syncNowBtn.parentElement !== actionRow) {
           actionRow.appendChild(syncNowBtn);
+        }
+
+        const refreshBtn = Array.from(document.querySelectorAll('button')).find((b) =>
+          /^\s*Refresh\s*$/i.test(b.textContent || '')
+        );
+        const recapToolbar = refreshBtn ? refreshBtn.parentElement : null;
+
+        const existingSyncNodes = Array.from(document.querySelectorAll('.synced-capsule-box, span, div, small')).filter((el) => {
+          if (el.id === 'prefs-inline-synced-pill') return false;
+          if (el.tagName === 'BUTTON' || el.closest('button')) return false;
+          if (el.querySelector('button, input, select, table')) return false;
+          if (recapToolbar && recapToolbar.contains(el)) return false;
+          const t = (el.textContent || '').trim();
+          return /^(Synced|Syncing|Offline|Menyinkronkan|Gagal sync)(\s*[•.…].*)?$/i.test(t);
+        });
+
+        let prefsSyncPill = document.querySelector('#prefs-inline-synced-pill');
+        const sourceNode = existingSyncNodes[0];
+        if (sourceNode) {
+          if (!prefsSyncPill) {
+            prefsSyncPill = document.createElement('span');
+            prefsSyncPill.id = 'prefs-inline-synced-pill';
+          }
+          prefsSyncPill.className = 'synced-capsule-box';
+          const latestTxt = (sourceNode.textContent || '').trim();
+          if (prefsSyncPill.textContent !== latestTxt) {
+            prefsSyncPill.textContent = latestTxt;
+          }
+          const btnRect = syncNowBtn.getBoundingClientRect();
+          const btnStyle = window.getComputedStyle(syncNowBtn);
+          if (btnRect.height >= 28 && btnRect.height <= 48) {
+            prefsSyncPill.style.setProperty('--sync-pill-h', `${Math.round(btnRect.height)}px`);
+          }
+          if (btnStyle.backgroundColor && btnStyle.backgroundColor !== 'rgba(0, 0, 0, 0)') {
+            prefsSyncPill.style.setProperty('--sync-pill-bg', btnStyle.backgroundColor);
+          }
+          if (btnStyle.borderWidth && btnStyle.borderWidth !== '0px' && btnStyle.borderStyle !== 'none') {
+            prefsSyncPill.style.setProperty('--sync-pill-border', btnStyle.border);
+          }
+          if (prefsSyncPill.parentElement !== actionRow) {
+            actionRow.appendChild(prefsSyncPill);
+          }
         }
       }
     } finally {
@@ -4318,17 +4373,17 @@ init();
 
   obs = new MutationObserver(() => scheduleArrange());
 
-  function initV74() {
+  function initV75() {
     arrangePreferencesHeaderAndSync();
     setTimeout(arrangePreferencesHeaderAndSync, 400);
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initV74);
+    document.addEventListener('DOMContentLoaded', initV75);
   } else {
-    initV74();
+    initV75();
   }
 })();
-// --- V74 SAFE NON-LOOP SYNC STACK END ---
+// --- V75 CLEAN VERTICAL SYNC STACK END ---
 
 })();

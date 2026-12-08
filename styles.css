@@ -3009,7 +3009,7 @@ html body .synced-capsule-parent-row {
   gap: 8px !important;
 }
 
-/* v73 Tight Stacked Sync Berhasil Directly Under Pemadanan Server */
+/* v75 Clean Vertical Stack Under Sinkronisasi Data Staff */
 .menu-set-header-flex {
   display: flex !important;
   flex-direction: row !important;
@@ -3072,17 +3072,19 @@ body.light-mode .pemadanan-adaptive-divider-line {
 html body .pemadanan-sync-relocated,
 html[data-theme="light"] body .pemadanan-sync-relocated,
 body.light-mode .pemadanan-sync-relocated {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: flex-start !important;
+  width: 100% !important;
   margin-top: 0 !important;
-  margin-bottom: 2px !important;
+  margin-bottom: 6px !important;
   padding: 0 !important;
   border-radius: 0 !important;
   background: transparent !important;
   background-color: transparent !important;
   border: none !important;
   box-shadow: none !important;
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: flex-start !important;
   gap: 2px !important;
 }
 
@@ -3094,9 +3096,11 @@ html body .pemadanan-sync-title-inline {
 }
 
 html body .pemadanan-sync-status-tight {
+  display: block !important;
+  width: 100% !important;
   margin: 0 !important;
   padding: 0 !important;
-  line-height: 1.3 !important;
+  line-height: 1.35 !important;
 }
 
 /* 2. Stack Sync Berhasil (...) & Terakhir sukses: ... tepat di bawah Terhubung ke Pemadanan Server. */
@@ -3104,6 +3108,8 @@ html body .pemadanan-sync-berhasil-box {
   display: flex !important;
   flex-direction: column !important;
   align-items: flex-start !important;
+  justify-content: flex-start !important;
+  width: 100% !important;
   gap: 2px !important;
   margin-top: 2px !important;
   margin-bottom: 8px !important;
@@ -3114,18 +3120,21 @@ html body .pemadanan-sync-berhasil-box {
 }
 
 html body .pemadanan-sync-berhasil-box > * {
+  display: block !important;
+  width: 100% !important;
   margin: 0 !important;
   padding: 0 !important;
   line-height: 1.35 !important;
 }
 
-/* 3. Tombol Sinkronisasi Sekarang + Kapsul Synced di sebelah kanannya */
+/* 3. Baris tombol Sinkronisasi Sekarang + kapsul Synced di sebelah kanannya, sejajar rata ke atas */
 html body .pemadanan-sync-action-row {
-  display: inline-flex !important;
+  display: flex !important;
   flex-direction: row !important;
   flex-wrap: wrap !important;
   align-items: center !important;
   justify-content: flex-start !important;
+  width: 100% !important;
   gap: 8px !important;
   margin-top: 2px !important;
   margin-bottom: 14px !important;
@@ -3135,8 +3144,10 @@ html body .pemadanan-sync-action-row {
   box-shadow: none !important;
 }
 
-html body .pemadanan-sync-action-row > button {
+html body .pemadanan-sync-action-row > button,
+html body .pemadanan-sync-action-row > .synced-capsule-box {
   margin: 0 !important;
   flex: 0 0 auto !important;
+  align-self: center !important;
 }
 
