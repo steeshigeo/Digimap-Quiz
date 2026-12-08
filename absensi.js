@@ -11,6 +11,42 @@
       .replace(/"/g, '&quot;');
   }
 
+  function highlightMatch(text, query) {
+    const raw = String(text || '');
+    const q = String(query || '').trim();
+    if (!q) return esc(raw);
+    const escapedQ = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp(`(${escapedQ})`, 'ig');
+    return raw.split(re).map((part, idx) =>
+      idx % 2 === 1 ? `<mark>${esc(part)}</mark>` : esc(part)
+    ).join('');
+  }
+
+  function lockAbsensiHeaderTitle() {
+    const targetTitle = 'Absensi Training Digimap Staff';
+    const targetSub = 'Portal Kehadiran & Pemadanan Data Training Staff';
+
+    const enforce = () => {
+      if (document.title !== targetTitle) document.title = targetTitle;
+      const tEl = document.getElementById('topbar-title');
+      if (tEl && tEl.textContent !== targetTitle) tEl.textContent = targetTitle;
+      const sEl = document.querySelector('#topbar .brand p');
+      if (sEl && sEl.textContent !== targetSub) sEl.textContent = targetSub;
+    };
+
+    enforce();
+    const tEl = document.getElementById('topbar-title');
+    if (tEl && !tEl.dataset.absLocked) {
+      tEl.dataset.absLocked = '1';
+      new MutationObserver(enforce).observe(tEl, { childList: true, characterData: true, subtree: true });
+    }
+    const titleTag = document.querySelector('title');
+    if (titleTag && !titleTag.dataset.absLocked) {
+      titleTag.dataset.absLocked = '1';
+      new MutationObserver(enforce).observe(titleTag, { childList: true, characterData: true, subtree: true });
+    }
+  }
+
   function getInitials(name) {
     const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
     if (!parts.length) return 'ST';
@@ -104,12 +140,8 @@
     document.title = 'Absensi Training Digimap Staff';
     document.body.classList.add('student-only');
 
-    // Gunakan #app & #topbar asli agar lebar, margin, dan gaya header 100% identik dengan ?mode=staff
-    const topbarTitle = document.getElementById('topbar-title');
-    if (topbarTitle) topbarTitle.textContent = 'Absensi Training Digimap Staff';
-
-    const topbarSub = document.querySelector('#topbar .brand p');
-    if (topbarSub) topbarSub.textContent = 'Portal Kehadiran & Pemadanan Data Training Staff';
+    // Kunci judul header agar tidak tertimpa saat app.js selesai fetch sesi server
+    lockAbsensiHeaderTitle();
 
     // Sembunyikan nav tabs, timer bar, dan section quiz asli tanpa menghapus elemennya
     ['nav-tabs', 'timer-bar', 'session-manager-bar', 'tab-form', 'tab-builder', 'tab-settings', 'tab-results'].forEach((id) => {
@@ -414,11 +446,13 @@
 
       dropdown.innerHTML = matches.map((p, idx) => `
         <div class="suggest-item" role="option" data-idx="${idx}" tabindex="0">
-          <div class="suggest-main">
-            <strong>${esc(p.nama)}</strong>
-            ${p.nik ? `<span class="suggest-nik">(${esc(p.nik)})</span>` : ''}
+          <div class="suggest-top">
+            <span class="suggest-name">${highlightMatch(p.nama, queryText)}</span>
+            <span class="suggest-pos">${esc(p.positions || 'Staff')}</span>
           </div>
-          <div class="suggest-sub">${esc(p.store || '-')}${p.positions ? ' • ' + esc(p.positions) : ''}</div>
+          <div class="suggest-meta">
+            NIK: <strong>${highlightMatch(p.nik || '-', queryText)}</strong> • ${esc(p.store || '-')} • ${esc(p.trainerHo || '-')}
+          </div>
         </div>
       `).join('');
 

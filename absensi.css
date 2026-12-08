@@ -170,3 +170,31 @@ body.light-mode .abs-table td {
   position: relative !important;
   z-index: 1 !important;
 }
+/* v4 Desktop Full-Width Layout & Accent Highlight (Identik 100% dengan #tab-form) */
+#tab-absensi,
+#tab-absensi > div,
+#tab-absensi .form-column,
+#tab-absensi .panel-card,
+#tab-absensi #abs-attendance-form,
+#tab-absensi #abs-autofill-panel,
+#tab-absensi #abs-result-card {
+  max-width: 100% !important;
+  width: 100% !important;
+}
+
+#abs-suggest-dropdown .suggest-name mark,
+#abs-suggest-dropdown mark {
+  background: rgba(59, 130, 246, 0.22);
+  color: var(--accent, #60a5fa);
+  font-weight: 700;
+  padding: 0 2px;
+  border-radius: 4px;
+}
+
+html[data-theme="light"] #abs-suggest-dropdown .suggest-name mark,
+html[data-theme="light"] #abs-suggest-dropdown mark,
+body.light-mode #abs-suggest-dropdown .suggest-name mark,
+body.light-mode #abs-suggest-dropdown mark {
+  background: rgba(37, 99, 235, 0.14);
+  color: var(--accent, #2563eb);
+}
