@@ -1709,6 +1709,43 @@
     });
   }
 
+  function bindDynamicTopbarPrefix() {
+    const params = new URLSearchParams(window.location.search);
+    const mode = params.get('mode');
+    if (mode === 'student' || mode === 'staff' || mode === 'absensi') return;
+
+    const tEl = document.getElementById('topbar-title');
+    if (!tEl || tEl.dataset.absPrefixBound) return;
+    tEl.dataset.absPrefixBound = '1';
+
+    const applyPrefix = () => {
+      const raw = (tEl.textContent || '').trim();
+      if (!raw) return;
+      const cleanSessionName = raw.replace(/^Form Absensi\s*&\s*/i, '').trim();
+      const formatted = `Form Absensi & ${cleanSessionName}`;
+      if (tEl.textContent !== formatted) {
+        tEl.textContent = formatted;
+      }
+      if (document.title !== formatted) {
+        document.title = formatted;
+      }
+    };
+
+    applyPrefix();
+    new MutationObserver(applyPrefix).observe(tEl, {
+      childList: true,
+      characterData: true,
+      subtree: true
+    });
+
+    document.addEventListener('change', (e) => {
+      if (e.target && e.target.id === 'session-selector') {
+        setTimeout(applyPrefix, 0);
+        setTimeout(applyPrefix, 80);
+      }
+    });
+  }
+
   function initAbsensiModule() {
     const params = new URLSearchParams(window.location.search);
     if (params.get('mode') === 'absensi') {
@@ -1716,9 +1753,11 @@
       return;
     }
 
+    bindDynamicTopbarPrefix();
     injectTrainerCopyLinkButton();
     injectMainNavigationTabs();
     setTimeout(() => {
+      bindDynamicTopbarPrefix();
       injectTrainerCopyLinkButton();
       injectMainNavigationTabs();
     }, 600);
