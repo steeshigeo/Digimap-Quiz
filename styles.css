@@ -3187,3 +3187,36 @@ html body .pemadanan-sync-status-tight {
   }
 }
 
+/* v82 Mobile Bottom-Left Sync Button Alignment */
+@media (max-width: 768px) {
+  html body .iphone-sync-inline-pair {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    justify-content: flex-start !important;
+    width: 100% !important;
+    gap: 8px !important;
+  }
+
+  html body .iphone-sync-meta-col {
+    width: 100% !important;
+    align-items: flex-start !important;
+    text-align: left !important;
+  }
+
+  html body .iphone-sync-inline-pair button,
+  html body .iphone-sync-inline-pair .btn,
+  html body .iphone-sync-inline-pair > button {
+    align-self: flex-start !important;
+    margin-top: 2px !important;
+    margin-left: 0 !important;
+    margin-right: auto !important;
+    width: fit-content !important;
+    max-width: 100% !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    padding: 0 13px !important;
+    font-size: 12px !important;
+  }
+}
+
