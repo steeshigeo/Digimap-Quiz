@@ -3187,7 +3187,7 @@ html body .pemadanan-sync-status-tight {
   }
 }
 
-/* v86 Exact ID #btn-sync-sheet Mobile Bottom-Left & 50% Smaller Sync Text */
+/* v87 True 50% Smaller Sync Status Text */
 html body #iphone-sync-inline-pair .iphone-sync-meta-col,
 html body #iphone-sync-inline-pair .iphone-sync-meta-col > *,
 html body #iphone-sync-inline-pair .iphone-sync-meta-col span,
@@ -3195,8 +3195,11 @@ html body #iphone-sync-inline-pair .iphone-sync-meta-col div,
 html body #iphone-sync-inline-pair .iphone-sync-meta-col p,
 html body #iphone-sync-inline-pair .iphone-sync-meta-col small,
 html body .v85-sync-small-text {
+  -webkit-text-size-adjust: none !important;
+  text-size-adjust: none !important;
   font-size: 7.5px !important;
   line-height: 1.25 !important;
+  letter-spacing: 0 !important;
 }
 
 @media (max-width: 768px) {
@@ -3224,7 +3227,9 @@ html body .v85-sync-small-text {
   html body #iphone-sync-inline-pair .iphone-sync-meta-col p,
   html body #iphone-sync-inline-pair .iphone-sync-meta-col small,
   html body .v85-sync-small-text {
-    font-size: 7px !important;
+    -webkit-text-size-adjust: none !important;
+    text-size-adjust: none !important;
+    font-size: 7.5px !important;
     line-height: 1.25 !important;
   }
 

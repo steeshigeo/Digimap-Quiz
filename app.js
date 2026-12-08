@@ -4342,7 +4342,11 @@ init();
         }
 
         [syncSuccessEl, lastSuccessEl].forEach((n) => {
-          if (n) n.classList.add('v85-sync-small-text');
+          if (!n) return;
+          n.classList.add('v85-sync-small-text');
+          n.style.setProperty('-webkit-text-size-adjust', 'none', 'important');
+          n.style.setProperty('font-size', '7.5px', 'important');
+          n.style.setProperty('line-height', '1.25', 'important');
         });
         syncNowBtn.classList.add('v85-mobile-left-btn');
 
