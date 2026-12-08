@@ -4118,20 +4118,27 @@ init();
 
 
 
-// --- V67 PEMADANAN DIVIDER & TIGHT SPACING START ---
+
+
+// --- V68 HEADER SAVE & TIGHT SYNC START ---
 (() => {
   const OLD_SUB = 'Atur timer pengerjaan, jadwal buka/tutup, syarat wajib Pre-Test sebelum Post-Test, dan sinkronisasi data Recap';
   const NEW_SUB = 'Atur timer pengerjaan, jadwal buka/tutup, syarat wajib Pre-Test sebelum Post-Test, dan sinkronisasi data pemadanan';
 
-  function updatePemadananLayoutAndDivider() {
+  function arrangePreferencesHeaderAndSync() {
+    let menuSetTitleEl = null;
     let targetSubtitleEl = null;
     let syncHeadingEl = null;
     let syncStatusEl = null;
     let syncResultRowEl = null;
 
-    document.querySelectorAll('p, div, span, small, h1, h2, h3, h4, label').forEach((el) => {
-      if (el.children.length > 0 && el.tagName !== 'P' && el.tagName !== 'DIV') return;
+    document.querySelectorAll('h1, h2, h3, h4, p, div, span, small, label').forEach((el) => {
+      if (el.children.length > 0 && !['H1', 'H2', 'H3', 'H4', 'P', 'DIV'].includes(el.tagName)) return;
       const txt = (el.textContent || '').trim();
+
+      if (/^Menu Set:\s*Waktu,\s*Aturan\s*&\s*Tampilan$/i.test(txt) && el.children.length === 0) {
+        menuSetTitleEl = el;
+      }
 
       if (txt.includes(OLD_SUB)) {
         el.textContent = txt.replace(OLD_SUB, NEW_SUB);
@@ -4140,7 +4147,7 @@ init();
         targetSubtitleEl = el;
       }
 
-      if (/^Sinkronisasi Data Staff(\s*\(Tab Recap\))?$/i.test(txt)) {
+      if (/^Sinkronisasi Data Staff(\s*\(Tab Recap\))?$/i.test(txt) && el.children.length === 0) {
         if (txt !== 'Sinkronisasi Data Staff') {
           el.textContent = 'Sinkronisasi Data Staff';
         }
@@ -4163,6 +4170,37 @@ init();
       }
     });
 
+    // 1. Pindahkan tombol "Simpan Pengaturan" sejajar lurus di pojok kanan atas dengan "Menu Set: Waktu, Aturan & Tampilan"
+    if (menuSetTitleEl) {
+      const cardContainer = menuSetTitleEl.closest('.card, .glass-card, .panel, section') || menuSetTitleEl.parentElement?.parentElement;
+      const saveBtn = cardContainer
+        ? Array.from(cardContainer.querySelectorAll('button')).find((b) => /Simpan Pengaturan/i.test((b.textContent || '').trim()))
+        : null;
+
+      if (saveBtn) {
+        menuSetTitleEl.classList.add('menu-set-title-node');
+        saveBtn.classList.add('menu-set-save-top-btn');
+
+        let headerRow = menuSetTitleEl.parentElement;
+        if (!headerRow || !headerRow.classList.contains('menu-set-header-flex')) {
+          headerRow = document.createElement('div');
+          headerRow.className = 'menu-set-header-flex';
+          menuSetTitleEl.insertAdjacentElement('beforebegin', headerRow);
+          headerRow.appendChild(menuSetTitleEl);
+        }
+
+        const oldFooter = saveBtn.parentElement;
+        if (saveBtn.parentElement !== headerRow) {
+          headerRow.appendChild(saveBtn);
+          // Bersihkan wadah footer lama jika sudah kosong agar tidak menyisakan ruang kosong di bawah
+          if (oldFooter && oldFooter !== cardContainer && oldFooter.children.length === 0 && !oldFooter.textContent.trim()) {
+            oldFooter.remove();
+          }
+        }
+      }
+    }
+
+    // 2. Garis pembatas adaptif & rapatkan jarak vertikal "Terhubung ke Pemadanan Server." ke "Sync Berhasil"
     if (!targetSubtitleEl || !syncHeadingEl) return;
 
     syncHeadingEl.classList.add('pemadanan-sync-title-inline');
@@ -4176,7 +4214,6 @@ init();
     if (!syncWrapper || syncWrapper.contains(targetSubtitleEl)) return;
     syncWrapper.classList.add('pemadanan-sync-relocated');
 
-    // Sisipkan garis pembatas adaptif tepat di antara deskripsi dan "Sinkronisasi Data Staff"
     let dividerWrap = syncWrapper.previousElementSibling;
     if (!dividerWrap || !dividerWrap.classList.contains('pemadanan-adaptive-divider-wrap')) {
       dividerWrap = document.createElement('div');
@@ -4188,36 +4225,40 @@ init();
       dividerWrap.insertAdjacentElement('afterend', syncWrapper);
     }
 
-    // Sesuaikan panjang garis pembatas dengan lebar aktual teks "Sinkronisasi Data Staff"
     const lineEl = dividerWrap.querySelector('.pemadanan-adaptive-divider-line');
     const titleRect = syncHeadingEl.getBoundingClientRect();
     if (lineEl && titleRect.width > 40) {
       lineEl.style.setProperty('--sync-title-w', `${Math.round(titleRect.width)}px`);
     }
 
-    // Rapatkan jarak ke blok "Sync Berhasil (...) / Sinkronisasi Sekarang" di bawahnya
     const nextActionBlock = syncWrapper.nextElementSibling || syncResultRowEl;
     if (nextActionBlock && !nextActionBlock.contains(syncWrapper)) {
       nextActionBlock.classList.add('pemadanan-sync-action-tight');
+      // Jika masih ada wrapper terluar yang memberi margin/padding atas besar, rapatkan juga
+      const innerFirstChild = nextActionBlock.firstElementChild;
+      if (innerFirstChild) {
+        innerFirstChild.style.setProperty('margin-top', '0px', 'important');
+        innerFirstChild.style.setProperty('padding-top', '0px', 'important');
+      }
     }
   }
 
-  const obs = new MutationObserver(() => updatePemadananLayoutAndDivider());
+  const obs = new MutationObserver(() => arrangePreferencesHeaderAndSync());
 
-  function initV67() {
-    updatePemadananLayoutAndDivider();
+  function initV68() {
+    arrangePreferencesHeaderAndSync();
     obs.observe(document.body, { childList: true, subtree: true, characterData: true });
-    window.addEventListener('resize', updatePemadananLayoutAndDivider);
-    setTimeout(updatePemadananLayoutAndDivider, 250);
-    setTimeout(updatePemadananLayoutAndDivider, 900);
+    window.addEventListener('resize', arrangePreferencesHeaderAndSync);
+    setTimeout(arrangePreferencesHeaderAndSync, 250);
+    setTimeout(arrangePreferencesHeaderAndSync, 900);
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initV67);
+    document.addEventListener('DOMContentLoaded', initV68);
   } else {
-    initV67();
+    initV68();
   }
 })();
-// --- V67 PEMADANAN DIVIDER & TIGHT SPACING END ---
+// --- V68 HEADER SAVE & TIGHT SYNC END ---
 
 })();
