@@ -3253,11 +3253,8 @@ html body .v85-sync-small-text {
   }
 }
 
-/* v89 Horizontal Tab Capsule Edge Padding */
-.tab-bar,
-.tabs-nav,
-.nav-tabs,
-[role="tablist"], .nav-tabs {
+/* v90 Exact Tab Capsule Scroll Edge Spacing */
+.tabs, .tab-list {
   padding-left: 8px !important;
   padding-right: 8px !important;
   scroll-padding-left: 8px !important;
@@ -3265,17 +3262,13 @@ html body .v85-sync-small-text {
   box-sizing: border-box !important;
 }
 
-.tab-bar > :first-child,
-.tabs-nav > :first-child,
-.nav-tabs > :first-child,
-[role="tablist"] > :first-child {
-  margin-left: 2px !important;
-}
-
-.tab-bar > :last-child,
-.tabs-nav > :last-child,
-.nav-tabs > :last-child,
-[role="tablist"] > :last-child {
-  margin-right: 2px !important;
+/* Spacer ujung kanan agar Safari iOS tetap menyisakan jarak saat scroll mentok kanan */
+ {
+  content: "" !important;
+  display: block !important;
+  flex: 0 0 8px !important;
+  width: 8px !important;
+  min-width: 8px !important;
+  height: 1px !important;
 }
 
