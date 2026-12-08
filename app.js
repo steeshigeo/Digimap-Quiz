@@ -4126,7 +4126,9 @@ init();
 
 
 
-// --- V71 INVERTED SYNC ORDER START ---
+
+
+// --- V72 ORDERED SYNC STACK START ---
 (() => {
   const OLD_SUB = 'Atur timer pengerjaan, jadwal buka/tutup, syarat wajib Pre-Test sebelum Post-Test, dan sinkronisasi data Recap';
   const NEW_SUB = 'Atur timer pengerjaan, jadwal buka/tutup, syarat wajib Pre-Test sebelum Post-Test, dan sinkronisasi data pemadanan';
@@ -4182,7 +4184,7 @@ init();
       /Sinkronisasi Sekarang/i.test((b.textContent || '').trim())
     );
 
-    // 1. Tombol "Simpan Pengaturan" sejajar lurus dengan judul "Menu Set: Waktu, Aturan & Tampilan"
+    // Tombol "Simpan Pengaturan" sejajar lurus dengan judul "Menu Set: Waktu, Aturan & Tampilan"
     if (menuSetTitleEl) {
       const cardContainer = menuSetTitleEl.closest('.card, .glass-card, .panel, section') || menuSetTitleEl.parentElement?.parentElement;
       const saveBtn = cardContainer
@@ -4224,7 +4226,7 @@ init();
     if (!syncWrapper || syncWrapper.contains(targetSubtitleEl)) return;
     syncWrapper.classList.add('pemadanan-sync-relocated');
 
-    // 2. Garis pembatas adaptif tepat di bawah deskripsi
+    // Garis pembatas adaptif di bawah subjudul
     let dividerWrap = targetSubtitleEl.nextElementSibling;
     if (!dividerWrap || !dividerWrap.classList.contains('pemadanan-adaptive-divider-wrap')) {
       dividerWrap = document.querySelector('.pemadanan-adaptive-divider-wrap');
@@ -4242,7 +4244,12 @@ init();
       lineEl.style.setProperty('--sync-title-w', `${Math.round(titleRect.width)}px`);
     }
 
-    // 3. Tempatkan "Sync Berhasil (...) / Terakhir sukses" di atas, lalu "Sinkronisasi Data Staff / Terhubung ke Pemadanan Server." tepat di bawahnya
+    // Urutan 1: Sinkronisasi Data Staff / Terhubung ke Pemadanan Server.
+    if (dividerWrap.nextElementSibling !== syncWrapper) {
+      dividerWrap.insertAdjacentElement('afterend', syncWrapper);
+    }
+
+    // Urutan 2: Sync Berhasil (...) / Terakhir sukses: ...
     let successGroup = null;
     if (syncSuccessEl) {
       const parentOfSuccess = syncSuccessEl.parentElement;
@@ -4265,32 +4272,89 @@ init();
       }
 
       successGroup.classList.add('pemadanan-sync-berhasil-box');
-      if (dividerWrap.nextElementSibling !== successGroup) {
-        dividerWrap.insertAdjacentElement('afterend', successGroup);
+      if (syncWrapper.nextElementSibling !== successGroup) {
+        syncWrapper.insertAdjacentElement('afterend', successGroup);
       }
-      if (successGroup.nextElementSibling !== syncWrapper) {
-        successGroup.insertAdjacentElement('afterend', syncWrapper);
-      }
-    } else if (dividerWrap.nextElementSibling !== syncWrapper) {
-      dividerWrap.insertAdjacentElement('afterend', syncWrapper);
     }
 
-    // 4. Tombol "Sinkronisasi Sekarang" tetap di paling bawah blok ini
+    // Urutan 3: Tombol "Sinkronisasi Sekarang" + kapsul "Synced • ..." sejajar di sebelah kanannya
     if (syncNowBtn) {
-      let btnWrap = syncNowBtn.parentElement;
-      if (!btnWrap || btnWrap.contains(syncWrapper) || btnWrap.querySelector('input, select')) {
-        btnWrap = syncNowBtn;
+      let actionRow = document.querySelector('#pemadanan-sync-action-row');
+      if (!actionRow) {
+        actionRow = document.createElement('div');
+        actionRow.id = 'pemadanan-sync-action-row';
       }
-      btnWrap.classList.add('pemadanan-sync-action-relocated');
-      if (syncWrapper.nextElementSibling !== btnWrap) {
-        syncWrapper.insertAdjacentElement('afterend', btnWrap);
+      actionRow.className = 'pemadanan-sync-action-row';
+
+      const anchorEl = successGroup || syncWrapper;
+      if (anchorEl.nextElementSibling !== actionRow) {
+        anchorEl.insertAdjacentElement('afterend', actionRow);
+      }
+      if (syncNowBtn.parentElement !== actionRow) {
+        actionRow.appendChild(syncNowBtn);
+      }
+
+      // Cari pill status Synced (yang bukan pill di header tab Hasil & Rekap)
+      const allSyncPills = Array.from(document.querySelectorAll('.synced-capsule-box, span, div, small')).filter((el) => {
+        if (el.tagName === 'BUTTON' || el.closest('button')) return false;
+        if (el.querySelector('button, input, select, table')) return false;
+        const t = (el.textContent || '').trim();
+        return /^(Synced|Syncing|Offline|Menyinkronkan|Gagal sync)(\s*[•.…].*)?$/i.test(t);
+      });
+
+      const refreshBtn = Array.from(document.querySelectorAll('button')).find((b) =>
+        /^\s*Refresh\s*$/i.test(b.textContent || '')
+      );
+      const recapToolbar = refreshBtn ? refreshBtn.parentElement : null;
+
+      let prefsSyncPill = allSyncPills.find((el) => !recapToolbar || !recapToolbar.contains(el));
+
+      // Jika hanya ada 1 pill global di DOM, buat cerminan sinkronnya di samping tombol Sinkronisasi Sekarang agar Recap tetap punya pill
+      if (!prefsSyncPill && allSyncPills.length > 0) {
+        const sourcePill = allSyncPills[0];
+        prefsSyncPill = document.querySelector('#prefs-inline-synced-pill');
+        if (!prefsSyncPill) {
+          prefsSyncPill = document.createElement('span');
+          prefsSyncPill.id = 'prefs-inline-synced-pill';
+        }
+        prefsSyncPill.className = 'synced-capsule-box';
+        const latestTxt = (sourcePill.textContent || '').trim();
+        if (prefsSyncPill.textContent !== latestTxt) {
+          prefsSyncPill.textContent = latestTxt;
+        }
+      }
+
+      if (prefsSyncPill) {
+        prefsSyncPill.classList.add('synced-capsule-box');
+        const btnRect = syncNowBtn.getBoundingClientRect();
+        const btnStyle = window.getComputedStyle(syncNowBtn);
+        if (btnRect.height >= 28 && btnRect.height <= 48) {
+          prefsSyncPill.style.setProperty('--sync-pill-h', `${Math.round(btnRect.height)}px`);
+        }
+        if (btnStyle.backgroundColor && btnStyle.backgroundColor !== 'rgba(0, 0, 0, 0)') {
+          prefsSyncPill.style.setProperty('--sync-pill-bg', btnStyle.backgroundColor);
+        }
+        if (btnStyle.borderWidth && btnStyle.borderWidth !== '0px' && btnStyle.borderStyle !== 'none') {
+          prefsSyncPill.style.setProperty('--sync-pill-border', btnStyle.border);
+        }
+
+        if (prefsSyncPill.parentElement !== actionRow) {
+          actionRow.appendChild(prefsSyncPill);
+        }
+        // Pastikan urutan selalu: tombol Sinkronisasi Sekarang di kiri, kapsul Synced di sebelah kanannya
+        if (actionRow.firstElementChild !== syncNowBtn) {
+          actionRow.insertBefore(syncNowBtn, actionRow.firstElementChild);
+        }
+        if (syncNowBtn.nextElementSibling !== prefsSyncPill) {
+          syncNowBtn.insertAdjacentElement('afterend', prefsSyncPill);
+        }
       }
     }
   }
 
   const obs = new MutationObserver(() => arrangePreferencesHeaderAndSync());
 
-  function initV71() {
+  function initV72() {
     arrangePreferencesHeaderAndSync();
     obs.observe(document.body, { childList: true, subtree: true, characterData: true });
     window.addEventListener('resize', arrangePreferencesHeaderAndSync);
@@ -4299,11 +4363,11 @@ init();
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initV71);
+    document.addEventListener('DOMContentLoaded', initV72);
   } else {
-    initV71();
+    initV72();
   }
 })();
-// --- V71 INVERTED SYNC ORDER END ---
+// --- V72 ORDERED SYNC STACK END ---
 
 })();
