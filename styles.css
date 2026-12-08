@@ -2840,3 +2840,41 @@ body.light-mode .aksi-cek-action-item.is-reset {
   cursor: not-allowed !important;
 }
 
+/* v58 Fix iOS Date & Datetime-Local Input Overflow */
+html body .card,
+html body .glass-card,
+html body .panel,
+html body .form-group,
+html body .field-group,
+html body .input-group,
+html body .settings-grid > *,
+html body .form-grid > * {
+  min-width: 0 !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+html body input[type="date"],
+html body input[type="datetime-local"],
+html body input[type="time"],
+html body input[type="month"],
+html body input[type="week"] {
+  display: block !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+html body input[type="date"]::-webkit-date-and-time-value,
+html body input[type="datetime-local"]::-webkit-date-and-time-value,
+html body input[type="time"]::-webkit-date-and-time-value {
+  text-align: left !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
+
