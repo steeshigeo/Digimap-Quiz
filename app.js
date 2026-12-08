@@ -4341,15 +4341,26 @@ init();
           }
         }
 
+        [syncSuccessEl, lastSuccessEl].forEach((n) => {
+          if (n) n.classList.add('v85-sync-small-text');
+        });
+        syncNowBtn.classList.add('v85-mobile-left-btn');
+
         if (syncNowBtn.parentElement !== pairRow) {
           pairRow.appendChild(syncNowBtn);
         }
         if (window.innerWidth <= 768) {
+          pairRow.style.setProperty('display', 'flex', 'important');
+          pairRow.style.setProperty('flex-direction', 'column', 'important');
+          pairRow.style.setProperty('align-items', 'flex-start', 'important');
           syncNowBtn.style.setProperty('align-self', 'flex-start', 'important');
           syncNowBtn.style.setProperty('margin-left', '0px', 'important');
           syncNowBtn.style.setProperty('margin-right', 'auto', 'important');
           syncNowBtn.style.setProperty('float', 'none', 'important');
         } else {
+          pairRow.style.removeProperty('display');
+          pairRow.style.removeProperty('flex-direction');
+          pairRow.style.removeProperty('align-items');
           syncNowBtn.style.removeProperty('align-self');
           syncNowBtn.style.removeProperty('margin-left');
           syncNowBtn.style.removeProperty('margin-right');
@@ -4401,6 +4412,18 @@ init();
       setTimeout(scheduleSyncPreferences, 700);
     }
   });
+
+  // v85-pin-unlock-hook
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      setTimeout(scheduleSyncPreferences, 150);
+      setTimeout(scheduleSyncPreferences, 600);
+    }
+  }, true);
+  document.addEventListener('focusout', () => {
+    setTimeout(scheduleSyncPreferences, 200);
+    setTimeout(scheduleSyncPreferences, 700);
+  }, true);
 
   function initV81() {
     syncPreferencesUnified();

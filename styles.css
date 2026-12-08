@@ -3187,7 +3187,18 @@ html body .pemadanan-sync-status-tight {
   }
 }
 
-/* v83 Force Bottom-Left Sync Button via ID Specificity */
+/* v85 Direct Mobile Bottom-Left Button & 50% Smaller Sync Text */
+html body #iphone-sync-inline-pair .iphone-sync-meta-col,
+html body #iphone-sync-inline-pair .iphone-sync-meta-col > *,
+html body #iphone-sync-inline-pair .iphone-sync-meta-col span,
+html body #iphone-sync-inline-pair .iphone-sync-meta-col div,
+html body #iphone-sync-inline-pair .iphone-sync-meta-col p,
+html body #iphone-sync-inline-pair .iphone-sync-meta-col small,
+html body .v85-sync-small-text {
+  font-size: 7.5px !important;
+  line-height: 1.25 !important;
+}
+
 @media (max-width: 768px) {
   html body #iphone-sync-inline-pair {
     display: flex !important;
@@ -3203,14 +3214,28 @@ html body .pemadanan-sync-status-tight {
     align-items: flex-start !important;
     text-align: left !important;
     margin-left: 0 !important;
+    gap: 1px !important;
+  }
+
+  html body #iphone-sync-inline-pair .iphone-sync-meta-col,
+  html body #iphone-sync-inline-pair .iphone-sync-meta-col > *,
+  html body #iphone-sync-inline-pair .iphone-sync-meta-col span,
+  html body #iphone-sync-inline-pair .iphone-sync-meta-col div,
+  html body #iphone-sync-inline-pair .iphone-sync-meta-col p,
+  html body #iphone-sync-inline-pair .iphone-sync-meta-col small,
+  html body .v85-sync-small-text {
+    font-size: 7px !important;
+    line-height: 1.25 !important;
   }
 
   html body #iphone-sync-inline-pair > button,
   html body #iphone-sync-inline-pair > button[id],
-  html body #iphone-sync-inline-pair button.btn {
+  html body #iphone-sync-inline-pair button.btn,
+  html body button.v85-mobile-left-btn {
     align-self: flex-start !important;
     justify-self: flex-start !important;
     float: none !important;
+    position: static !important;
     margin-top: 2px !important;
     margin-left: 0 !important;
     margin-right: auto !important;
@@ -3220,34 +3245,6 @@ html body .pemadanan-sync-status-tight {
     min-height: 34px !important;
     padding: 0 13px !important;
     font-size: 12px !important;
-  }
-}
-
-/* v84 Scale Down Sync Berhasil & Terakhir Sukses Text by 50% */
-html body #iphone-sync-inline-pair .iphone-sync-meta-col {
-  gap: 1px !important;
-  font-size: 7.5px !important;
-  line-height: 1.25 !important;
-}
-
-html body #iphone-sync-inline-pair .iphone-sync-meta-col > *,
-html body #iphone-sync-inline-pair .iphone-sync-meta-col span,
-html body #iphone-sync-inline-pair .iphone-sync-meta-col div,
-html body #iphone-sync-inline-pair .iphone-sync-meta-col p,
-html body #iphone-sync-inline-pair .iphone-sync-meta-col small {
-  font-size: 7.5px !important;
-  line-height: 1.25 !important;
-}
-
-@media (max-width: 768px) {
-  html body #iphone-sync-inline-pair .iphone-sync-meta-col,
-  html body #iphone-sync-inline-pair .iphone-sync-meta-col > *,
-  html body #iphone-sync-inline-pair .iphone-sync-meta-col span,
-  html body #iphone-sync-inline-pair .iphone-sync-meta-col div,
-  html body #iphone-sync-inline-pair .iphone-sync-meta-col p,
-  html body #iphone-sync-inline-pair .iphone-sync-meta-col small {
-    font-size: 7px !important;
-    line-height: 1.25 !important;
   }
 }
 
