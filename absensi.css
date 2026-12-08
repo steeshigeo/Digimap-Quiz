@@ -4,6 +4,7 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   margin-top: 12px;
+  align-items: start;
 }
 
 @media (max-width: 640px) {
@@ -16,6 +17,7 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
+  position: relative;
 }
 
 .abs-extra-field .field-label {
@@ -23,14 +25,49 @@
   font-weight: 600;
 }
 
+/* Samakan ukuran, tinggi, padding, dan border-radius input & select Remedial persis dengan Trainer Name */
 .abs-extra-field .std-input,
-.abs-extra-field select.std-input {
+.abs-extra-field input.std-input,
+.abs-extra-field select.std-input,
+#abs-trainer-input,
+#abs-remedial-select,
+#abs-materi-input {
+  width: 100% !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  max-height: 44px !important;
+  padding: 10px 14px !important;
+  border-radius: 14px !important;
+  font-size: 14.5px !important;
+  line-height: 1.3 !important;
+  box-sizing: border-box !important;
+}
+
+#abs-remedial-select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 36px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 16px 16px;
+}
+
+/* Auto-list Dropdown untuk Trainer Name */
+.abs-trainer-wrap {
+  position: relative;
   width: 100%;
-  min-height: 44px;
-  padding: 10px 14px;
-  border-radius: 14px;
-  font-size: 16px;
-  box-sizing: border-box;
+}
+
+.abs-trainer-dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 999 !important;
+  max-height: 240px;
+  overflow-y: auto;
+  border-radius: 14px !important;
 }
 
 /* Styling untuk kartu monitoring & kelola absensi di tab Trainer */
@@ -166,7 +203,13 @@ body.light-mode .abs-table td {
   overflow-y: auto !important;
 }
 
-.abs-lower-card {
+.abs-attendance-form {
+  position: relative !important;
+  z-index: 15 !important;
+  overflow: visible !important;
+}
+
+.abs-result-card {
   position: relative !important;
   z-index: 1 !important;
 }
@@ -184,7 +227,8 @@ body.light-mode .abs-table td {
 }
 
 .abs-suggest-dropdown .suggest-name mark,
-.abs-suggest-dropdown mark {
+.abs-suggest-dropdown mark,
+.abs-trainer-dropdown mark {
   background: rgba(59, 130, 246, 0.22);
   color: var(--accent, #60a5fa);
   font-weight: 700;
@@ -194,8 +238,10 @@ body.light-mode .abs-table td {
 
 html[data-theme="light"] .abs-suggest-dropdown .suggest-name mark,
 html[data-theme="light"] .abs-suggest-dropdown mark,
+html[data-theme="light"] .abs-trainer-dropdown mark,
 body.light-mode .abs-suggest-dropdown .suggest-name mark,
-body.light-mode .abs-suggest-dropdown mark {
+body.light-mode .abs-suggest-dropdown mark,
+body.light-mode .abs-trainer-dropdown mark {
   background: rgba(37, 99, 235, 0.14);
   color: var(--accent, #2563eb);
 }
@@ -217,4 +263,9 @@ html[data-theme="light"] .abs-materi-item,
 body.light-mode .abs-materi-item {
   background: rgba(15, 23, 42, 0.03);
   border-color: rgba(15, 23, 42, 0.1);
+}
+
+/* Personalize Banner Controls untuk Absensi (Identik 100% dengan View Form Kuis) */
+#abs-banner-crop-bar {
+  margin-bottom: 16px;
 }

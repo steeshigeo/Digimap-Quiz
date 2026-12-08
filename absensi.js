@@ -3,6 +3,48 @@
 
   const GAS_URL = 'https://script.google.com/macros/s/AKfycbwZkne6u-vbdD_w5I3uR9AUHbx3peKIuu3yDG_59noP28lAEOCQ7_J761S_keCEAj4fqA/exec';
   const ABS_CONFIG_KEY = 'digimap_absensi_builder_cfg_v1';
+  const ABS_BANNER_KEY = 'digimap_absensi_banner_cfg_v1';
+
+  const TRAINER_PRESET_LIST = [
+    'Novi Riyanto',
+    'Muhammad Dharma Wangga',
+    'Putra Riza Zaliana',
+    'Nentri Firmadoni',
+    'Frandy Putra'
+  ];
+
+  const ABS_BANNER_PRESETS = [
+    {
+      id: 'none',
+      label: 'Tanpa Banner',
+      bg: 'linear-gradient(135deg, rgba(255,255,255,0.08), rgba(255,255,255,0.03))'
+    },
+    {
+      id: 'midnight-apple',
+      label: 'Midnight Pro',
+      bg: 'linear-gradient(135deg, #0f172a 0%, #1d4ed8 55%, #38bdf8 100%)'
+    },
+    {
+      id: 'titanium-sunset',
+      label: 'Titanium Sunset',
+      bg: 'linear-gradient(135deg, #1f1c2c 0%, #923cb5 48%, #f97316 100%)'
+    },
+    {
+      id: 'emerald-store',
+      label: 'Emerald Retail',
+      bg: 'linear-gradient(135deg, #064e3b 0%, #059669 52%, #34d399 100%)'
+    },
+    {
+      id: 'royal-violet',
+      label: 'Royal Studio',
+      bg: 'linear-gradient(135deg, #1e1b4b 0%, #6d28d9 55%, #ec4899 100%)'
+    },
+    {
+      id: 'desert-titanium',
+      label: 'Desert Titanium',
+      bg: 'linear-gradient(135deg, #292524 0%, #78716c 52%, #d6d3d1 100%)'
+    }
+  ];
 
   function esc(str) {
     return String(str == null ? '' : str)
@@ -87,6 +129,29 @@
     } catch (_) {}
   }
 
+  function getAbsBannerConfig() {
+    const def = {
+      preset: 'emerald-store',
+      title: 'Absensi Training Digimap',
+      subtitle: 'Lengkapi identitas staff dan detail materi sebelum memulai sesi training.',
+      customImageUrl: '',
+      posX: 50,
+      posY: 50,
+      zoom: 100
+    };
+    try {
+      const raw = localStorage.getItem(ABS_BANNER_KEY);
+      if (raw) return { ...def, ...JSON.parse(raw) };
+    } catch (_) {}
+    return def;
+  }
+
+  function saveAbsBannerConfig(cfg) {
+    try {
+      localStorage.setItem(ABS_BANNER_KEY, JSON.stringify(cfg));
+    } catch (_) {}
+  }
+
   const store = {
     participants: [],
     sessions: [],
@@ -158,6 +223,229 @@
   }
 
   // =========================================================================
+  // PERSONALIZE BANNER HERO & EDITOR (IDENTIK 100% DENGAN VIEW FORM KUIS)
+  // =========================================================================
+  function setupAbsensiHeroBanner(formColumnEl, isStandalone) {
+    if (!formColumnEl) return;
+
+    let bannerEl = document.getElementById('abs-hero-banner');
+    if (!bannerEl) {
+      bannerEl = document.createElement('div');
+      bannerEl.id = 'abs-hero-banner';
+      bannerEl.className = 'quiz-hero-banner';
+      bannerEl.innerHTML = `
+        <div class="quiz-hero-banner-bg" id="abs-hero-banner-bg"></div>
+        <div class="quiz-banner-grid-overlay"></div>
+        <div class="quiz-hero-banner-content">
+          <span class="quiz-hero-banner-tag" id="abs-hero-banner-tag">Digimap Attendance</span>
+          <h3 class="quiz-hero-banner-title" id="abs-hero-banner-title"></h3>
+          <p class="quiz-hero-banner-sub" id="abs-hero-banner-sub"></p>
+        </div>
+      `;
+      formColumnEl.prepend(bannerEl);
+    }
+
+    let cropBar = document.getElementById('abs-banner-crop-bar');
+    if (!cropBar && !isStandalone) {
+      cropBar = document.createElement('div');
+      cropBar.id = 'abs-banner-crop-bar';
+      cropBar.className = 'quiz-banner-crop-bar';
+      const initCfg = getAbsBannerConfig();
+      cropBar.innerHTML = `
+        <div class="quiz-banner-personalize-top">
+          <div class="quiz-banner-crop-controls">
+            <span style="font-size:12px;font-weight:600;">Geser gambar pada banner</span>
+            <label class="quiz-banner-zoom-group">
+              <span>Zoom</span>
+              <input type="range" id="abs-banner-zoom-slider" min="100" max="250" step="1" value="${Math.round(initCfg.zoom || 100)}" />
+            </label>
+            <span class="quiz-banner-coord-pill" id="abs-banner-coord-pill">Zoom: ${Math.round(initCfg.zoom || 100)}% • Posisi: ${Math.round(initCfg.posX || 50)}%, ${Math.round(initCfg.posY || 50)}%</span>
+          </div>
+          <div class="quiz-banner-crop-actions">
+            <label class="btn btn-glass" style="margin:0;cursor:pointer;">
+              Upload Gambar
+              <input type="file" id="abs-banner-file-input" accept="image/*" style="display:none;" />
+            </label>
+            <button type="button" class="btn btn-glass" id="abs-banner-reset-crop">Reset</button>
+          </div>
+        </div>
+        <div class="banner-preset-grid" id="abs-banner-preset-grid">
+          ${ABS_BANNER_PRESETS.map((p) => `
+            <button type="button" class="banner-preset-chip ${initCfg.preset === p.id ? 'is-selected' : ''}" data-banner-preset="${p.id}" style="background:${p.bg};">
+              ${esc(p.label)}
+            </button>
+          `).join('')}
+        </div>
+        <div class="banner-custom-fields">
+          <input type="text" class="std-input" id="abs-banner-input-title" placeholder="Judul Banner..." value="${esc(initCfg.title || '')}" />
+          <input type="text" class="std-input" id="abs-banner-input-subtitle" placeholder="Subjudul / Keterangan singkat banner..." value="${esc(initCfg.subtitle || '')}" />
+          <input type="url" class="std-input" id="abs-banner-input-image" placeholder="URL Gambar Background (opsional, https://...)" value="${esc(initCfg.customImageUrl || '')}" />
+        </div>
+      `;
+      bannerEl.insertAdjacentElement('afterend', cropBar);
+    }
+
+    function renderBannerVisuals() {
+      const cfg = getAbsBannerConfig();
+      const presetObj = ABS_BANNER_PRESETS.find((p) => p.id === cfg.preset) || ABS_BANNER_PRESETS[0];
+      const hasCustomImg = Boolean((cfg.customImageUrl || '').trim());
+      const isEnabled = cfg.preset !== 'none' || hasCustomImg || Boolean((cfg.title || '').trim());
+
+      if (!isEnabled && isStandalone) {
+        bannerEl.classList.add('hidden');
+        return;
+      }
+      bannerEl.classList.remove('hidden');
+
+      const bgLayer = document.getElementById('abs-hero-banner-bg');
+      const nextBg = hasCustomImg ? `url("${cfg.customImageUrl.trim()}")` : presetObj.bg;
+      if (bgLayer) {
+        bgLayer.style.setProperty('background-image', nextBg, 'important');
+        bgLayer.style.setProperty('background-position', `${cfg.posX}% ${cfg.posY}%`, 'important');
+        bgLayer.style.setProperty('transform-origin', `${cfg.posX}% ${cfg.posY}%`, 'important');
+        bgLayer.style.setProperty('transform', `scale(${(cfg.zoom || 100) / 100})`, 'important');
+      }
+
+      const titleEl = document.getElementById('abs-hero-banner-title');
+      const subEl = document.getElementById('abs-hero-banner-sub');
+      if (titleEl) titleEl.textContent = (cfg.title || '').trim() || 'Absensi Training Digimap';
+      if (subEl) subEl.textContent = (cfg.subtitle || '').trim() || 'Lengkapi identitas staff dan detail materi sebelum memulai sesi training.';
+
+      const coordPill = document.getElementById('abs-banner-coord-pill');
+      if (coordPill) {
+        coordPill.textContent = `Zoom: ${Math.round(cfg.zoom || 100)}% • Posisi: ${Math.round(cfg.posX || 50)}%, ${Math.round(cfg.posY || 50)}%`;
+      }
+      const zoomSlider = document.getElementById('abs-banner-zoom-slider');
+      if (zoomSlider && document.activeElement !== zoomSlider) {
+        zoomSlider.value = String(Math.round(cfg.zoom || 100));
+      }
+    }
+
+    renderBannerVisuals();
+
+    // Jika mode staff standalone (?mode=absensi), jangan tampilkan tombol Personalize
+    if (isStandalone) return;
+
+    let isPersonalizeOpen = false;
+    let triggerBtn = bannerEl.querySelector('.quiz-banner-edit-trigger');
+    if (!triggerBtn) {
+      triggerBtn = document.createElement('button');
+      triggerBtn.type = 'button';
+      triggerBtn.className = 'quiz-banner-edit-trigger';
+      triggerBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg><span>Personalize</span>';
+      bannerEl.appendChild(triggerBtn);
+
+      triggerBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        isPersonalizeOpen = !isPersonalizeOpen;
+        bannerEl.classList.toggle('is-cropping', isPersonalizeOpen);
+        if (cropBar) cropBar.classList.toggle('is-open', isPersonalizeOpen);
+        triggerBtn.innerHTML = isPersonalizeOpen
+          ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span>Selesai</span>'
+          : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg><span>Personalize</span>';
+      });
+    }
+
+    if (cropBar) {
+      cropBar.querySelectorAll('.banner-preset-chip').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          cropBar.querySelectorAll('.banner-preset-chip').forEach((c) => c.classList.remove('is-selected'));
+          chip.classList.add('is-selected');
+          const cur = getAbsBannerConfig();
+          cur.preset = chip.getAttribute('data-banner-preset') || 'none';
+          saveAbsBannerConfig(cur);
+          renderBannerVisuals();
+        });
+      });
+
+      const titleInp = document.getElementById('abs-banner-input-title');
+      const subInp = document.getElementById('abs-banner-input-subtitle');
+      const imgInp = document.getElementById('abs-banner-input-image');
+      const zoomSlider = document.getElementById('abs-banner-zoom-slider');
+      const fileInp = document.getElementById('abs-banner-file-input');
+      const resetCropBtn = document.getElementById('abs-banner-reset-crop');
+
+      const syncTextInputs = () => {
+        const cur = getAbsBannerConfig();
+        cur.title = titleInp ? titleInp.value : cur.title;
+        cur.subtitle = subInp ? subInp.value : cur.subtitle;
+        cur.customImageUrl = imgInp ? imgInp.value : cur.customImageUrl;
+        saveAbsBannerConfig(cur);
+        renderBannerVisuals();
+      };
+
+      titleInp?.addEventListener('input', syncTextInputs);
+      subInp?.addEventListener('input', syncTextInputs);
+      imgInp?.addEventListener('input', syncTextInputs);
+
+      zoomSlider?.addEventListener('input', () => {
+        const cur = getAbsBannerConfig();
+        cur.zoom = Number(zoomSlider.value || 100);
+        saveAbsBannerConfig(cur);
+        renderBannerVisuals();
+      });
+
+      fileInp?.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const dataUrl = String(reader.result || '');
+          const cur = getAbsBannerConfig();
+          cur.customImageUrl = dataUrl;
+          saveAbsBannerConfig(cur);
+          if (imgInp) imgInp.value = dataUrl.slice(0, 120) + '...';
+          renderBannerVisuals();
+        };
+        reader.readAsDataURL(file);
+      });
+
+      resetCropBtn?.addEventListener('click', () => {
+        const cur = getAbsBannerConfig();
+        cur.posX = 50;
+        cur.posY = 50;
+        cur.zoom = 100;
+        saveAbsBannerConfig(cur);
+        renderBannerVisuals();
+      });
+
+      // Drag-to-pan posisi banner saat mode Personalize aktif
+      let isDragging = false;
+      let startX = 0;
+      let startY = 0;
+      let origPosX = 50;
+      let origPosY = 50;
+
+      bannerEl.addEventListener('pointerdown', (e) => {
+        if (!isPersonalizeOpen || e.target.closest('.quiz-banner-edit-trigger')) return;
+        isDragging = true;
+        startX = e.clientX;
+        startY = e.clientY;
+        const cur = getAbsBannerConfig();
+        origPosX = Number(cur.posX ?? 50);
+        origPosY = Number(cur.posY ?? 50);
+        bannerEl.setPointerCapture(e.pointerId);
+      });
+
+      bannerEl.addEventListener('pointermove', (e) => {
+        if (!isDragging) return;
+        const rect = bannerEl.getBoundingClientRect();
+        const dx = ((e.clientX - startX) / Math.max(1, rect.width)) * 100;
+        const dy = ((e.clientY - startY) / Math.max(1, rect.height)) * 100;
+        const cur = getAbsBannerConfig();
+        cur.posX = Math.max(0, Math.min(100, origPosX - dx));
+        cur.posY = Math.max(0, Math.min(100, origPosY - dy));
+        saveAbsBannerConfig(cur);
+        renderBannerVisuals();
+      });
+
+      const stopDrag = () => { isDragging = false; };
+      bannerEl.addEventListener('pointerup', stopDrag);
+      bannerEl.addEventListener('pointercancel', stopDrag);
+    }
+  }
+
+  // =========================================================================
   // KOMPONEN REUSABLE: VIEW FORM ABSENSI (Dipakai di ?mode=absensi & Tab Utama)
   // =========================================================================
   async function mountAbsensiFormInto(containerEl, isStandalone = false) {
@@ -166,8 +454,8 @@
     const sessionParam = new URLSearchParams(window.location.search).get('session') || '';
 
     containerEl.innerHTML = `
-      <div class="form-column">
-        <!-- Hero Attendance Header Card (Persis seperti View Form Kuis) -->
+      <div class="form-column" id="abs-form-column">
+        <!-- Hero Attendance Header Card -->
         <div class="panel-card header-card">
           <div class="quiz-mode-row">
             <div class="mode-pills" role="tablist" aria-label="Jenis Kehadiran">
@@ -245,8 +533,8 @@
           </div>
         </div>
 
-        <!-- Form Detail Absensi (Materi, Trainer Name, Remedial) -->
-        <form id="abs-attendance-form" class="panel-card abs-attendance-form abs-lower-card" novalidate>
+        <!-- Form Detail Absensi (Materi, Trainer Name Auto-List, Remedial Identik) -->
+        <form id="abs-attendance-form" class="panel-card abs-attendance-form" novalidate>
           <div class="field-header">
             <label class="field-label">Detail Materi &amp; Kehadiran <span class="req">*</span></label>
             <span class="field-hint">Lengkapi materi training, nama trainer, dan status remedial Anda.</span>
@@ -261,7 +549,10 @@
 
             <div class="abs-extra-field">
               <label for="abs-trainer-input" class="field-label">Trainer Name <span class="req">*</span></label>
-              <input type="text" id="abs-trainer-input" class="std-input" value="${esc(cfg.defaultTrainer || '')}" placeholder="Masukkan nama trainer..." required />
+              <div class="abs-trainer-wrap" id="abs-trainer-wrap">
+                <input type="text" id="abs-trainer-input" class="std-input" value="${esc(cfg.defaultTrainer || '')}" placeholder="Pilih atau ketik nama trainer..." autocomplete="off" required />
+                <div class="suggest-dropdown abs-trainer-dropdown hidden" id="abs-trainer-dropdown" role="listbox"></div>
+              </div>
             </div>
 
             <div class="abs-extra-field">
@@ -285,11 +576,14 @@
         </form>
 
         <!-- Submission Result Card -->
-        <div id="abs-result-card" class="panel-card abs-result-card abs-lower-card hidden">
+        <div id="abs-result-card" class="panel-card abs-result-card hidden">
           <div id="abs-result-card-body"></div>
         </div>
       </div>
     `;
+
+    // Pasang Personalize Hero Banner persis seperti View Form Kuis
+    setupAbsensiHeroBanner(document.getElementById('abs-form-column'), isStandalone);
 
     await loadAllServerData(false);
 
@@ -307,6 +601,7 @@
     const materiInput = document.getElementById('abs-materi-input');
     const materiDatalist = document.getElementById('abs-materi-datalist');
     const trainerInput = document.getElementById('abs-trainer-input');
+    const trainerDropdown = document.getElementById('abs-trainer-dropdown');
     const remedialSelect = document.getElementById('abs-remedial-select');
     const pillReg = document.getElementById('abs-pill-reg');
     const pillRem = document.getElementById('abs-pill-rem');
@@ -325,7 +620,43 @@
       countPill.textContent = '0 Staff Recap';
     }
 
-    // Gabungkan daftar materi dari customMateriList (Kelola Absensi) + Quiz_Sessions
+    // Auto-list interaktif untuk 5 Trainer Name
+    function renderTrainerSuggestions(filterText = '') {
+      const q = String(filterText || '').trim().toLowerCase();
+      const filtered = q
+        ? TRAINER_PRESET_LIST.filter((name) => name.toLowerCase().includes(q))
+        : TRAINER_PRESET_LIST;
+
+      if (!filtered.length) {
+        trainerDropdown.classList.add('hidden');
+        return;
+      }
+
+      trainerDropdown.innerHTML = filtered.map((name) => `
+        <div class="suggest-item" role="option" data-trainer="${esc(name)}" tabindex="0">
+          <div class="suggest-top">
+            <span class="suggest-name">${highlightMatch(name, filterText)}</span>
+            <span class="suggest-pos">Trainer</span>
+          </div>
+        </div>
+      `).join('');
+
+      trainerDropdown.querySelectorAll('.suggest-item').forEach((item) => {
+        const choose = () => {
+          trainerInput.value = item.dataset.trainer || '';
+          trainerDropdown.classList.add('hidden');
+        };
+        item.addEventListener('mousedown', (e) => { e.preventDefault(); choose(); });
+        item.addEventListener('click', choose);
+      });
+
+      trainerDropdown.classList.remove('hidden');
+    }
+
+    trainerInput.addEventListener('focus', () => renderTrainerSuggestions(''));
+    trainerInput.addEventListener('click', () => renderTrainerSuggestions(''));
+    trainerInput.addEventListener('input', () => renderTrainerSuggestions(trainerInput.value));
+
     const materiOptions = [];
     (cfg.customMateriList || []).forEach((t) => {
       if (t && !materiOptions.includes(t)) materiOptions.push(t);
@@ -495,6 +826,9 @@
       if (!e.target.closest('#abs-autocomplete-wrap')) {
         closeDropdown();
       }
+      if (!e.target.closest('#abs-trainer-wrap')) {
+        trainerDropdown.classList.add('hidden');
+      }
     });
 
     const clearSelection = () => {
@@ -534,7 +868,7 @@
         return;
       }
       if (!trainerName) {
-        alert('Silakan isi Trainer Name terlebih dahulu.');
+        alert('Silakan pilih atau isi Trainer Name terlebih dahulu.');
         trainerInput.focus();
         return;
       }
@@ -629,6 +963,7 @@
     if (!containerEl) return;
     await loadAllServerData(false);
     const cfg = getAbsConfig();
+    const bannerCfg = getAbsBannerConfig();
 
     containerEl.innerHTML = `
       <div class="admin-column">
@@ -636,7 +971,7 @@
         <div class="section-toolbar panel-card">
           <div>
             <h2 class="section-heading">Customisasi &amp; Kelola Form Absensi</h2>
-            <p class="section-sub">Atur judul form, daftar materi training, trainer default, opsi remedial, serta kelola log kehadiran staff.</p>
+            <p class="section-sub">Atur banner tema, judul form, daftar materi training, trainer default, opsi remedial, serta kelola log kehadiran staff.</p>
           </div>
           <div class="toolbar-actions">
             <button type="button" class="btn btn-glass" id="abs-mgr-preview-btn">
@@ -650,6 +985,29 @@
           </div>
         </div>
 
+        <!-- Theme Background Banner Absensi (Identik 100% dengan Kelola Soal) -->
+        <div class="banner-config-card card" id="abs-mgr-banner-card">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+            <div>
+              <strong style="font-size:14px;">Theme Background Banner Absensi (Mode Staff &amp; Pratinjau)</strong>
+              <div style="font-size:12px;opacity:0.75;margin-top:2px;">Tampilkan banner tema materi di atas form absensi agar selaras dengan sesi training.</div>
+            </div>
+            <button type="button" class="btn btn-glass btn-xs" id="abs-mgr-preview-banner-btn">Lihat Pratinjau di View Form Absensi</button>
+          </div>
+          <div class="banner-preset-grid" id="abs-mgr-preset-grid">
+            ${ABS_BANNER_PRESETS.map((p) => `
+              <button type="button" class="banner-preset-chip ${bannerCfg.preset === p.id ? 'is-selected' : ''}" data-banner-preset="${p.id}" style="background:${p.bg};">
+                ${esc(p.label)}
+              </button>
+            `).join('')}
+          </div>
+          <div class="banner-custom-fields">
+            <input type="text" class="std-input" id="abs-mgr-banner-title" placeholder="Judul Banner..." value="${esc(bannerCfg.title || '')}" />
+            <input type="text" class="std-input" id="abs-mgr-banner-subtitle" placeholder="Subjudul / Keterangan singkat banner..." value="${esc(bannerCfg.subtitle || '')}" />
+            <input type="url" class="std-input" id="abs-mgr-banner-image" placeholder="URL Gambar Background (opsional, https://...)" value="${esc(bannerCfg.customImageUrl || '')}" />
+          </div>
+        </div>
+
         <!-- Pengaturan Header & Default Field Form Absensi -->
         <div class="panel-card">
           <div class="field-header">
@@ -659,7 +1017,7 @@
 
           <div class="abs-extra-grid">
             <div class="abs-extra-field" style="grid-column: 1 / -1;">
-              <label class="field-label" for="abs-cfg-title">Judul Banner Form Absensi</label>
+              <label class="field-label" for="abs-cfg-title">Judul Card Form Absensi</label>
               <input type="text" id="abs-cfg-title" class="std-input" value="${esc(cfg.formTitle)}" />
             </div>
 
@@ -675,7 +1033,10 @@
 
             <div class="abs-extra-field">
               <label class="field-label" for="abs-cfg-default-trainer">Default Trainer Name</label>
-              <input type="text" id="abs-cfg-default-trainer" class="std-input" value="${esc(cfg.defaultTrainer || '')}" placeholder="Kosongkan agar auto-fill dari Trainer HO staff" />
+              <select id="abs-cfg-default-trainer" class="std-input">
+                <option value="">Otomatis dari Trainer HO Staff</option>
+                ${TRAINER_PRESET_LIST.map((t) => `<option value="${esc(t)}" ${cfg.defaultTrainer === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}
+              </select>
             </div>
 
             <div class="abs-extra-field" style="grid-column: 1 / -1;">
@@ -742,6 +1103,36 @@
         </div>
       </div>
     `;
+
+    // Interaksi Preset Banner di Kelola Absensi
+    const mgrPresetGrid = document.getElementById('abs-mgr-preset-grid');
+    const syncMgrBanner = () => {
+      const selected = mgrPresetGrid.querySelector('.banner-preset-chip.is-selected');
+      const cur = getAbsBannerConfig();
+      cur.preset = selected ? selected.getAttribute('data-banner-preset') : cur.preset;
+      cur.title = document.getElementById('abs-mgr-banner-title').value;
+      cur.subtitle = document.getElementById('abs-mgr-banner-subtitle').value;
+      cur.customImageUrl = document.getElementById('abs-mgr-banner-image').value;
+      saveAbsBannerConfig(cur);
+    };
+
+    mgrPresetGrid.querySelectorAll('.banner-preset-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        mgrPresetGrid.querySelectorAll('.banner-preset-chip').forEach((c) => c.classList.remove('is-selected'));
+        chip.classList.add('is-selected');
+        syncMgrBanner();
+      });
+    });
+
+    ['abs-mgr-banner-title', 'abs-mgr-banner-subtitle', 'abs-mgr-banner-image'].forEach((id) => {
+      document.getElementById(id)?.addEventListener('input', syncMgrBanner);
+    });
+
+    document.getElementById('abs-mgr-preview-banner-btn')?.addEventListener('click', () => {
+      syncMgrBanner();
+      const btnViewAbs = document.querySelector('.tab-btn[data-tab="absensi-form"]');
+      if (btnViewAbs) btnViewAbs.click();
+    });
 
     const materiListEl = document.getElementById('abs-materi-builder-list');
     const newMateriInp = document.getElementById('abs-new-materi-input');
@@ -855,6 +1246,7 @@
     });
 
     document.getElementById('abs-mgr-save-btn').addEventListener('click', () => {
+      syncMgrBanner();
       const updated = {
         formTitle: document.getElementById('abs-cfg-title').value.trim() || 'Form Absensi Training Staff',
         formDesc: document.getElementById('abs-cfg-desc').value.trim(),
@@ -943,7 +1335,6 @@
     if (!track || !mainWrap) return;
     if (track.querySelector('[data-tab="absensi-form"]')) return;
 
-    // 1. Tambahkan tombol "View Form Absensi" setelah "View Form Kuis"
     const formTabBtn = track.querySelector('[data-tab="form"]');
     const absFormBtn = document.createElement('button');
     absFormBtn.className = 'tab-btn';
@@ -956,7 +1347,6 @@
     if (formTabBtn) formTabBtn.insertAdjacentElement('afterend', absFormBtn);
     else track.appendChild(absFormBtn);
 
-    // 2. Tambahkan tombol "Kelola Absensi" setelah "Kelola Soal"
     const builderTabBtn = track.querySelector('[data-tab="builder"]');
     const absManageBtn = document.createElement('button');
     absManageBtn.className = 'tab-btn';
@@ -969,7 +1359,6 @@
     if (builderTabBtn) builderTabBtn.insertAdjacentElement('afterend', absManageBtn);
     else track.appendChild(absManageBtn);
 
-    // 3. Buat section panel untuk masing-masing tab baru
     let secForm = document.getElementById('tab-absensi-form');
     if (!secForm) {
       secForm = document.createElement('section');
@@ -986,7 +1375,6 @@
       mainWrap.appendChild(secManage);
     }
 
-    // Helper untuk mengaktifkan tab custom kita & menonaktifkan tab bawaan app.js secara bersih
     function activateCustomAbsTab(tabName) {
       document.querySelectorAll('#nav-tabs .tab-btn').forEach((b) => {
         b.classList.toggle('active', b.dataset.tab === tabName);
@@ -1001,7 +1389,6 @@
       }
     }
 
-    // Saat user kembali mengklik tab bawaan app.js (form, builder, settings, results), sembunyikan panel custom kita
     track.querySelectorAll('.tab-btn').forEach((btn) => {
       const t = btn.dataset.tab;
       if (t !== 'absensi-form' && t !== 'absensi-manage') {
@@ -1014,14 +1401,12 @@
       }
     });
 
-    // Klik "View Form Absensi": langsung buka seperti "View Form Kuis" (tanpa perlu PIN)
     absFormBtn.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
       activateCustomAbsTab('absensi-form');
     });
 
-    // Klik "Kelola Absensi": gunakan verifikasi PIN admin jika belum terverifikasi
     absManageBtn.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
