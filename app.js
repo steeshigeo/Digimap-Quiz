@@ -4009,50 +4009,96 @@ init();
 
 
 
-// --- V62 FORCE SYNCED CAPSULE BOX START ---
+
+
+// --- V63 PERSISTENT ADAPTIVE SYNC CAPSULE START ---
 (() => {
   function applySyncedCapsuleBox() {
-    // Cari elemen spesifik yang teksnya dimulai dengan Synced / Syncing / Offline / Menyinkronkan
-    const allNodes = document.querySelectorAll('span, div, p, small, strong, label');
-    allNodes.forEach((el) => {
+    const refreshBtn = Array.from(document.querySelectorAll('button')).find((b) =>
+      /^\s*Refresh\s*$/i.test(b.textContent || '')
+    );
+
+    // 1. Cek elemen saudara langsung di dalam toolbar Refresh / Export / Reset
+    const candidates = new Set();
+    if (refreshBtn && refreshBtn.parentElement) {
+      Array.from(refreshBtn.parentElement.children).forEach((el) => {
+        if (el.tagName !== 'BUTTON' && !el.querySelector('button')) {
+          candidates.add(el);
+        }
+      });
+    }
+
+    // 2. Cek elemen lain yang menampilkan status Synced / Syncing / Offline / Menyinkronkan
+    document.querySelectorAll('span, div, p, small, strong, label').forEach((el) => {
       if (el.tagName === 'BUTTON' || el.closest('button')) return;
-      // Hanya target elemen terdalam (leaf atau hanya punya 1 dot span kecil)
-      const hasComplexChild = Array.from(el.children).some((c) => c.tagName !== 'SPAN' || c.textContent.trim().length > 2);
-      if (hasComplexChild) return;
-
+      if (el.querySelector('button, input, select, table')) return;
       const txt = (el.textContent || '').trim();
-      if (!/^(Synced|Syncing|Offline|Menyinkronkan)(\s*•.*)?$/i.test(txt)) return;
+      if (/^(Synced|Syncing|Offline|Menyinkronkan|Gagal sync)(\s*[•.…].*)?$/i.test(txt)) {
+        candidates.add(el);
+      }
+    });
 
-      el.classList.add('synced-capsule-box');
+    candidates.forEach((el) => {
+      const txt = (el.textContent || '').trim();
+      if (!txt) return;
+      // Hindari membungkus kontainer pembungkus jika anaknya sudah menjadi kapsul
+      if (el.querySelector('.synced-capsule-box')) return;
 
-      // Samakan tinggi & warna dengan tombol Refresh jika berada di baris yang sama
+      if (!el.classList.contains('synced-capsule-box')) {
+        el.classList.add('synced-capsule-box');
+      }
+
       const row = el.parentElement;
       if (row) {
-        row.classList.add('synced-capsule-parent-row');
-        const refreshBtn = row.querySelector('button') || row.parentElement?.querySelector('button');
-        if (refreshBtn) {
-          const cs = window.getComputedStyle(refreshBtn);
-          const rect = refreshBtn.getBoundingClientRect();
+        if (!row.classList.contains('synced-capsule-parent-row')) {
+          row.classList.add('synced-capsule-parent-row');
+        }
+        const refBtn = refreshBtn || row.querySelector('button') || row.parentElement?.querySelector('button');
+        if (refBtn) {
+          const cs = window.getComputedStyle(refBtn);
+          const rect = refBtn.getBoundingClientRect();
           if (rect.height >= 28 && rect.height <= 48) {
-            el.style.setProperty('height', `${Math.round(rect.height)}px`, 'important');
-            el.style.setProperty('min-height', `${Math.round(rect.height)}px`, 'important');
+            const hVal = `${Math.round(rect.height)}px`;
+            if (el.style.getPropertyValue('--sync-pill-h') !== hVal) {
+              el.style.setProperty('--sync-pill-h', hVal);
+            }
           }
           if (cs.backgroundColor && cs.backgroundColor !== 'rgba(0, 0, 0, 0)') {
-            el.style.setProperty('background-color', cs.backgroundColor, 'important');
+            if (el.style.getPropertyValue('--sync-pill-bg') !== cs.backgroundColor) {
+              el.style.setProperty('--sync-pill-bg', cs.backgroundColor);
+            }
           }
           if (cs.borderWidth && cs.borderWidth !== '0px' && cs.borderStyle !== 'none') {
-            el.style.setProperty('border', cs.border, 'important');
+            if (el.style.getPropertyValue('--sync-pill-border') !== cs.border) {
+              el.style.setProperty('--sync-pill-border', cs.border);
+            }
           }
         }
       }
     });
   }
 
+  // Kaitkan langsung ke fungsi state sync bawaan app.js jika ada
+  ['updateSyncState', 'startSyncProgress', 'finishSyncSuccess', 'finishSyncError'].forEach((fnName) => {
+    try {
+      const origFn = eval(`typeof ${fnName} === 'function' ? ${fnName} : null`);
+      if (origFn) {
+        eval(`${fnName} = function(...args) { const r = origFn.apply(this, args); applySyncedCapsuleBox(); return r; };`);
+      }
+    } catch {}
+  });
+
   const obs = new MutationObserver(() => applySyncedCapsuleBox());
 
   function startSyncedCapsuleWatcher() {
     applySyncedCapsuleBox();
-    obs.observe(document.body, { childList: true, subtree: true, characterData: true });
+    obs.observe(document.body, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: ['class'],
+    });
     setTimeout(applySyncedCapsuleBox, 250);
     setTimeout(applySyncedCapsuleBox, 900);
   }
@@ -4063,6 +4109,6 @@ init();
     startSyncedCapsuleWatcher();
   }
 })();
-// --- V62 FORCE SYNCED CAPSULE BOX END ---
+// --- V63 PERSISTENT ADAPTIVE SYNC CAPSULE END ---
 
 })();
