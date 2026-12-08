@@ -3187,9 +3187,9 @@ html body .pemadanan-sync-status-tight {
   }
 }
 
-/* v82 Mobile Bottom-Left Sync Button Alignment */
+/* v83 Force Bottom-Left Sync Button via ID Specificity */
 @media (max-width: 768px) {
-  html body .iphone-sync-inline-pair {
+  html body #iphone-sync-inline-pair {
     display: flex !important;
     flex-direction: column !important;
     align-items: flex-start !important;
@@ -3198,16 +3198,19 @@ html body .pemadanan-sync-status-tight {
     gap: 8px !important;
   }
 
-  html body .iphone-sync-meta-col {
+  html body #iphone-sync-inline-pair > .iphone-sync-meta-col {
     width: 100% !important;
     align-items: flex-start !important;
     text-align: left !important;
+    margin-left: 0 !important;
   }
 
-  html body .iphone-sync-inline-pair button,
-  html body .iphone-sync-inline-pair .btn,
-  html body .iphone-sync-inline-pair > button {
+  html body #iphone-sync-inline-pair > button,
+  html body #iphone-sync-inline-pair > button[id],
+  html body #iphone-sync-inline-pair button.btn {
     align-self: flex-start !important;
+    justify-self: flex-start !important;
+    float: none !important;
     margin-top: 2px !important;
     margin-left: 0 !important;
     margin-right: auto !important;

@@ -4344,6 +4344,17 @@ init();
         if (syncNowBtn.parentElement !== pairRow) {
           pairRow.appendChild(syncNowBtn);
         }
+        if (window.innerWidth <= 768) {
+          syncNowBtn.style.setProperty('align-self', 'flex-start', 'important');
+          syncNowBtn.style.setProperty('margin-left', '0px', 'important');
+          syncNowBtn.style.setProperty('margin-right', 'auto', 'important');
+          syncNowBtn.style.setProperty('float', 'none', 'important');
+        } else {
+          syncNowBtn.style.removeProperty('align-self');
+          syncNowBtn.style.removeProperty('margin-left');
+          syncNowBtn.style.removeProperty('margin-right');
+          syncNowBtn.style.removeProperty('float');
+        }
 
         const anchor = syncWrapper || targetSubtitleEl;
         if (anchor && anchor.parentElement === card && anchor.nextElementSibling !== pairRow) {
@@ -4375,6 +4386,7 @@ init();
   }
 
   cardObs = new MutationObserver(() => scheduleSyncPreferences());
+  window.addEventListener('resize', scheduleSyncPreferences);
 
   document.addEventListener('focusin', (e) => {
     if (e.target instanceof HTMLInputElement && rafId) {
