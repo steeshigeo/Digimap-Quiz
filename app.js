@@ -4130,232 +4130,205 @@ init();
 
 
 
-// --- V73 TIGHT SYNC STACK START ---
+
+
+// --- V74 SAFE NON-LOOP SYNC STACK START ---
 (() => {
   const OLD_SUB = 'Atur timer pengerjaan, jadwal buka/tutup, syarat wajib Pre-Test sebelum Post-Test, dan sinkronisasi data Recap';
   const NEW_SUB = 'Atur timer pengerjaan, jadwal buka/tutup, syarat wajib Pre-Test sebelum Post-Test, dan sinkronisasi data pemadanan';
 
+  let isArranging = false;
+  let scheduledTimer = null;
+  let obs = null;
+
   function arrangePreferencesHeaderAndSync() {
-    let menuSetTitleEl = null;
-    let targetSubtitleEl = null;
-    let syncHeadingEl = null;
-    let syncStatusEl = null;
-    let syncSuccessEl = null;
-    let lastSuccessEl = null;
+    if (isArranging) return;
+    isArranging = true;
+    if (obs) obs.disconnect();
 
-    document.querySelectorAll('h1, h2, h3, h4, p, div, span, small, label').forEach((el) => {
-      if (el.children.length > 0 && !['H1', 'H2', 'H3', 'H4', 'P', 'DIV'].includes(el.tagName)) return;
-      const txt = (el.textContent || '').trim();
+    try {
+      let menuSetTitleEl = null;
+      let targetSubtitleEl = null;
+      let syncHeadingEl = null;
+      let syncStatusEl = null;
+      let syncSuccessEl = null;
+      let lastSuccessEl = null;
 
-      if (/^Menu Set:\s*Waktu,\s*Aturan\s*&\s*Tampilan$/i.test(txt) && el.children.length === 0) {
-        menuSetTitleEl = el;
-      }
+      document.querySelectorAll('h1, h2, h3, h4, p, div, span, small, label').forEach((el) => {
+        if (el.closest('#aksi-cek-backdrop, #quiz-banner-crop-bar')) return;
+        if (el.children.length > 0 && !['H1', 'H2', 'H3', 'H4', 'P', 'DIV'].includes(el.tagName)) return;
+        const txt = (el.textContent || '').trim();
 
-      if (txt.includes(OLD_SUB)) {
-        el.textContent = txt.replace(OLD_SUB, NEW_SUB);
-        targetSubtitleEl = el;
-      } else if (txt.includes(NEW_SUB)) {
-        targetSubtitleEl = el;
-      }
-
-      if (/^Sinkronisasi Data Staff(\s*\(Tab Recap\))?$/i.test(txt) && el.children.length === 0) {
-        if (txt !== 'Sinkronisasi Data Staff') {
-          el.textContent = 'Sinkronisasi Data Staff';
-        }
-        syncHeadingEl = el;
-      }
-
-      if (/Terhubung ke Pemadanan Server/i.test(txt) && el.children.length === 0) {
-        const cleaned = txt.replace(/Terhubung ke Pemadanan Server\s*\([^)]*\)/gi, 'Terhubung ke Pemadanan Server');
-        if (txt !== cleaned) {
-          el.textContent = cleaned;
-        }
-        syncStatusEl = el;
-      }
-
-      if (/^(Sync Berhasil|Syncing|Gagal Sync|Belum Sync)/i.test(txt) && el.children.length === 0) {
-        syncSuccessEl = el;
-      }
-
-      if (/^Terakhir sukses:/i.test(txt) && el.children.length === 0) {
-        lastSuccessEl = el;
-      }
-    });
-
-    const syncNowBtn = Array.from(document.querySelectorAll('button')).find((b) =>
-      /Sinkronisasi Sekarang/i.test((b.textContent || '').trim())
-    );
-
-    if (menuSetTitleEl) {
-      const cardContainer = menuSetTitleEl.closest('.card, .glass-card, .panel, section') || menuSetTitleEl.parentElement?.parentElement;
-      const saveBtn = cardContainer
-        ? Array.from(cardContainer.querySelectorAll('button')).find((b) => /Simpan Pengaturan/i.test((b.textContent || '').trim()))
-        : null;
-
-      if (saveBtn) {
-        menuSetTitleEl.classList.add('menu-set-title-node');
-        saveBtn.classList.add('menu-set-save-top-btn');
-
-        let headerRow = menuSetTitleEl.parentElement;
-        if (!headerRow || !headerRow.classList.contains('menu-set-header-flex')) {
-          headerRow = document.createElement('div');
-          headerRow.className = 'menu-set-header-flex';
-          menuSetTitleEl.insertAdjacentElement('beforebegin', headerRow);
-          headerRow.appendChild(menuSetTitleEl);
+        if (/^Menu Set:\s*Waktu,\s*Aturan\s*&\s*Tampilan$/i.test(txt) && el.children.length === 0) {
+          menuSetTitleEl = el;
         }
 
-        const oldFooter = saveBtn.parentElement;
-        if (saveBtn.parentElement !== headerRow) {
-          headerRow.appendChild(saveBtn);
-          if (oldFooter && oldFooter !== cardContainer && oldFooter.children.length === 0 && !oldFooter.textContent.trim()) {
-            oldFooter.remove();
+        if (txt.includes(OLD_SUB) && el.children.length === 0) {
+          el.textContent = txt.replace(OLD_SUB, NEW_SUB);
+          targetSubtitleEl = el;
+        } else if (txt.includes(NEW_SUB) && el.children.length === 0) {
+          targetSubtitleEl = el;
+        }
+
+        if (/^Sinkronisasi Data Staff(\s*\(Tab Recap\))?$/i.test(txt) && el.children.length === 0) {
+          if (txt !== 'Sinkronisasi Data Staff') {
+            el.textContent = 'Sinkronisasi Data Staff';
+          }
+          syncHeadingEl = el;
+        }
+
+        if (/Terhubung ke Pemadanan Server/i.test(txt) && el.children.length === 0) {
+          const cleaned = txt.replace(/Terhubung ke Pemadanan Server\s*\([^)]*\)/gi, 'Terhubung ke Pemadanan Server');
+          if (txt !== cleaned) {
+            el.textContent = cleaned;
+          }
+          syncStatusEl = el;
+        }
+
+        if (/^(Sync Berhasil|Syncing|Gagal Sync|Belum Sync)/i.test(txt) && el.children.length === 0) {
+          syncSuccessEl = el;
+        }
+
+        if (/^Terakhir sukses:/i.test(txt) && el.children.length === 0) {
+          lastSuccessEl = el;
+        }
+      });
+
+      const syncNowBtn = Array.from(document.querySelectorAll('button')).find((b) =>
+        /Sinkronisasi Sekarang/i.test((b.textContent || '').trim())
+      );
+
+      if (menuSetTitleEl) {
+        const cardContainer = menuSetTitleEl.closest('.card, .glass-card, .panel, section') || menuSetTitleEl.parentElement?.parentElement;
+        const saveBtn = cardContainer
+          ? Array.from(cardContainer.querySelectorAll('button')).find((b) => /Simpan Pengaturan/i.test((b.textContent || '').trim()))
+          : null;
+
+        if (saveBtn) {
+          menuSetTitleEl.classList.add('menu-set-title-node');
+          saveBtn.classList.add('menu-set-save-top-btn');
+
+          let headerRow = menuSetTitleEl.parentElement;
+          if (!headerRow || !headerRow.classList.contains('menu-set-header-flex')) {
+            headerRow = document.createElement('div');
+            headerRow.className = 'menu-set-header-flex';
+            menuSetTitleEl.insertAdjacentElement('beforebegin', headerRow);
+            headerRow.appendChild(menuSetTitleEl);
+          }
+
+          const oldFooter = saveBtn.parentElement;
+          if (saveBtn.parentElement !== headerRow) {
+            headerRow.appendChild(saveBtn);
+            if (oldFooter && oldFooter !== cardContainer && oldFooter.children.length === 0 && !oldFooter.textContent.trim()) {
+              oldFooter.remove();
+            }
           }
         }
       }
-    }
 
-    if (!targetSubtitleEl || !syncHeadingEl) return;
+      if (!targetSubtitleEl || !syncHeadingEl) return;
 
-    syncHeadingEl.classList.add('pemadanan-sync-title-inline');
-    if (syncStatusEl) syncStatusEl.classList.add('pemadanan-sync-status-tight');
+      syncHeadingEl.classList.add('pemadanan-sync-title-inline');
+      if (syncStatusEl) syncStatusEl.classList.add('pemadanan-sync-status-tight');
 
-    let syncWrapper = syncHeadingEl.parentElement;
-    if (syncStatusEl && syncWrapper && !syncWrapper.contains(syncStatusEl)) {
-      syncWrapper = syncWrapper.parentElement;
-    }
-
-    if (!syncWrapper || syncWrapper.contains(targetSubtitleEl)) return;
-    syncWrapper.classList.add('pemadanan-sync-relocated');
-
-    let dividerWrap = targetSubtitleEl.nextElementSibling;
-    if (!dividerWrap || !dividerWrap.classList.contains('pemadanan-adaptive-divider-wrap')) {
-      dividerWrap = document.querySelector('.pemadanan-adaptive-divider-wrap');
-      if (!dividerWrap) {
-        dividerWrap = document.createElement('div');
-        dividerWrap.className = 'pemadanan-adaptive-divider-wrap';
-        dividerWrap.innerHTML = '<span class="pemadanan-adaptive-divider-line"></span>';
-      }
-      targetSubtitleEl.insertAdjacentElement('afterend', dividerWrap);
-    }
-
-    const lineEl = dividerWrap.querySelector('.pemadanan-adaptive-divider-line');
-    const titleRect = syncHeadingEl.getBoundingClientRect();
-    if (lineEl && titleRect.width > 40) {
-      lineEl.style.setProperty('--sync-title-w', `${Math.round(titleRect.width)}px`);
-    }
-
-    // 1. Sinkronisasi Data Staff & Terhubung ke Pemadanan Server.
-    if (dividerWrap.nextElementSibling !== syncWrapper) {
-      dividerWrap.insertAdjacentElement('afterend', syncWrapper);
-    }
-
-    // 2. Stack Sync Berhasil (...) & Terakhir sukses: ... tepat di bawah syncWrapper
-    let successGroup = document.querySelector('#pemadanan-sync-berhasil-box');
-    if (syncSuccessEl || lastSuccessEl) {
-      if (!successGroup) {
-        successGroup = document.createElement('div');
-        successGroup.id = 'pemadanan-sync-berhasil-box';
-      }
-      if (syncSuccessEl && syncSuccessEl.parentElement !== successGroup) {
-        successGroup.appendChild(syncSuccessEl);
-      }
-      if (lastSuccessEl && lastSuccessEl.parentElement !== successGroup) {
-        successGroup.appendChild(lastSuccessEl);
-      }
-      successGroup.classList.add('pemadanan-sync-berhasil-box');
-      if (syncWrapper.nextElementSibling !== successGroup) {
-        syncWrapper.insertAdjacentElement('afterend', successGroup);
-      }
-    }
-
-    // 3. Baris tombol Sinkronisasi Sekarang + kapsul Synced • ... di bawahnya
-    if (syncNowBtn) {
-      let actionRow = document.querySelector('#pemadanan-sync-action-row');
-      if (!actionRow) {
-        actionRow = document.createElement('div');
-        actionRow.id = 'pemadanan-sync-action-row';
-      }
-      actionRow.className = 'pemadanan-sync-action-row';
-
-      const anchorEl = successGroup || syncWrapper;
-      if (anchorEl.nextElementSibling !== actionRow) {
-        anchorEl.insertAdjacentElement('afterend', actionRow);
-      }
-      if (syncNowBtn.parentElement !== actionRow) {
-        actionRow.appendChild(syncNowBtn);
+      let syncWrapper = syncHeadingEl.parentElement;
+      if (syncStatusEl && syncWrapper && !syncWrapper.contains(syncStatusEl)) {
+        syncWrapper = syncWrapper.parentElement;
       }
 
-      const allSyncPills = Array.from(document.querySelectorAll('.synced-capsule-box, span, div, small')).filter((el) => {
-        if (el.tagName === 'BUTTON' || el.closest('button')) return false;
-        if (el.querySelector('button, input, select, table')) return false;
-        const t = (el.textContent || '').trim();
-        return /^(Synced|Syncing|Offline|Menyinkronkan|Gagal sync)(\s*[•.…].*)?$/i.test(t);
-      });
+      if (!syncWrapper || syncWrapper.contains(targetSubtitleEl)) return;
+      syncWrapper.classList.add('pemadanan-sync-relocated');
 
-      const refreshBtn = Array.from(document.querySelectorAll('button')).find((b) =>
-        /^\s*Refresh\s*$/i.test(b.textContent || '')
-      );
-      const recapToolbar = refreshBtn ? refreshBtn.parentElement : null;
-
-      let prefsSyncPill = allSyncPills.find((el) => !recapToolbar || !recapToolbar.contains(el));
-
-      if (!prefsSyncPill && allSyncPills.length > 0) {
-        const sourcePill = allSyncPills[0];
-        prefsSyncPill = document.querySelector('#prefs-inline-synced-pill');
-        if (!prefsSyncPill) {
-          prefsSyncPill = document.createElement('span');
-          prefsSyncPill.id = 'prefs-inline-synced-pill';
+      let dividerWrap = targetSubtitleEl.nextElementSibling;
+      if (!dividerWrap || !dividerWrap.classList.contains('pemadanan-adaptive-divider-wrap')) {
+        dividerWrap = document.querySelector('.pemadanan-adaptive-divider-wrap');
+        if (!dividerWrap) {
+          dividerWrap = document.createElement('div');
+          dividerWrap.className = 'pemadanan-adaptive-divider-wrap';
+          dividerWrap.innerHTML = '<span class="pemadanan-adaptive-divider-line"></span>';
         }
-        prefsSyncPill.className = 'synced-capsule-box';
-        const latestTxt = (sourcePill.textContent || '').trim();
-        if (prefsSyncPill.textContent !== latestTxt) {
-          prefsSyncPill.textContent = latestTxt;
+        if (targetSubtitleEl.nextElementSibling !== dividerWrap) {
+          targetSubtitleEl.insertAdjacentElement('afterend', dividerWrap);
         }
       }
 
-      if (prefsSyncPill) {
-        prefsSyncPill.classList.add('synced-capsule-box');
-        const btnRect = syncNowBtn.getBoundingClientRect();
-        const btnStyle = window.getComputedStyle(syncNowBtn);
-        if (btnRect.height >= 28 && btnRect.height <= 48) {
-          prefsSyncPill.style.setProperty('--sync-pill-h', `${Math.round(btnRect.height)}px`);
+      const lineEl = dividerWrap.querySelector('.pemadanan-adaptive-divider-line');
+      const titleRect = syncHeadingEl.getBoundingClientRect();
+      if (lineEl && titleRect.width > 40) {
+        const nextW = `${Math.round(titleRect.width)}px`;
+        if (lineEl.style.getPropertyValue('--sync-title-w') !== nextW) {
+          lineEl.style.setProperty('--sync-title-w', nextW);
         }
-        if (btnStyle.backgroundColor && btnStyle.backgroundColor !== 'rgba(0, 0, 0, 0)') {
-          prefsSyncPill.style.setProperty('--sync-pill-bg', btnStyle.backgroundColor);
-        }
-        if (btnStyle.borderWidth && btnStyle.borderWidth !== '0px' && btnStyle.borderStyle !== 'none') {
-          prefsSyncPill.style.setProperty('--sync-pill-border', btnStyle.border);
-        }
+      }
 
-        if (prefsSyncPill.parentElement !== actionRow) {
-          actionRow.appendChild(prefsSyncPill);
+      if (dividerWrap.nextElementSibling !== syncWrapper) {
+        dividerWrap.insertAdjacentElement('afterend', syncWrapper);
+      }
+
+      let successGroup = document.querySelector('#pemadanan-sync-berhasil-box');
+      if (syncSuccessEl || lastSuccessEl) {
+        if (!successGroup) {
+          successGroup = document.createElement('div');
+          successGroup.id = 'pemadanan-sync-berhasil-box';
         }
-        if (actionRow.firstElementChild !== syncNowBtn) {
-          actionRow.insertBefore(syncNowBtn, actionRow.firstElementChild);
+        if (syncSuccessEl && syncSuccessEl.parentElement !== successGroup) {
+          successGroup.appendChild(syncSuccessEl);
         }
-        if (syncNowBtn.nextElementSibling !== prefsSyncPill) {
-          syncNowBtn.insertAdjacentElement('afterend', prefsSyncPill);
+        if (lastSuccessEl && lastSuccessEl.parentElement !== successGroup) {
+          successGroup.appendChild(lastSuccessEl);
         }
+        successGroup.classList.add('pemadanan-sync-berhasil-box');
+        if (syncWrapper.nextElementSibling !== successGroup) {
+          syncWrapper.insertAdjacentElement('afterend', successGroup);
+        }
+      }
+
+      if (syncNowBtn) {
+        let actionRow = document.querySelector('#pemadanan-sync-action-row');
+        if (!actionRow) {
+          actionRow = document.createElement('div');
+          actionRow.id = 'pemadanan-sync-action-row';
+        }
+        actionRow.className = 'pemadanan-sync-action-row';
+
+        const anchorEl = successGroup || syncWrapper;
+        if (anchorEl.nextElementSibling !== actionRow) {
+          anchorEl.insertAdjacentElement('afterend', actionRow);
+        }
+        if (syncNowBtn.parentElement !== actionRow) {
+          actionRow.appendChild(syncNowBtn);
+        }
+      }
+    } finally {
+      isArranging = false;
+      if (obs && document.body) {
+        obs.observe(document.body, { childList: true, subtree: true });
       }
     }
   }
 
-  const obs = new MutationObserver(() => arrangePreferencesHeaderAndSync());
+  function scheduleArrange() {
+    if (isArranging) return;
+    if (scheduledTimer) clearTimeout(scheduledTimer);
+    scheduledTimer = setTimeout(() => {
+      scheduledTimer = null;
+      arrangePreferencesHeaderAndSync();
+    }, 120);
+  }
 
-  function initV73() {
+  obs = new MutationObserver(() => scheduleArrange());
+
+  function initV74() {
     arrangePreferencesHeaderAndSync();
-    obs.observe(document.body, { childList: true, subtree: true, characterData: true });
-    window.addEventListener('resize', arrangePreferencesHeaderAndSync);
-    setTimeout(arrangePreferencesHeaderAndSync, 250);
-    setTimeout(arrangePreferencesHeaderAndSync, 900);
+    setTimeout(arrangePreferencesHeaderAndSync, 400);
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initV73);
+    document.addEventListener('DOMContentLoaded', initV74);
   } else {
-    initV73();
+    initV74();
   }
 })();
-// --- V73 TIGHT SYNC STACK END ---
+// --- V74 SAFE NON-LOOP SYNC STACK END ---
 
 })();
