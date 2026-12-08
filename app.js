@@ -4134,7 +4134,9 @@ init();
 
 
 
-// --- V75 CLEAN VERTICAL SYNC STACK START ---
+
+
+// --- V76 REMOVE LAST SUCCESS & SYNCED PILL START ---
 (() => {
   const OLD_SUB = 'Atur timer pengerjaan, jadwal buka/tutup, syarat wajib Pre-Test sebelum Post-Test, dan sinkronisasi data Recap';
   const NEW_SUB = 'Atur timer pengerjaan, jadwal buka/tutup, syarat wajib Pre-Test sebelum Post-Test, dan sinkronisasi data pemadanan';
@@ -4154,7 +4156,7 @@ init();
       let syncHeadingEl = null;
       let syncStatusEl = null;
       let syncSuccessEl = null;
-      let lastSuccessEl = null;
+      const toHideNodes = [];
 
       document.querySelectorAll('h1, h2, h3, h4, p, div, span, small, label').forEach((el) => {
         if (el.closest('#aksi-cek-backdrop, #quiz-banner-crop-bar')) return;
@@ -4192,7 +4194,7 @@ init();
         }
 
         if (/^Terakhir sukses:/i.test(txt) && el.children.length === 0) {
-          lastSuccessEl = el;
+          toHideNodes.push(el);
         }
       });
 
@@ -4234,7 +4236,6 @@ init();
       syncHeadingEl.classList.add('pemadanan-sync-title-inline');
       if (syncStatusEl) syncStatusEl.classList.add('pemadanan-sync-status-tight');
 
-      // Buat wrapper khusus untuk #1 ("Sinkronisasi Data Staff" + "Terhubung ke Pemadanan Server.") agar tidak tertukar dengan baris lain
       let syncWrapper = document.querySelector('#pemadanan-sync-info-group');
       if (!syncWrapper) {
         syncWrapper = document.createElement('div');
@@ -4249,7 +4250,6 @@ init();
         syncWrapper.appendChild(syncStatusEl);
       }
 
-      // Garis pembatas adaptif tepat di bawah deskripsi
       let dividerWrap = document.querySelector('#pemadanan-adaptive-divider-wrap');
       if (!dividerWrap) {
         dividerWrap = document.createElement('div');
@@ -4271,31 +4271,30 @@ init();
         }
       }
 
-      // #1: Sinkronisasi Data Staff & Terhubung ke Pemadanan Server.
+      // 1. Sinkronisasi Data Staff & Terhubung ke Pemadanan Server.
       if (dividerWrap.nextElementSibling !== syncWrapper) {
         dividerWrap.insertAdjacentElement('afterend', syncWrapper);
       }
 
-      // #2: Stack Sync Berhasil (...) & Terakhir sukses: ... tepat di bawah #1
+      // 2. Sync Berhasil (...) tepat di bawahnya (tanpa Terakhir sukses)
       let successGroup = document.querySelector('#pemadanan-sync-berhasil-box');
-      if (syncSuccessEl || lastSuccessEl) {
+      if (syncSuccessEl) {
         if (!successGroup) {
           successGroup = document.createElement('div');
           successGroup.id = 'pemadanan-sync-berhasil-box';
         }
         successGroup.className = 'pemadanan-sync-berhasil-box';
-        if (syncSuccessEl && syncSuccessEl.parentElement !== successGroup) {
+        if (syncSuccessEl.parentElement !== successGroup) {
           successGroup.appendChild(syncSuccessEl);
-        }
-        if (lastSuccessEl && lastSuccessEl.parentElement !== successGroup) {
-          successGroup.appendChild(lastSuccessEl);
         }
         if (syncWrapper.nextElementSibling !== successGroup) {
           syncWrapper.insertAdjacentElement('afterend', successGroup);
         }
       }
 
-      // #3: Baris tombol Sinkronisasi Sekarang + kapsul Synced • ... sejajar di kanannya, di bawah #2
+      toHideNodes.forEach((node) => node.classList.add('pemadanan-hidden-node'));
+
+      // 3. Tombol Sinkronisasi Sekarang di bawahnya (tanpa kapsul Synced di area Preferences)
       if (syncNowBtn) {
         let actionRow = document.querySelector('#pemadanan-sync-action-row');
         if (!actionRow) {
@@ -4312,47 +4311,8 @@ init();
           actionRow.appendChild(syncNowBtn);
         }
 
-        const refreshBtn = Array.from(document.querySelectorAll('button')).find((b) =>
-          /^\s*Refresh\s*$/i.test(b.textContent || '')
-        );
-        const recapToolbar = refreshBtn ? refreshBtn.parentElement : null;
-
-        const existingSyncNodes = Array.from(document.querySelectorAll('.synced-capsule-box, span, div, small')).filter((el) => {
-          if (el.id === 'prefs-inline-synced-pill') return false;
-          if (el.tagName === 'BUTTON' || el.closest('button')) return false;
-          if (el.querySelector('button, input, select, table')) return false;
-          if (recapToolbar && recapToolbar.contains(el)) return false;
-          const t = (el.textContent || '').trim();
-          return /^(Synced|Syncing|Offline|Menyinkronkan|Gagal sync)(\s*[•.…].*)?$/i.test(t);
-        });
-
-        let prefsSyncPill = document.querySelector('#prefs-inline-synced-pill');
-        const sourceNode = existingSyncNodes[0];
-        if (sourceNode) {
-          if (!prefsSyncPill) {
-            prefsSyncPill = document.createElement('span');
-            prefsSyncPill.id = 'prefs-inline-synced-pill';
-          }
-          prefsSyncPill.className = 'synced-capsule-box';
-          const latestTxt = (sourceNode.textContent || '').trim();
-          if (prefsSyncPill.textContent !== latestTxt) {
-            prefsSyncPill.textContent = latestTxt;
-          }
-          const btnRect = syncNowBtn.getBoundingClientRect();
-          const btnStyle = window.getComputedStyle(syncNowBtn);
-          if (btnRect.height >= 28 && btnRect.height <= 48) {
-            prefsSyncPill.style.setProperty('--sync-pill-h', `${Math.round(btnRect.height)}px`);
-          }
-          if (btnStyle.backgroundColor && btnStyle.backgroundColor !== 'rgba(0, 0, 0, 0)') {
-            prefsSyncPill.style.setProperty('--sync-pill-bg', btnStyle.backgroundColor);
-          }
-          if (btnStyle.borderWidth && btnStyle.borderWidth !== '0px' && btnStyle.borderStyle !== 'none') {
-            prefsSyncPill.style.setProperty('--sync-pill-border', btnStyle.border);
-          }
-          if (prefsSyncPill.parentElement !== actionRow) {
-            actionRow.appendChild(prefsSyncPill);
-          }
-        }
+        const prefsPill = actionRow.querySelector('#prefs-inline-synced-pill');
+        if (prefsPill) prefsPill.remove();
       }
     } finally {
       isArranging = false;
@@ -4373,17 +4333,17 @@ init();
 
   obs = new MutationObserver(() => scheduleArrange());
 
-  function initV75() {
+  function initV76() {
     arrangePreferencesHeaderAndSync();
     setTimeout(arrangePreferencesHeaderAndSync, 400);
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initV75);
+    document.addEventListener('DOMContentLoaded', initV76);
   } else {
-    initV75();
+    initV76();
   }
 })();
-// --- V75 CLEAN VERTICAL SYNC STACK END ---
+// --- V76 REMOVE LAST SUCCESS & SYNCED PILL END ---
 
 })();
