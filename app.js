@@ -4362,4 +4362,113 @@ init();
 })();
 // --- V77 FAST PIN-SAFE PREFERENCES SYNC END ---
 
+
+
+// --- V78 IPHONE ADAPTIVE SYNC PAIR START ---
+(() => {
+  let isPairing = false;
+  let pairTimer = null;
+
+  function isPinOrModalActive() {
+    const active = document.activeElement;
+    if (active && active.tagName === 'INPUT') {
+      const info = `${active.id || ''} ${active.name || ''} ${active.placeholder || ''} ${active.type || ''}`.toLowerCase();
+      if (/pin|sandi|password|passcode|auth|login|unlock/.test(info) || active.type === 'password') {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function pairSyncStatusAndButton() {
+    if (isPairing || isPinOrModalActive()) return;
+    isPairing = true;
+
+    try {
+      const syncBtn = Array.from(document.querySelectorAll('button')).find((b) =>
+        /Sinkronisasi Sekarang/i.test((b.textContent || '').trim())
+      );
+      if (!syncBtn) return;
+
+      const card = syncBtn.closest('.card, .glass-card, .panel, section') || syncBtn.parentElement?.parentElement;
+      if (!card) return;
+
+      let syncSuccessEl = null;
+      let lastSuccessEl = null;
+
+      card.querySelectorAll('p, div, span, small, label').forEach((el) => {
+        if (el.children.length > 0 && !['P', 'DIV'].includes(el.tagName)) return;
+        if (el.closest('#iphone-sync-inline-pair')) return;
+        const txt = (el.textContent || '').trim();
+        if (!syncSuccessEl && /^(Sync Berhasil|Syncing|Gagal Sync|Belum Sync)/i.test(txt) && el.children.length === 0) {
+          syncSuccessEl = el;
+        } else if (!lastSuccessEl && /^Terakhir sukses:/i.test(txt) && el.children.length === 0) {
+          lastSuccessEl = el;
+        }
+      });
+
+      if (!syncSuccessEl && !lastSuccessEl) return;
+
+      let pairRow = card.querySelector('#iphone-sync-inline-pair');
+      if (!pairRow) {
+        pairRow = document.createElement('div');
+        pairRow.id = 'iphone-sync-inline-pair';
+      }
+      pairRow.className = 'iphone-sync-inline-pair';
+
+      let metaCol = pairRow.querySelector('.iphone-sync-meta-col');
+      if (!metaCol) {
+        metaCol = document.createElement('div');
+        metaCol.className = 'iphone-sync-meta-col';
+        pairRow.appendChild(metaCol);
+      }
+
+      if (syncSuccessEl && syncSuccessEl.parentElement !== metaCol) {
+        metaCol.appendChild(syncSuccessEl);
+      }
+      if (lastSuccessEl && lastSuccessEl.parentElement !== metaCol) {
+        metaCol.appendChild(lastSuccessEl);
+      }
+
+      if (syncBtn.parentElement !== pairRow) {
+        pairRow.appendChild(syncBtn);
+      }
+
+      const anchor = card.querySelector('#pemadanan-sync-info-group') || metaCol;
+      if (anchor && anchor !== pairRow && anchor.parentElement === card && anchor.nextElementSibling !== pairRow) {
+        anchor.insertAdjacentElement('afterend', pairRow);
+      } else if (!pairRow.parentElement) {
+        card.appendChild(pairRow);
+      }
+    } finally {
+      isPairing = false;
+    }
+  }
+
+  function schedulePair() {
+    if (pairTimer) clearTimeout(pairTimer);
+    pairTimer = setTimeout(() => {
+      pairTimer = null;
+      pairSyncStatusAndButton();
+    }, 180);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
+      pairSyncStatusAndButton();
+      setTimeout(pairSyncStatusAndButton, 500);
+    });
+  } else {
+    pairSyncStatusAndButton();
+    setTimeout(pairSyncStatusAndButton, 500);
+  }
+
+  document.addEventListener('click', (e) => {
+    if (e.target instanceof Element && e.target.closest('button, [role="tab"]')) {
+      schedulePair();
+    }
+  });
+})();
+// --- V78 IPHONE ADAPTIVE SYNC PAIR END ---
+
 })();

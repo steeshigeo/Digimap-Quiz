@@ -3151,3 +3151,66 @@ html body .pemadanan-sync-action-row > button {
   flex: 0 0 auto !important;
 }
 
+/* v78 Adaptive Inline Sync Button on iPhone */
+.iphone-sync-inline-pair {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  width: 100% !important;
+  margin-top: 6px !important;
+  margin-bottom: 10px !important;
+}
+
+.iphone-sync-meta-col {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: center !important;
+  gap: 2px !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+}
+
+.iphone-sync-meta-col > * {
+  margin: 0 !important;
+  padding: 0 !important;
+  line-height: 1.32 !important;
+}
+
+@media (max-width: 768px) {
+  html body .iphone-sync-inline-pair button,
+  html body .iphone-sync-inline-pair .btn,
+  html body .iphone-sync-inline-pair > button {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 5px !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: 48% !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 0 11px !important;
+    border-radius: 999px !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.01em !important;
+    white-space: nowrap !important;
+    flex: 0 1 auto !important;
+    margin: 0 !important;
+  }
+
+  html body .iphone-sync-inline-pair button svg,
+  html body .iphone-sync-inline-pair button i {
+    width: 12px !important;
+    height: 12px !important;
+    flex-shrink: 0 !important;
+  }
+
+  html body .iphone-sync-meta-col {
+    font-size: 12px !important;
+  }
+}
+
