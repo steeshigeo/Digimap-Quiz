@@ -3253,3 +3253,29 @@ html body .v85-sync-small-text {
   }
 }
 
+/* v89 Horizontal Tab Capsule Edge Padding */
+.tab-bar,
+.tabs-nav,
+.nav-tabs,
+[role="tablist"], .nav-tabs {
+  padding-left: 8px !important;
+  padding-right: 8px !important;
+  scroll-padding-left: 8px !important;
+  scroll-padding-right: 8px !important;
+  box-sizing: border-box !important;
+}
+
+.tab-bar > :first-child,
+.tabs-nav > :first-child,
+.nav-tabs > :first-child,
+[role="tablist"] > :first-child {
+  margin-left: 2px !important;
+}
+
+.tab-bar > :last-child,
+.tabs-nav > :last-child,
+.nav-tabs > :last-child,
+[role="tablist"] > :last-child {
+  margin-right: 2px !important;
+}
+
