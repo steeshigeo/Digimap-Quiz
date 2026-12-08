@@ -837,7 +837,7 @@
       btn.disabled = true;
       btn.textContent = 'Menyinkronkan...';
       await syncFromCloud(false);
-      $('#sync-status-desc').textContent = `Terhubung ke Pemadanan Server (${state.participants.length} data staff tab Recap).`;
+      $('#sync-status-desc').textContent = `Terhubung ke Pemadanan Server (${state.participants.length} data staff).`;
       btn.disabled = false;
       btn.innerHTML = prev;
     });
@@ -1841,7 +1841,7 @@
     $('#set-title').value = c.title;
     $('#set-description').value = c.description;
     $('#set-adminPin').value = c.adminPin;
-    $('#sync-status-desc').textContent = `Terhubung ke Pemadanan Server (${state.participants.length} data staff tab Recap).`;
+    $('#sync-status-desc').textContent = `Terhubung ke Pemadanan Server (${state.participants.length} data staff).`;
     $$('.swatch').forEach((s) => s.classList.toggle('active', s.dataset.color === c.themeColor));
   }
 
@@ -2339,7 +2339,7 @@ document.addEventListener('click', (e) => {
       document.querySelector('#btn-sync-participants') ||
       allBtns.find((b) => /sinkronisasi sekarang/i.test(b.textContent || ''));
 
-    // Cari blok/card "Sinkronisasi Data Staff (Tab Recap)"
+    // Cari blok/card "Sinkronisasi Data Staff"
     const headings = Array.from(prefTab.querySelectorAll('h1, h2, h3, h4, .card-title, .section-title, strong, label'));
     const recapHeading = headings.find((el) => /sinkronisasi data staff/i.test(el.textContent || ''));
     const recapCard = recapHeading
@@ -2353,7 +2353,7 @@ document.addEventListener('click', (e) => {
       actionsSlot.appendChild(syncNowBtn);
     }
 
-    // Hapus section/card "Sinkronisasi Data Staff (Tab Recap)" yang di bawah
+    // Hapus section/card "Sinkronisasi Data Staff" yang di bawah
     if (recapCard && recapCard !== prefTab && !recapCard.contains(document.querySelector('#rt-sync-banner'))) {
       recapCard.remove();
     } else if (recapHeading) {
@@ -4113,5 +4113,77 @@ init();
   }
 })();
 // --- V64 SINGLE SYNC CAPSULE END ---
+
+
+
+// --- V65 RELOCATE PEMADANAN SYNC START ---
+(() => {
+  const OLD_SUB = 'Atur timer pengerjaan, jadwal buka/tutup, syarat wajib Pre-Test sebelum Post-Test, dan sinkronisasi data Recap';
+  const NEW_SUB = 'Atur timer pengerjaan, jadwal buka/tutup, syarat wajib Pre-Test sebelum Post-Test, dan sinkronisasi data pemadanan';
+
+  function relocatePemadananSyncBlock() {
+    let targetSubtitleEl = null;
+    let syncHeadingEl = null;
+    let syncStatusEl = null;
+
+    document.querySelectorAll('p, div, span, small, h1, h2, h3, h4, label').forEach((el) => {
+      if (el.children.length > 0 && el.tagName !== 'P' && el.tagName !== 'DIV') return;
+      const txt = (el.textContent || '').trim();
+
+      if (txt.includes(OLD_SUB)) {
+        el.textContent = txt.replace(OLD_SUB, NEW_SUB);
+        targetSubtitleEl = el;
+      } else if (txt.includes(NEW_SUB)) {
+        targetSubtitleEl = el;
+      }
+
+      if (/^Sinkronisasi Data Staff(\s*\(Tab Recap\))?$/i.test(txt)) {
+        if (txt !== 'Sinkronisasi Data Staff') {
+          el.textContent = 'Sinkronisasi Data Staff';
+        }
+        syncHeadingEl = el;
+      }
+
+      if (/Terhubung ke Pemadanan Server/i.test(txt) && el.children.length === 0) {
+        const cleaned = txt.replace(/\s*\(Tab Recap\)/gi, '').replace(/(data staff)\s+tab Recap/gi, '$1');
+        if (txt !== cleaned) {
+          el.textContent = cleaned;
+        }
+        syncStatusEl = el;
+      }
+    });
+
+    if (!targetSubtitleEl || !syncHeadingEl) return;
+
+    // Cari kontainer pembungkus yang berisi judul "Sinkronisasi Data Staff" dan status "Terhubung ke Pemadanan Server..."
+    let syncWrapper = syncHeadingEl.parentElement;
+    if (syncStatusEl && syncWrapper && !syncWrapper.contains(syncStatusEl)) {
+      syncWrapper = syncWrapper.parentElement;
+    }
+
+    if (!syncWrapper || syncWrapper.contains(targetSubtitleEl)) return;
+
+    syncWrapper.classList.add('pemadanan-sync-relocated');
+    if (targetSubtitleEl.nextElementSibling !== syncWrapper) {
+      targetSubtitleEl.insertAdjacentElement('afterend', syncWrapper);
+    }
+  }
+
+  const obs = new MutationObserver(() => relocatePemadananSyncBlock());
+
+  function initV65() {
+    relocatePemadananSyncBlock();
+    obs.observe(document.body, { childList: true, subtree: true, characterData: true });
+    setTimeout(relocatePemadananSyncBlock, 250);
+    setTimeout(relocatePemadananSyncBlock, 900);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initV65);
+  } else {
+    initV65();
+  }
+})();
+// --- V65 RELOCATE PEMADANAN SYNC END ---
 
 })();

@@ -3009,3 +3009,22 @@ html body .synced-capsule-parent-row {
   gap: 8px !important;
 }
 
+/* v65 Relocated Pemadanan Sync Info Block */
+.pemadanan-sync-relocated {
+  margin-top: 10px !important;
+  margin-bottom: 4px !important;
+  padding: 10px 14px !important;
+  border-radius: 14px !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+}
+
+html[data-theme="light"] .pemadanan-sync-relocated,
+body.light-mode .pemadanan-sync-relocated {
+  background: rgba(15, 23, 42, 0.035) !important;
+  border-color: rgba(15, 23, 42, 0.1) !important;
+}
+
