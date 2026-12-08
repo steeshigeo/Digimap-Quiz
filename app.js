@@ -4116,15 +4116,18 @@ init();
 
 
 
-// --- V65 RELOCATE PEMADANAN SYNC START ---
+
+
+// --- V67 PEMADANAN DIVIDER & TIGHT SPACING START ---
 (() => {
   const OLD_SUB = 'Atur timer pengerjaan, jadwal buka/tutup, syarat wajib Pre-Test sebelum Post-Test, dan sinkronisasi data Recap';
   const NEW_SUB = 'Atur timer pengerjaan, jadwal buka/tutup, syarat wajib Pre-Test sebelum Post-Test, dan sinkronisasi data pemadanan';
 
-  function relocatePemadananSyncBlock() {
+  function updatePemadananLayoutAndDivider() {
     let targetSubtitleEl = null;
     let syncHeadingEl = null;
     let syncStatusEl = null;
+    let syncResultRowEl = null;
 
     document.querySelectorAll('p, div, span, small, h1, h2, h3, h4, label').forEach((el) => {
       if (el.children.length > 0 && el.tagName !== 'P' && el.tagName !== 'DIV') return;
@@ -4145,45 +4148,76 @@ init();
       }
 
       if (/Terhubung ke Pemadanan Server/i.test(txt) && el.children.length === 0) {
-        const cleaned = txt.replace(/\s*\(Tab Recap\)/gi, '').replace(/(data staff)\s+tab Recap/gi, '$1');
+        const cleaned = txt.replace(/Terhubung ke Pemadanan Server\s*\([^)]*\)/gi, 'Terhubung ke Pemadanan Server');
         if (txt !== cleaned) {
           el.textContent = cleaned;
         }
         syncStatusEl = el;
       }
+
+      if (/^Sync Berhasil/i.test(txt) && el.children.length === 0) {
+        syncResultRowEl = el.closest('div');
+        if (syncResultRowEl && syncResultRowEl.parentElement && !syncResultRowEl.parentElement.querySelector('button')) {
+          syncResultRowEl = syncResultRowEl.parentElement;
+        }
+      }
     });
 
     if (!targetSubtitleEl || !syncHeadingEl) return;
 
-    // Cari kontainer pembungkus yang berisi judul "Sinkronisasi Data Staff" dan status "Terhubung ke Pemadanan Server..."
+    syncHeadingEl.classList.add('pemadanan-sync-title-inline');
+    if (syncStatusEl) syncStatusEl.classList.add('pemadanan-sync-status-tight');
+
     let syncWrapper = syncHeadingEl.parentElement;
     if (syncStatusEl && syncWrapper && !syncWrapper.contains(syncStatusEl)) {
       syncWrapper = syncWrapper.parentElement;
     }
 
     if (!syncWrapper || syncWrapper.contains(targetSubtitleEl)) return;
-
     syncWrapper.classList.add('pemadanan-sync-relocated');
-    if (targetSubtitleEl.nextElementSibling !== syncWrapper) {
-      targetSubtitleEl.insertAdjacentElement('afterend', syncWrapper);
+
+    // Sisipkan garis pembatas adaptif tepat di antara deskripsi dan "Sinkronisasi Data Staff"
+    let dividerWrap = syncWrapper.previousElementSibling;
+    if (!dividerWrap || !dividerWrap.classList.contains('pemadanan-adaptive-divider-wrap')) {
+      dividerWrap = document.createElement('div');
+      dividerWrap.className = 'pemadanan-adaptive-divider-wrap';
+      dividerWrap.innerHTML = '<span class="pemadanan-adaptive-divider-line"></span>';
+      targetSubtitleEl.insertAdjacentElement('afterend', dividerWrap);
+    }
+    if (dividerWrap.nextElementSibling !== syncWrapper) {
+      dividerWrap.insertAdjacentElement('afterend', syncWrapper);
+    }
+
+    // Sesuaikan panjang garis pembatas dengan lebar aktual teks "Sinkronisasi Data Staff"
+    const lineEl = dividerWrap.querySelector('.pemadanan-adaptive-divider-line');
+    const titleRect = syncHeadingEl.getBoundingClientRect();
+    if (lineEl && titleRect.width > 40) {
+      lineEl.style.setProperty('--sync-title-w', `${Math.round(titleRect.width)}px`);
+    }
+
+    // Rapatkan jarak ke blok "Sync Berhasil (...) / Sinkronisasi Sekarang" di bawahnya
+    const nextActionBlock = syncWrapper.nextElementSibling || syncResultRowEl;
+    if (nextActionBlock && !nextActionBlock.contains(syncWrapper)) {
+      nextActionBlock.classList.add('pemadanan-sync-action-tight');
     }
   }
 
-  const obs = new MutationObserver(() => relocatePemadananSyncBlock());
+  const obs = new MutationObserver(() => updatePemadananLayoutAndDivider());
 
-  function initV65() {
-    relocatePemadananSyncBlock();
+  function initV67() {
+    updatePemadananLayoutAndDivider();
     obs.observe(document.body, { childList: true, subtree: true, characterData: true });
-    setTimeout(relocatePemadananSyncBlock, 250);
-    setTimeout(relocatePemadananSyncBlock, 900);
+    window.addEventListener('resize', updatePemadananLayoutAndDivider);
+    setTimeout(updatePemadananLayoutAndDivider, 250);
+    setTimeout(updatePemadananLayoutAndDivider, 900);
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initV65);
+    document.addEventListener('DOMContentLoaded', initV67);
   } else {
-    initV65();
+    initV67();
   }
 })();
-// --- V65 RELOCATE PEMADANAN SYNC END ---
+// --- V67 PEMADANAN DIVIDER & TIGHT SPACING END ---
 
 })();
