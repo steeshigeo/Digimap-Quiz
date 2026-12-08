@@ -3969,6 +3969,8 @@ init();
 
 
 
+
+
 // --- V60 SYNCED CAPSULE ALIGNMENT START ---
 (() => {
   function styleSyncedStatusPill() {
