@@ -4138,21 +4138,23 @@ init();
 
 
 
-// --- V77 FAST PIN-SAFE PREFERENCES SYNC START ---
+
+
+// --- V81 UNIFIED GLITCH-FREE PREFERENCES SYNC START ---
 (() => {
   const OLD_SUB = 'Atur timer pengerjaan, jadwal buka/tutup, syarat wajib Pre-Test sebelum Post-Test, dan sinkronisasi data Recap';
   const NEW_SUB = 'Atur timer pengerjaan, jadwal buka/tutup, syarat wajib Pre-Test sebelum Post-Test, dan sinkronisasi data pemadanan';
 
   let isArranging = false;
   let rafId = null;
-  let obs = null;
-  let lastRunTs = 0;
+  let cardObs = null;
+  let observedCard = null;
 
   function isPinOrModalActive() {
     const active = document.activeElement;
     if (active && active.tagName === 'INPUT') {
-      const idOrName = `${active.id || ''} ${active.name || ''} ${active.placeholder || ''} ${active.type || ''}`.toLowerCase();
-      if (/pin|sandi|password|passcode|auth|login|unlock/.test(idOrName) || active.type === 'password') {
+      const info = `${active.id || ''} ${active.name || ''} ${active.placeholder || ''} ${active.type || ''}`.toLowerCase();
+      if (/pin|sandi|password|passcode|auth|login|unlock/.test(info) || active.type === 'password') {
         return true;
       }
     }
@@ -4161,34 +4163,46 @@ init();
     return false;
   }
 
-  function arrangePreferencesHeaderAndSync() {
+  function syncPreferencesUnified() {
     if (isArranging || isPinOrModalActive()) return;
-    const now = performance.now();
-    if (now - lastRunTs < 250) return;
-
     isArranging = true;
-    lastRunTs = now;
-    if (obs) obs.disconnect();
+    if (cardObs) cardObs.disconnect();
 
     try {
+      const syncNowBtn = Array.from(document.querySelectorAll('button')).find((b) =>
+        /Sinkronisasi Sekarang/i.test((b.textContent || '').trim())
+      );
+
       let menuSetTitleEl = null;
+      const headings = document.querySelectorAll('h1, h2, h3, h4');
+      for (let i = 0; i < headings.length; i++) {
+        const h = headings[i];
+        if (h.children.length === 0 && /^Menu Set:\s*Waktu,\s*Aturan\s*&\s*Tampilan$/i.test((h.textContent || '').trim())) {
+          menuSetTitleEl = h;
+          break;
+        }
+      }
+
+      const card = (menuSetTitleEl && (menuSetTitleEl.closest('.card, .glass-card, .panel, section') || menuSetTitleEl.parentElement?.parentElement))
+        || (syncNowBtn && (syncNowBtn.closest('.card, .glass-card, .panel, section') || syncNowBtn.parentElement?.parentElement));
+
+      if (!card) return;
+      observedCard = card;
+
       let targetSubtitleEl = null;
       let syncHeadingEl = null;
       let syncStatusEl = null;
       let syncSuccessEl = null;
-      const toHideNodes = [];
+      let lastSuccessEl = null;
 
-      const headingsAndTexts = document.querySelectorAll('h1, h2, h3, h4, p, div, span, small, label');
-      for (let i = 0; i < headingsAndTexts.length; i++) {
-        const el = headingsAndTexts[i];
-        if (el.closest('#aksi-cek-backdrop, #quiz-banner-crop-bar')) continue;
+      const nodes = card.querySelectorAll('h1, h2, h3, h4, p, div, span, small, label');
+      for (let i = 0; i < nodes.length; i++) {
+        const el = nodes[i];
         if (el.children.length > 0 && !['H1', 'H2', 'H3', 'H4', 'P', 'DIV'].includes(el.tagName)) continue;
         const txt = (el.textContent || '').trim();
         if (!txt || txt.length > 180) continue;
 
-        if (!menuSetTitleEl && /^Menu Set:\s*Waktu,\s*Aturan\s*&\s*Tampilan$/i.test(txt) && el.children.length === 0) {
-          menuSetTitleEl = el;
-        } else if (el.children.length === 0 && txt.includes(OLD_SUB)) {
+        if (el.children.length === 0 && txt.includes(OLD_SUB)) {
           el.textContent = txt.replace(OLD_SUB, NEW_SUB);
           targetSubtitleEl = el;
         } else if (!targetSubtitleEl && el.children.length === 0 && txt.includes(NEW_SUB)) {
@@ -4200,23 +4214,18 @@ init();
           const cleaned = txt.replace(/Terhubung ke Pemadanan Server\s*\([^)]*\)/gi, 'Terhubung ke Pemadanan Server');
           if (txt !== cleaned) el.textContent = cleaned;
           syncStatusEl = el;
-        } else if (!syncSuccessEl && /^(Sync Berhasil|Syncing|Gagal Sync|Belum Sync)/i.test(txt) && el.children.length === 0) {
+        } else if (!syncSuccessEl && !el.classList.contains('v81-fallback-sync-line') && /^(Sync Berhasil|Syncing|Gagal Sync|Belum Sync)/i.test(txt) && el.children.length === 0) {
           syncSuccessEl = el;
-        } else if (/^Terakhir sukses:/i.test(txt) && el.children.length === 0) {
-          toHideNodes.push(el);
+        } else if (!lastSuccessEl && !el.classList.contains('v81-fallback-time-line') && /^Terakhir sukses:/i.test(txt) && el.children.length === 0) {
+          lastSuccessEl = el;
         }
       }
 
-      const syncNowBtn = Array.from(document.querySelectorAll('button')).find((b) =>
-        /Sinkronisasi Sekarang/i.test((b.textContent || '').trim())
-      );
-
+      // 1. Tombol Simpan Pengaturan sejajar dengan judul di desktop
       if (menuSetTitleEl) {
-        const cardContainer = menuSetTitleEl.closest('.card, .glass-card, .panel, section') || menuSetTitleEl.parentElement?.parentElement;
-        const saveBtn = cardContainer
-          ? Array.from(cardContainer.querySelectorAll('button')).find((b) => /Simpan Pengaturan/i.test((b.textContent || '').trim()))
-          : null;
-
+        const saveBtn = Array.from(card.querySelectorAll('button')).find((b) =>
+          /Simpan Pengaturan/i.test((b.textContent || '').trim())
+        );
         if (saveBtn) {
           menuSetTitleEl.classList.add('menu-set-title-node');
           saveBtn.classList.add('menu-set-save-top-btn');
@@ -4232,269 +4241,167 @@ init();
           const oldFooter = saveBtn.parentElement;
           if (saveBtn.parentElement !== headerRow) {
             headerRow.appendChild(saveBtn);
-            if (oldFooter && oldFooter !== cardContainer && oldFooter.children.length === 0 && !oldFooter.textContent.trim()) {
+            if (oldFooter && oldFooter !== card && oldFooter.children.length === 0 && !oldFooter.textContent.trim()) {
               oldFooter.remove();
             }
           }
         }
       }
 
-      if (!targetSubtitleEl || !syncHeadingEl) return;
+      // 2. Garis pembatas adaptif + Sinkronisasi Data Staff / Terhubung ke Pemadanan Server.
+      let syncWrapper = card.querySelector('#pemadanan-sync-info-group');
+      if (targetSubtitleEl && syncHeadingEl) {
+        syncHeadingEl.classList.add('pemadanan-sync-title-inline');
+        if (syncStatusEl) syncStatusEl.classList.add('pemadanan-sync-status-tight');
 
-      syncHeadingEl.classList.add('pemadanan-sync-title-inline');
-      if (syncStatusEl) syncStatusEl.classList.add('pemadanan-sync-status-tight');
+        if (!syncWrapper) {
+          syncWrapper = document.createElement('div');
+          syncWrapper.id = 'pemadanan-sync-info-group';
+        }
+        syncWrapper.className = 'pemadanan-sync-relocated';
 
-      let syncWrapper = document.querySelector('#pemadanan-sync-info-group');
-      if (!syncWrapper) {
-        syncWrapper = document.createElement('div');
-        syncWrapper.id = 'pemadanan-sync-info-group';
-      }
-      syncWrapper.className = 'pemadanan-sync-relocated';
+        if (syncHeadingEl.parentElement !== syncWrapper) syncWrapper.appendChild(syncHeadingEl);
+        if (syncStatusEl && syncStatusEl.parentElement !== syncWrapper) syncWrapper.appendChild(syncStatusEl);
 
-      if (syncHeadingEl.parentElement !== syncWrapper) syncWrapper.appendChild(syncHeadingEl);
-      if (syncStatusEl && syncStatusEl.parentElement !== syncWrapper) syncWrapper.appendChild(syncStatusEl);
+        let dividerWrap = card.querySelector('#pemadanan-adaptive-divider-wrap');
+        if (!dividerWrap) {
+          dividerWrap = document.createElement('div');
+          dividerWrap.id = 'pemadanan-adaptive-divider-wrap';
+          dividerWrap.innerHTML = '<span class="pemadanan-adaptive-divider-line"></span>';
+        }
+        dividerWrap.className = 'pemadanan-adaptive-divider-wrap';
 
-      let dividerWrap = document.querySelector('#pemadanan-adaptive-divider-wrap');
-      if (!dividerWrap) {
-        dividerWrap = document.createElement('div');
-        dividerWrap.id = 'pemadanan-adaptive-divider-wrap';
-        dividerWrap.innerHTML = '<span class="pemadanan-adaptive-divider-line"></span>';
-      }
-      dividerWrap.className = 'pemadanan-adaptive-divider-wrap';
+        if (targetSubtitleEl.nextElementSibling !== dividerWrap) {
+          targetSubtitleEl.insertAdjacentElement('afterend', dividerWrap);
+        }
 
-      if (targetSubtitleEl.nextElementSibling !== dividerWrap) {
-        targetSubtitleEl.insertAdjacentElement('afterend', dividerWrap);
-      }
+        const lineEl = dividerWrap.querySelector('.pemadanan-adaptive-divider-line');
+        const titleRect = syncHeadingEl.getBoundingClientRect();
+        if (lineEl && titleRect.width > 40) {
+          const nextW = `${Math.round(titleRect.width)}px`;
+          if (lineEl.style.getPropertyValue('--sync-title-w') !== nextW) {
+            lineEl.style.setProperty('--sync-title-w', nextW);
+          }
+        }
 
-      const lineEl = dividerWrap.querySelector('.pemadanan-adaptive-divider-line');
-      const titleRect = syncHeadingEl.getBoundingClientRect();
-      if (lineEl && titleRect.width > 40) {
-        const nextW = `${Math.round(titleRect.width)}px`;
-        if (lineEl.style.getPropertyValue('--sync-title-w') !== nextW) {
-          lineEl.style.setProperty('--sync-title-w', nextW);
+        if (dividerWrap.nextElementSibling !== syncWrapper) {
+          dividerWrap.insertAdjacentElement('afterend', syncWrapper);
         }
       }
 
-      if (dividerWrap.nextElementSibling !== syncWrapper) {
-        dividerWrap.insertAdjacentElement('afterend', syncWrapper);
-      }
-
-      let successGroup = document.querySelector('#pemadanan-sync-berhasil-box');
-      if (syncSuccessEl) {
-        if (!successGroup) {
-          successGroup = document.createElement('div');
-          successGroup.id = 'pemadanan-sync-berhasil-box';
-        }
-        successGroup.className = 'pemadanan-sync-berhasil-box';
-        if (syncSuccessEl.parentElement !== successGroup) successGroup.appendChild(syncSuccessEl);
-        if (syncWrapper.nextElementSibling !== successGroup) {
-          syncWrapper.insertAdjacentElement('afterend', successGroup);
-        }
-      }
-
-      for (let i = 0; i < toHideNodes.length; i++) {
-        toHideNodes[i].classList.add('pemadanan-hidden-node');
-      }
-
+      // 3. Baris Sync Berhasil (...) + Terakhir sukses: ... & tombol Sinkronisasi Sekarang (stack di mobile)
       if (syncNowBtn) {
-        let actionRow = document.querySelector('#pemadanan-sync-action-row');
-        if (!actionRow) {
-          actionRow = document.createElement('div');
-          actionRow.id = 'pemadanan-sync-action-row';
+        let pairRow = card.querySelector('#iphone-sync-inline-pair');
+        if (!pairRow) {
+          pairRow = document.createElement('div');
+          pairRow.id = 'iphone-sync-inline-pair';
         }
-        actionRow.className = 'pemadanan-sync-action-row';
+        pairRow.className = 'iphone-sync-inline-pair';
 
-        const anchorEl = successGroup || syncWrapper;
-        if (anchorEl.nextElementSibling !== actionRow) {
-          anchorEl.insertAdjacentElement('afterend', actionRow);
-        }
-        if (syncNowBtn.parentElement !== actionRow) {
-          actionRow.appendChild(syncNowBtn);
+        let metaCol = pairRow.querySelector('.iphone-sync-meta-col');
+        if (!metaCol) {
+          metaCol = document.createElement('div');
+          metaCol.className = 'iphone-sync-meta-col';
+          pairRow.appendChild(metaCol);
         }
 
-        const prefsPill = actionRow.querySelector('#prefs-inline-synced-pill');
-        if (prefsPill) prefsPill.remove();
+        [syncSuccessEl, lastSuccessEl].forEach((node) => {
+          if (!node) return;
+          node.classList.remove('pemadanan-hidden-node');
+          node.style.removeProperty('display');
+          node.style.removeProperty('visibility');
+          node.style.removeProperty('opacity');
+          if (node.parentElement !== metaCol) {
+            metaCol.appendChild(node);
+          }
+        });
+
+        // Pastikan urutan di dalam metaCol selalu: Sync Berhasil di atas, Terakhir sukses di bawah
+        if (syncSuccessEl && lastSuccessEl && syncSuccessEl.nextElementSibling !== lastSuccessEl) {
+          metaCol.appendChild(syncSuccessEl);
+          metaCol.appendChild(lastSuccessEl);
+        }
+
+        // Hapus fallback jika elemen asli sudah ada; jika belum dirender, tampilkan fallback dari cache teks
+        if (syncSuccessEl || lastSuccessEl) {
+          metaCol.querySelectorAll('.v81-fallback-sync-line, .v81-fallback-time-line').forEach((fb) => fb.remove());
+        } else if (!metaCol.textContent.trim()) {
+          const fullTxt = document.body.textContent || '';
+          const staffMatch = fullTxt.match(/(\d+\s*staff)/i);
+          const timeMatch = fullTxt.match(/(?:Terakhir sukses:|Synced\s*•)\s*([0-9]{2}[.:][0-9]{2}[.:][0-9]{2})/i);
+          const sLine = document.createElement('div');
+          sLine.className = 'v81-fallback-sync-line';
+          sLine.textContent = staffMatch ? `Sync Berhasil (${staffMatch[1]})` : 'Sync Berhasil';
+          metaCol.appendChild(sLine);
+          if (timeMatch) {
+            const tLine = document.createElement('div');
+            tLine.className = 'v81-fallback-time-line';
+            tLine.textContent = `Terakhir sukses: ${timeMatch[1]}`;
+            metaCol.appendChild(tLine);
+          }
+        }
+
+        if (syncNowBtn.parentElement !== pairRow) {
+          pairRow.appendChild(syncNowBtn);
+        }
+
+        const anchor = syncWrapper || targetSubtitleEl;
+        if (anchor && anchor.parentElement === card && anchor.nextElementSibling !== pairRow) {
+          anchor.insertAdjacentElement('afterend', pairRow);
+        } else if (!pairRow.parentElement) {
+          card.appendChild(pairRow);
+        }
+
+        // Bersihkan wadah lama yang sudah kosong
+        const oldBox = card.querySelector('#pemadanan-sync-berhasil-box');
+        if (oldBox && oldBox.children.length === 0) oldBox.remove();
+        const oldAction = card.querySelector('#pemadanan-sync-action-row');
+        if (oldAction && oldAction.children.length === 0) oldAction.remove();
       }
     } finally {
       isArranging = false;
-      if (obs && document.body) {
-        obs.observe(document.body, { childList: true, subtree: true });
+      if (cardObs && observedCard) {
+        cardObs.observe(observedCard, { childList: true, subtree: true, characterData: true });
       }
     }
   }
 
-  function scheduleArrange() {
+  function scheduleSyncPreferences() {
     if (isArranging || isPinOrModalActive() || rafId) return;
     rafId = requestAnimationFrame(() => {
       rafId = null;
-      arrangePreferencesHeaderAndSync();
+      syncPreferencesUnified();
     });
   }
 
-  obs = new MutationObserver(() => scheduleArrange());
+  cardObs = new MutationObserver(() => scheduleSyncPreferences());
 
-  // Saat mengetik di input PIN/sandi, tunda arrangement agar input 1234 langsung responsif
   document.addEventListener('focusin', (e) => {
-    if (e.target instanceof HTMLInputElement) {
-      if (rafId) {
-        cancelAnimationFrame(rafId);
-        rafId = null;
-      }
+    if (e.target instanceof HTMLInputElement && rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
     }
   }, true);
-
-  document.addEventListener('focusout', () => {
-    setTimeout(() => {
-      if (!isPinOrModalActive()) scheduleArrange();
-    }, 150);
-  }, true);
-
-  function initV77() {
-    arrangePreferencesHeaderAndSync();
-    setTimeout(arrangePreferencesHeaderAndSync, 450);
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initV77);
-  } else {
-    initV77();
-  }
-})();
-// --- V77 FAST PIN-SAFE PREFERENCES SYNC END ---
-
-
-
-
-
-// --- V79 RESTORE & ALIGN SYNC STATUS PAIR START ---
-(() => {
-  let isPairing = false;
-  let pairTimer = null;
-
-  function isPinOrModalActive() {
-    const active = document.activeElement;
-    if (active && active.tagName === 'INPUT') {
-      const info = `${active.id || ''} ${active.name || ''} ${active.placeholder || ''} ${active.type || ''}`.toLowerCase();
-      if (/pin|sandi|password|passcode|auth|login|unlock/.test(info) || active.type === 'password') {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  function restoreAndAlignSyncPair() {
-    if (isPairing || isPinOrModalActive()) return;
-    isPairing = true;
-
-    try {
-      const syncBtn = Array.from(document.querySelectorAll('button')).find((b) =>
-        /Sinkronisasi Sekarang/i.test((b.textContent || '').trim())
-      );
-      if (!syncBtn) return;
-
-      const card = syncBtn.closest('.card, .glass-card, .panel, section') || syncBtn.parentElement?.parentElement;
-      if (!card) return;
-
-      let syncSuccessEl = null;
-      let lastSuccessEl = null;
-
-      card.querySelectorAll('p, div, span, small, label').forEach((el) => {
-        if (el.children.length > 0 && !['P', 'DIV'].includes(el.tagName)) return;
-        const txt = (el.textContent || '').trim();
-        if (!txt || txt.length > 140) return;
-
-        if (!syncSuccessEl && /^(Sync Berhasil|Syncing|Gagal Sync|Belum Sync)/i.test(txt) && el.children.length === 0) {
-          syncSuccessEl = el;
-        } else if (!lastSuccessEl && /^Terakhir sukses:/i.test(txt) && el.children.length === 0) {
-          lastSuccessEl = el;
-        }
-      });
-
-      let pairRow = card.querySelector('#iphone-sync-inline-pair');
-      if (!pairRow) {
-        pairRow = document.createElement('div');
-        pairRow.id = 'iphone-sync-inline-pair';
-      }
-      pairRow.className = 'iphone-sync-inline-pair';
-
-      let metaCol = pairRow.querySelector('.iphone-sync-meta-col');
-      if (!metaCol) {
-        metaCol = document.createElement('div');
-        metaCol.className = 'iphone-sync-meta-col';
-        pairRow.appendChild(metaCol);
-      }
-
-      [syncSuccessEl, lastSuccessEl].forEach((node) => {
-        if (!node) return;
-        node.classList.remove('pemadanan-hidden-node');
-        node.style.removeProperty('display');
-        node.style.removeProperty('visibility');
-        node.style.removeProperty('opacity');
-        if (node.parentElement !== metaCol) {
-          metaCol.appendChild(node);
-        }
-      });
-
-      // Fallback jika elemen teks belum dirender saat pertama kali buka: baca status dari teks kartu/server jika ada
-      if (!metaCol.textContent.trim()) {
-        const cardText = (card.textContent || '');
-        const countMatch = cardText.match(/(\d+\s*staff)/i);
-        const timeMatch = cardText.match(/Terakhir sukses:\s*([0-9.:]+)/i);
-        const sLine = document.createElement('div');
-        sLine.className = 'v79-fallback-sync-line';
-        sLine.textContent = countMatch ? `Sync Berhasil (${countMatch[1]})` : 'Sync Berhasil';
-        metaCol.appendChild(sLine);
-        if (timeMatch) {
-          const tLine = document.createElement('div');
-          tLine.className = 'v79-fallback-time-line';
-          tLine.textContent = `Terakhir sukses: ${timeMatch[1]}`;
-          metaCol.appendChild(tLine);
-        }
-      } else {
-        metaCol.querySelectorAll('.v79-fallback-sync-line, .v79-fallback-time-line').forEach((fb) => fb.remove());
-      }
-
-      if (syncBtn.parentElement !== pairRow) {
-        pairRow.appendChild(syncBtn);
-      }
-
-      const anchor = card.querySelector('#pemadanan-sync-info-group') || card.querySelector('.pemadanan-sync-relocated');
-      if (anchor && anchor.parentElement === card && anchor.nextElementSibling !== pairRow) {
-        anchor.insertAdjacentElement('afterend', pairRow);
-      } else if (pairRow.parentElement !== card) {
-        card.appendChild(pairRow);
-      }
-    } finally {
-      isPairing = false;
-    }
-  }
-
-  function scheduleRestorePair() {
-    if (pairTimer) clearTimeout(pairTimer);
-    pairTimer = setTimeout(() => {
-      pairTimer = null;
-      restoreAndAlignSyncPair();
-    }, 160);
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => {
-      restoreAndAlignSyncPair();
-      setTimeout(restoreAndAlignSyncPair, 450);
-      setTimeout(restoreAndAlignSyncPair, 1200);
-    });
-  } else {
-    restoreAndAlignSyncPair();
-    setTimeout(restoreAndAlignSyncPair, 450);
-    setTimeout(restoreAndAlignSyncPair, 1200);
-  }
 
   document.addEventListener('click', (e) => {
     if (e.target instanceof Element && e.target.closest('button, [role="tab"]')) {
-      scheduleRestorePair();
+      setTimeout(scheduleSyncPreferences, 120);
+      setTimeout(scheduleSyncPreferences, 700);
     }
   });
+
+  function initV81() {
+    syncPreferencesUnified();
+    setTimeout(syncPreferencesUnified, 400);
+    setTimeout(syncPreferencesUnified, 1200);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initV81);
+  } else {
+    initV81();
+  }
 })();
-// --- V79 RESTORE & ALIGN SYNC STATUS PAIR END ---
+// --- V81 UNIFIED GLITCH-FREE PREFERENCES SYNC END ---
 
 })();
