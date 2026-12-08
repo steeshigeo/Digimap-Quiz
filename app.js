@@ -4128,7 +4128,9 @@ init();
 
 
 
-// --- V72 ORDERED SYNC STACK START ---
+
+
+// --- V73 TIGHT SYNC STACK START ---
 (() => {
   const OLD_SUB = 'Atur timer pengerjaan, jadwal buka/tutup, syarat wajib Pre-Test sebelum Post-Test, dan sinkronisasi data Recap';
   const NEW_SUB = 'Atur timer pengerjaan, jadwal buka/tutup, syarat wajib Pre-Test sebelum Post-Test, dan sinkronisasi data pemadanan';
@@ -4184,7 +4186,6 @@ init();
       /Sinkronisasi Sekarang/i.test((b.textContent || '').trim())
     );
 
-    // Tombol "Simpan Pengaturan" sejajar lurus dengan judul "Menu Set: Waktu, Aturan & Tampilan"
     if (menuSetTitleEl) {
       const cardContainer = menuSetTitleEl.closest('.card, .glass-card, .panel, section') || menuSetTitleEl.parentElement?.parentElement;
       const saveBtn = cardContainer
@@ -4226,7 +4227,6 @@ init();
     if (!syncWrapper || syncWrapper.contains(targetSubtitleEl)) return;
     syncWrapper.classList.add('pemadanan-sync-relocated');
 
-    // Garis pembatas adaptif di bawah subjudul
     let dividerWrap = targetSubtitleEl.nextElementSibling;
     if (!dividerWrap || !dividerWrap.classList.contains('pemadanan-adaptive-divider-wrap')) {
       dividerWrap = document.querySelector('.pemadanan-adaptive-divider-wrap');
@@ -4244,40 +4244,31 @@ init();
       lineEl.style.setProperty('--sync-title-w', `${Math.round(titleRect.width)}px`);
     }
 
-    // Urutan 1: Sinkronisasi Data Staff / Terhubung ke Pemadanan Server.
+    // 1. Sinkronisasi Data Staff & Terhubung ke Pemadanan Server.
     if (dividerWrap.nextElementSibling !== syncWrapper) {
       dividerWrap.insertAdjacentElement('afterend', syncWrapper);
     }
 
-    // Urutan 2: Sync Berhasil (...) / Terakhir sukses: ...
-    let successGroup = null;
-    if (syncSuccessEl) {
-      const parentOfSuccess = syncSuccessEl.parentElement;
-      if (
-        parentOfSuccess &&
-        lastSuccessEl &&
-        parentOfSuccess.contains(lastSuccessEl) &&
-        !parentOfSuccess.contains(syncWrapper) &&
-        !parentOfSuccess.querySelector('input, select, button')
-      ) {
-        successGroup = parentOfSuccess;
-      } else {
-        successGroup = document.querySelector('#pemadanan-sync-berhasil-box');
-        if (!successGroup) {
-          successGroup = document.createElement('div');
-          successGroup.id = 'pemadanan-sync-berhasil-box';
-        }
-        if (syncSuccessEl.parentElement !== successGroup) successGroup.appendChild(syncSuccessEl);
-        if (lastSuccessEl && lastSuccessEl.parentElement !== successGroup) successGroup.appendChild(lastSuccessEl);
+    // 2. Stack Sync Berhasil (...) & Terakhir sukses: ... tepat di bawah syncWrapper
+    let successGroup = document.querySelector('#pemadanan-sync-berhasil-box');
+    if (syncSuccessEl || lastSuccessEl) {
+      if (!successGroup) {
+        successGroup = document.createElement('div');
+        successGroup.id = 'pemadanan-sync-berhasil-box';
       }
-
+      if (syncSuccessEl && syncSuccessEl.parentElement !== successGroup) {
+        successGroup.appendChild(syncSuccessEl);
+      }
+      if (lastSuccessEl && lastSuccessEl.parentElement !== successGroup) {
+        successGroup.appendChild(lastSuccessEl);
+      }
       successGroup.classList.add('pemadanan-sync-berhasil-box');
       if (syncWrapper.nextElementSibling !== successGroup) {
         syncWrapper.insertAdjacentElement('afterend', successGroup);
       }
     }
 
-    // Urutan 3: Tombol "Sinkronisasi Sekarang" + kapsul "Synced • ..." sejajar di sebelah kanannya
+    // 3. Baris tombol Sinkronisasi Sekarang + kapsul Synced • ... di bawahnya
     if (syncNowBtn) {
       let actionRow = document.querySelector('#pemadanan-sync-action-row');
       if (!actionRow) {
@@ -4294,7 +4285,6 @@ init();
         actionRow.appendChild(syncNowBtn);
       }
 
-      // Cari pill status Synced (yang bukan pill di header tab Hasil & Rekap)
       const allSyncPills = Array.from(document.querySelectorAll('.synced-capsule-box, span, div, small')).filter((el) => {
         if (el.tagName === 'BUTTON' || el.closest('button')) return false;
         if (el.querySelector('button, input, select, table')) return false;
@@ -4309,7 +4299,6 @@ init();
 
       let prefsSyncPill = allSyncPills.find((el) => !recapToolbar || !recapToolbar.contains(el));
 
-      // Jika hanya ada 1 pill global di DOM, buat cerminan sinkronnya di samping tombol Sinkronisasi Sekarang agar Recap tetap punya pill
       if (!prefsSyncPill && allSyncPills.length > 0) {
         const sourcePill = allSyncPills[0];
         prefsSyncPill = document.querySelector('#prefs-inline-synced-pill');
@@ -4341,7 +4330,6 @@ init();
         if (prefsSyncPill.parentElement !== actionRow) {
           actionRow.appendChild(prefsSyncPill);
         }
-        // Pastikan urutan selalu: tombol Sinkronisasi Sekarang di kiri, kapsul Synced di sebelah kanannya
         if (actionRow.firstElementChild !== syncNowBtn) {
           actionRow.insertBefore(syncNowBtn, actionRow.firstElementChild);
         }
@@ -4354,7 +4342,7 @@ init();
 
   const obs = new MutationObserver(() => arrangePreferencesHeaderAndSync());
 
-  function initV72() {
+  function initV73() {
     arrangePreferencesHeaderAndSync();
     obs.observe(document.body, { childList: true, subtree: true, characterData: true });
     window.addEventListener('resize', arrangePreferencesHeaderAndSync);
@@ -4363,11 +4351,11 @@ init();
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initV72);
+    document.addEventListener('DOMContentLoaded', initV73);
   } else {
-    initV72();
+    initV73();
   }
 })();
-// --- V72 ORDERED SYNC STACK END ---
+// --- V73 TIGHT SYNC STACK END ---
 
 })();
