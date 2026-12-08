@@ -1,14 +1,23 @@
 (() => {
   'use strict';
 
-  const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbwZkme6u-vbdD_W6I3uR9AUHbx3peKIuu3yDG_59noP281AEOCQ7_J761S_keCEAj4fqA/exec';
+  const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbwZkne6u-vbdD_w5I3uR9AUHbx3peKIuu3yDG_59noP28lAEOCQ7_J761S_keCEAj4fqA/exec';
 
   function getGasUrl() {
     try {
-      const rawCfg = localStorage.getItem('digimap_quiz_config') || localStorage.getItem('kuis_config');
-      if (rawCfg) {
-        const parsed = JSON.parse(rawCfg);
-        if (parsed && parsed.gasUrl) return parsed.gasUrl;
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        const raw = localStorage.getItem(k);
+        if (raw && raw.includes('script.google.com/macros/s/')) {
+          try {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed.gasUrl === 'string' && parsed.gasUrl.includes('script.google.com')) {
+              return parsed.gasUrl;
+            }
+          } catch (_) {
+            if (raw.startsWith('https://script.google.com/')) return raw.trim();
+          }
+        }
       }
     } catch (_) {}
     return DEFAULT_GAS_URL;
@@ -315,7 +324,7 @@
       statusPill.innerHTML = '<span>Online</span>';
       countPill.textContent = `${store.participants.length} Staff Recap`;
     } else {
-      statusPill.innerHTML = '<span>Offline / Recap Kosong</span>';
+      statusPill.innerHTML = '<span>Offline / Cek Deploy GAS</span>';
       countPill.textContent = '0 Staff Recap';
     }
 
