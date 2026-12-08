@@ -1,11 +1,7 @@
 (() => {
   'use strict';
 
-  const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbwZkne6u-vbdD_w5I3uR9AUHbx3peKIuu3yDG_59noP28lAEOCQ7_J761S_keCEAj4fqA/exec';
-
-  function getGasUrl() {
-    return 'https://script.google.com/macros/s/AKfycbwZkne6u-vbdD_w5I3uR9AUHbx3peKIuu3yDG_59noP28lAEOCQ7_J761S_keCEAj4fqA/exec';
-  }
+  const GAS_URL = 'https://script.google.com/macros/s/AKfycbwZkne6u-vbdD_w5I3uR9AUHbx3peKIuu3yDG_59noP28lAEOCQ7_J761S_keCEAj4fqA/exec';
 
   function esc(str) {
     return String(str == null ? '' : str)
@@ -41,7 +37,7 @@
     try {
       const [y, m, d] = isoDate.split('-').map(Number);
       const dt = new Date(y, (m || 1) - 1, d || 1);
-      return dt.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+      return dt.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
     } catch (_) {
       return isoDate;
     }
@@ -63,27 +59,28 @@
     submissions: [],
     attendances: [],
     loaded: false,
-    loading: false
+    loading: false,
+    lastError: ''
   };
+
+  async function safeFetchJson(endpoint) {
+    const res = await fetch(endpoint, { method: 'GET', redirect: 'follow' });
+    const text = await res.text();
+    return JSON.parse(text);
+  }
 
   async function loadAllServerData(force = false) {
     if (store.loading) return;
     if (store.loaded && !force) return;
     store.loading = true;
-    const url = getGasUrl();
     try {
-      const safeFetchJson = async (endpoint) => {
-        const res = await fetch(endpoint, { method: 'GET', redirect: 'follow' });
-        const text = await res.text();
-        return JSON.parse(text);
-      };
       const [recapRes, initRes, attRes] = await Promise.all([
-        safeFetchJson(`${url}?action=recap`).catch((e) => ({ ok: false, error: e.message })),
-        safeFetchJson(`${url}?action=init`).catch((e) => ({ ok: false, error: e.message })),
-        safeFetchJson(`${url}?action=attendance`).catch((e) => ({ ok: false, error: e.message }))
+        safeFetchJson(`${GAS_URL}?action=recap`).catch((e) => ({ ok: false, error: e.message })),
+        safeFetchJson(`${GAS_URL}?action=init`).catch((e) => ({ ok: false, error: e.message })),
+        safeFetchJson(`${GAS_URL}?action=attendance`).catch((e) => ({ ok: false, error: e.message }))
       ]);
-      store.lastError = (recapRes && recapRes.error) || '';
 
+      store.lastError = (recapRes && recapRes.error) || '';
       if (recapRes && recapRes.ok && Array.isArray(recapRes.participants)) {
         store.participants = recapRes.participants;
       }
@@ -101,193 +98,167 @@
   }
 
   // =========================================================================
-  // MODE 1: LINK KHUSUS STAFF (?mode=absensi) - IDENTIK 100% DENGAN ?mode=staff
+  // MODE 1: LINK KHUSUS STAFF (?mode=absensi) - MEMAKAI SHELL & BENTO ASLI QUIZ
   // =========================================================================
   async function renderStandaloneAbsensiMode() {
-    document.title = 'Absensi Training Digimap';
+    document.title = 'Absensi Training Digimap Staff';
     document.body.classList.add('student-only');
 
-    // Sembunyikan shell kuis lama agar tidak bentrok ID, tetap pertahankan tema aktif
-    const oldApp = document.getElementById('app');
-    if (oldApp) oldApp.style.display = 'none';
+    // Gunakan #app & #topbar asli agar lebar, margin, dan gaya header 100% identik dengan ?mode=staff
+    const topbarTitle = document.getElementById('topbar-title');
+    if (topbarTitle) topbarTitle.textContent = 'Absensi Training Digimap Staff';
 
-    let root = document.getElementById('absensi-app');
-    if (!root) {
-      root = document.createElement('div');
-      root.id = 'absensi-app';
-      root.className = 'app-shell';
-      document.body.appendChild(root);
-    }
+    const topbarSub = document.querySelector('#topbar .brand p');
+    if (topbarSub) topbarSub.textContent = 'Portal Kehadiran & Pemadanan Data Training Staff';
 
+    // Sembunyikan nav tabs, timer bar, dan section quiz asli tanpa menghapus elemennya
+    ['nav-tabs', 'timer-bar', 'session-manager-bar', 'tab-form', 'tab-builder', 'tab-settings', 'tab-results'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.style.display = 'none';
+    });
+
+    const mainWrap = document.querySelector('main.main-wrap') || document.getElementById('app') || document.body;
     const sessionParam = new URLSearchParams(window.location.search).get('session') || '';
 
-    root.innerHTML = `
-      <!-- Hub Header (Persis seperti ?mode=staff) -->
-      <header class="glass-header" id="abs-topbar">
-        <div class="brand">
-          <h1>Absensi Training Digimap Staff</h1>
-          <p>Portal Kehadiran &amp; Pemadanan Data Training Staff</p>
-        </div>
-
-        <div class="header-actions">
-          <div class="status-pill" id="abs-hub-status-pill">
-            <span>Memuat...</span>
-          </div>
-          <button class="btn-theme" id="abs-btn-theme-toggle" type="button" title="Ganti Tema Terang / Gelap" aria-label="Ganti Tema">
-            <svg class="ui-icon i-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
-            <svg class="ui-icon i-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
-          </button>
-        </div>
-      </header>
-
-      <!-- Main Container (Persis seperti ?mode=staff) -->
-      <main class="main-wrap">
-        <section class="tab-panel active">
-          <div class="form-column">
-
-            <!-- Hero Attendance Header Card -->
-            <div class="panel-card header-card">
-              <div class="quiz-mode-row">
-                <div class="mode-pills" role="tablist" aria-label="Status Kehadiran">
-                  <button type="button" class="mode-pill active" id="abs-pill-reg" data-remedial="Tidak">
-                    <svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="16 11 18 13 22 9"/></svg>
-                    <span>Regular Class</span>
-                  </button>
-                  <button type="button" class="mode-pill" id="abs-pill-rem" data-remedial="Ya">
-                    <svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
-                    <span>Remedial</span>
-                  </button>
-                </div>
-
-                <span class="question-count-pill" id="abs-recap-count-pill">0 Staff Recap</span>
-              </div>
-
-              <h2 class="form-title" id="abs-hero-title">Form Absensi Training Staff</h2>
-              <p class="form-desc" id="abs-hero-desc">Pilih nama Anda dari daftar pemadanan server (Recap), lalu lengkapi detail materi dan trainer sebelum mengirim absensi.</p>
-              <div class="form-info-chips" id="abs-info-chips">
-                <span class="info-chip">${esc(formatDateIndo(todayIso()))}</span>
-                <span class="info-chip" id="abs-chip-remedial">Status: Regular (Tidak Remedial)</span>
-              </div>
-            </div>
-
-            <!-- Staff Lookup & Auto-Fill Card (Persis seperti ?mode=staff) -->
-            <div class="panel-card" id="abs-participant-card">
-              <div class="field-header">
-                <label for="abs-name-search-input" class="field-label">
-                  Identitas Staff <span class="req">*</span>
-                </label>
-                <span class="field-hint">Ketik nama lengkap atau NIK Anda, lalu pilih nama yang muncul untuk mengisi detail secara otomatis.</span>
-              </div>
-
-              <div class="autocomplete-wrap" id="abs-autocomplete-wrap">
-                <div class="search-input-box">
-                  <span class="search-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                  </span>
-                  <input
-                    type="text"
-                    id="abs-name-search-input"
-                    class="search-box search-input"
-                    placeholder="Ketik nama lengkap Anda (mis. Riad Solihin, Heni Afriani)..."
-                    autocomplete="off"
-                    role="combobox"
-                    aria-expanded="false"
-                    aria-controls="abs-suggest-dropdown"
-                  />
-                  <button type="button" class="clear-search-btn hidden" id="abs-btn-clear-participant" title="Ganti Nama" aria-label="Hapus Pilihan">
-                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                  </button>
-                </div>
-
-                <div class="suggest-dropdown hidden" id="abs-suggest-dropdown" role="listbox"></div>
-              </div>
-
-              <!-- Auto-Filled Details Bento Grid (Persis seperti ?mode=staff) -->
-              <div class="autofill-panel hidden" id="abs-autofill-panel">
-                <div class="autofill-header">
-                  <div class="autofill-title-group">
-                    <span class="autofill-avatar" id="abs-autofill-avatar">ST</span>
-                    <div>
-                      <div class="autofill-title" id="abs-autofill-hero-name">Nama Staff</div>
-                      <div class="autofill-sub" id="abs-autofill-source-badge">Detail Staff • Pemadanan Server (Recap)</div>
-                    </div>
-                  </div>
-                  <button type="button" class="btn btn-glass btn-xs" id="abs-btn-change-name">
-                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
-                    <span>Ganti Nama</span>
-                  </button>
-                </div>
-
-                <div class="autofill-grid" id="abs-autofill-grid"></div>
-              </div>
-            </div>
-
-            <!-- Form Detail Absensi (Materi, Trainer Name, Remedial) -->
-            <form id="abs-attendance-form" class="panel-card" novalidate>
-              <div class="field-header">
-                <label class="field-label">Detail Sesi &amp; Kehadiran <span class="req">*</span></label>
-                <span class="field-hint">Lengkapi materi training, nama trainer, dan status remedial Anda.</span>
-              </div>
-
-              <div class="abs-extra-grid">
-                <div class="abs-extra-field" style="grid-column: 1 / -1;">
-                  <label for="abs-materi-input" class="field-label">Materi <span class="req">*</span></label>
-                  <input type="text" id="abs-materi-input" class="std-input" list="abs-materi-datalist" placeholder="Pilih atau ketik judul materi training..." required />
-                  <datalist id="abs-materi-datalist"></datalist>
-                </div>
-
-                <div class="abs-extra-field">
-                  <label for="abs-trainer-input" class="field-label">Trainer Name <span class="req">*</span></label>
-                  <input type="text" id="abs-trainer-input" class="std-input" placeholder="Masukkan nama trainer..." required />
-                </div>
-
-                <div class="abs-extra-field">
-                  <label for="abs-remedial-select" class="field-label">Remedial <span class="req">*</span></label>
-                  <select id="abs-remedial-select" class="std-input" required>
-                    <option value="Tidak">Tidak (Regular)</option>
-                    <option value="Ya">Ya (Remedial)</option>
-                  </select>
-                </div>
-              </div>
-
-              <div class="form-submit-row">
-                <button type="submit" class="btn btn-accent btn-lg" id="abs-btn-submit">
-                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-                  <span>Kirim Absensi</span>
-                </button>
-                <button type="button" class="btn btn-ghost" id="abs-btn-reset">
-                  Kosongkan pilihan
-                </button>
-              </div>
-            </form>
-
-            <!-- Submission Result Card (Persis seperti ?mode=staff) -->
-            <div id="abs-result-card" class="panel-card hidden">
-              <div id="abs-result-card-body"></div>
-            </div>
-
-          </div>
-        </section>
-      </main>
-    `;
-
-    // Sinkronkan tombol theme toggle dengan mekanisme tema bawaan
-    const themeBtn = document.getElementById('abs-btn-theme-toggle');
-    if (themeBtn) {
-      themeBtn.addEventListener('click', () => {
-        const origThemeBtn = document.getElementById('btn-theme-toggle');
-        if (origThemeBtn) {
-          origThemeBtn.click();
-        } else {
-          const isLight = document.documentElement.getAttribute('data-theme') === 'light';
-          document.documentElement.setAttribute('data-theme', isLight ? 'dark' : 'light');
-        }
-      });
+    let absSection = document.getElementById('tab-absensi');
+    if (!absSection) {
+      absSection = document.createElement('section');
+      absSection.id = 'tab-absensi';
+      absSection.className = 'tab-panel active';
+      mainWrap.appendChild(absSection);
     }
+
+    absSection.innerHTML = `
+      <div class="form-column">
+
+        <!-- Hero Attendance Header Card (Persis seperti Form Quiz) -->
+        <div class="panel-card header-card">
+          <div class="quiz-mode-row">
+            <div class="mode-pills" role="tablist" aria-label="Jenis Kehadiran">
+              <button type="button" class="mode-pill active" id="abs-pill-reg" data-remedial="Tidak">
+                <svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="16 11 18 13 22 9"/></svg>
+                <span>Regular Class</span>
+              </button>
+              <button type="button" class="mode-pill" id="abs-pill-rem" data-remedial="Ya">
+                <svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+                <span>Remedial</span>
+              </button>
+            </div>
+
+            <span class="question-count-pill" id="abs-recap-count-pill">Memuat Recap...</span>
+          </div>
+
+          <h2 class="form-title">Form Absensi Training Staff</h2>
+          <p class="form-desc">Lengkapi identitas Anda dengan mengetik nama lengkap pada kolom pencarian di bawah. Data store, NIK, dan atasan akan terisi otomatis. Setelah absen, lanjutkan pengerjaan Pre-Test &amp; Post-Test sesuai arahan trainer.</p>
+          <div class="form-info-chips">
+            <span class="info-chip">Tanggal: ${esc(formatDateIndo(todayIso()))}</span>
+            <span class="info-chip" id="abs-chip-remedial">Status: Regular (Tidak Remedial)</span>
+            <span class="info-chip">Auto-Sync Pemadanan Server</span>
+          </div>
+        </div>
+
+        <!-- Staff Lookup & Auto-Fill Bento Card (Persis 100% dengan Form Quiz) -->
+        <div class="panel-card" id="abs-participant-card">
+          <div class="field-header">
+            <label for="abs-name-search-input" class="field-label">
+              Identitas Staff <span class="req">*</span>
+            </label>
+            <span class="field-hint">Ketik nama lengkap Anda, lalu pilih nama yang muncul untuk mengisi detail secara otomatis.</span>
+          </div>
+
+          <div class="autocomplete-wrap" id="abs-autocomplete-wrap">
+            <div class="search-input-box">
+              <span class="search-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              </span>
+              <input
+                type="text"
+                id="abs-name-search-input"
+                class="search-box search-input"
+                placeholder="Ketik nama lengkap Anda (mis. Riad Solihin, Heni Afriani)..."
+                autocomplete="off"
+                role="combobox"
+                aria-expanded="false"
+                aria-controls="abs-suggest-dropdown"
+              />
+              <button type="button" class="clear-search-btn hidden" id="abs-btn-clear-participant" title="Ganti Nama" aria-label="Hapus Pilihan">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+            </div>
+
+            <div class="suggest-dropdown hidden" id="abs-suggest-dropdown" role="listbox"></div>
+          </div>
+
+          <!-- Auto-Filled Details Bento Grid (Memakai detail-field & span-2 asli app.js) -->
+          <div class="autofill-panel hidden" id="abs-autofill-panel">
+            <div class="autofill-header">
+              <div class="autofill-title-group">
+                <span class="autofill-avatar" id="abs-autofill-avatar">ST</span>
+                <div>
+                  <div class="autofill-title" id="abs-autofill-hero-name">Nama Staff</div>
+                  <div class="autofill-sub">Detail Staff</div>
+                </div>
+              </div>
+              <button type="button" class="btn btn-glass btn-xs" id="abs-btn-change-name">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+                <span>Ganti Nama</span>
+              </button>
+            </div>
+
+            <div class="autofill-grid" id="abs-autofill-grid"></div>
+          </div>
+        </div>
+
+        <!-- Form Detail Absensi (Materi, Trainer Name, Remedial) -->
+        <form id="abs-attendance-form" class="panel-card" novalidate>
+          <div class="field-header">
+            <label class="field-label">Detail Materi &amp; Kehadiran <span class="req">*</span></label>
+            <span class="field-hint">Lengkapi materi training, nama trainer, dan status remedial Anda.</span>
+          </div>
+
+          <div class="abs-extra-grid">
+            <div class="abs-extra-field" style="grid-column: 1 / -1;">
+              <label for="abs-materi-input" class="field-label">Materi <span class="req">*</span></label>
+              <input type="text" id="abs-materi-input" class="std-input" list="abs-materi-datalist" placeholder="Pilih atau ketik judul materi training..." required />
+              <datalist id="abs-materi-datalist"></datalist>
+            </div>
+
+            <div class="abs-extra-field">
+              <label for="abs-trainer-input" class="field-label">Trainer Name <span class="req">*</span></label>
+              <input type="text" id="abs-trainer-input" class="std-input" placeholder="Masukkan nama trainer..." required />
+            </div>
+
+            <div class="abs-extra-field">
+              <label for="abs-remedial-select" class="field-label">Remedial <span class="req">*</span></label>
+              <select id="abs-remedial-select" class="std-input" required>
+                <option value="Tidak">Tidak (Regular)</option>
+                <option value="Ya">Ya (Remedial)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-submit-row">
+            <button type="submit" class="btn btn-accent btn-lg" id="abs-btn-submit">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+              <span>Kirim Absensi</span>
+            </button>
+            <button type="button" class="btn btn-ghost" id="abs-btn-reset">
+              Kosongkan pilihan
+            </button>
+          </div>
+        </form>
+
+        <!-- Submission Result Card -->
+        <div id="abs-result-card" class="panel-card hidden">
+          <div id="abs-result-card-body"></div>
+        </div>
+
+      </div>
+    `;
 
     await loadAllServerData(true);
 
-    const statusPill = document.getElementById('abs-hub-status-pill');
+    const statusPill = document.getElementById('hub-status-pill');
     const countPill = document.getElementById('abs-recap-count-pill');
     const searchInput = document.getElementById('abs-name-search-input');
     const clearBtn = document.getElementById('abs-btn-clear-participant');
@@ -311,14 +282,13 @@
     const resultBody = document.getElementById('abs-result-card-body');
 
     if (store.participants.length > 0) {
-      statusPill.innerHTML = '<span>Online</span>';
+      if (statusPill) statusPill.innerHTML = '<span>Online</span>';
       countPill.textContent = `${store.participants.length} Staff Recap`;
     } else {
-      statusPill.innerHTML = `<span>Offline${store.lastError ? ': ' + esc(store.lastError) : ''}</span>`;
+      if (statusPill) statusPill.innerHTML = `<span>Offline${store.lastError ? ': ' + esc(store.lastError) : ''}</span>`;
       countPill.textContent = '0 Staff Recap';
     }
 
-    // Isi pilihan materi dari Quiz_Sessions (jika URL membawa ?session=..., otomatis pilih materi sesi tersebut)
     const sessionTitles = [];
     store.sessions.forEach((s) => {
       const t = (s.config && s.config.title) || s.title;
@@ -336,7 +306,6 @@
       materiInput.value = sessionTitles[0];
     }
 
-    // Sinkronkan pill Regular / Remedial di hero card dengan dropdown Remedial
     function syncRemedialUI(val) {
       const isRem = val === 'Ya';
       remedialSelect.value = isRem ? 'Ya' : 'Tidak';
@@ -364,22 +333,26 @@
       autofillAvatar.textContent = getInitials(p.nama);
       autofillHeroName.textContent = p.nama;
 
-      const metaItems = [
-        { label: 'NIK', value: p.nik || '-' },
-        { label: 'Store', value: p.store || '-' },
-        { label: 'Type Store', value: p.typeStore || '-' },
-        { label: 'Posisi', value: p.positions || '-' },
-        { label: 'SEED Email', value: p.seedEmail || '-' },
-        { label: 'Trainer HO', value: p.trainerHo || '-' },
-        { label: 'Area Manager (AM)', value: p.am || '-' },
-        { label: 'Regional Head (RH)', value: p.rh || '-' },
-        { label: 'Region', value: [p.subRegion, p.region].filter(Boolean).join(' • ') || '-' }
+      // Susunan fields & bento card persis 100% seperti Form Quiz (app.js)
+      const fields = [
+        { label: 'Nama Lengkap', val: p.nama || '-', span2: false },
+        { label: 'NIK', val: p.nik || '-', span2: false },
+        { label: 'Positions', val: p.positions || '-', span2: false },
+        { label: 'Store', val: p.store || '-', span2: true },
+        { label: 'Type Store', val: p.typeStore || '-', span2: false },
+        { label: 'Work Experience', val: p.workExperience || '-', span2: false },
+        { label: 'SEED Registered Email', val: p.seedEmail || '-', span2: true },
+        { label: 'Trainer HO', val: p.trainerHo || '-', span2: false },
+        { label: 'AM', val: p.am || '-', span2: false },
+        { label: 'RH', val: p.rh || '-', span2: false },
+        { label: 'Sub Region', val: p.subRegion || '-', span2: false },
+        { label: 'Region', val: p.region || '-', span2: true }
       ];
 
-      autofillGrid.innerHTML = metaItems.map((m) => `
-        <div class="autofill-item">
-          <div class="autofill-k">${esc(m.label)}</div>
-          <div class="autofill-v">${esc(m.value)}</div>
+      autofillGrid.innerHTML = fields.map((f) => `
+        <div class="detail-field ${f.span2 ? 'span-2' : ''}">
+          <div class="detail-field-label">${esc(f.label)}</div>
+          <div class="detail-field-val">${esc(f.val)}</div>
         </div>
       `).join('');
 
@@ -534,7 +507,7 @@
       };
 
       try {
-        const res = await fetch(getGasUrl(), {
+        const res = await fetch(GAS_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({ action: 'submitAttendance', attendance: record })
@@ -555,12 +528,12 @@
               Kehadiran Anda telah tersinkronisasi otomatis ke sistem monitoring training.
             </p>
             <div class="autofill-grid" style="text-align:left;margin-bottom:16px;">
-              <div class="autofill-item"><div class="autofill-k">Store</div><div class="autofill-v">${esc(selectedParticipant.store || '-')}</div></div>
-              <div class="autofill-item"><div class="autofill-k">NIK</div><div class="autofill-v">${esc(selectedParticipant.nik || '-')}</div></div>
-              <div class="autofill-item"><div class="autofill-k">Materi</div><div class="autofill-v">${esc(materi)}</div></div>
-              <div class="autofill-item"><div class="autofill-k">Trainer Name</div><div class="autofill-v">${esc(trainerName)}</div></div>
-              <div class="autofill-item"><div class="autofill-k">Remedial</div><div class="autofill-v">${esc(remedial)}</div></div>
-              <div class="autofill-item"><div class="autofill-k">Waktu Tercatat</div><div class="autofill-v">${esc(formatTimeShort(record.submittedAt))} WIB</div></div>
+              <div class="detail-field span-2"><div class="detail-field-label">Store</div><div class="detail-field-val">${esc(selectedParticipant.store || '-')}</div></div>
+              <div class="detail-field"><div class="detail-field-label">NIK</div><div class="detail-field-val">${esc(selectedParticipant.nik || '-')}</div></div>
+              <div class="detail-field span-2"><div class="detail-field-label">Materi</div><div class="detail-field-val">${esc(materi)}</div></div>
+              <div class="detail-field"><div class="detail-field-label">Trainer Name</div><div class="detail-field-val">${esc(trainerName)}</div></div>
+              <div class="detail-field"><div class="detail-field-label">Remedial</div><div class="detail-field-val">${esc(remedial)}</div></div>
+              <div class="detail-field"><div class="detail-field-label">Waktu Tercatat</div><div class="detail-field-val">${esc(formatTimeShort(record.submittedAt))} WIB</div></div>
             </div>
             <button type="button" class="btn btn-glass" id="abs-btn-another">Isi Absensi Staff Lain</button>
           </div>
