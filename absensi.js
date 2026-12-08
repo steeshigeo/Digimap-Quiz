@@ -1303,6 +1303,13 @@
   // MODE 2: INTEGRASI TAB "VIEW FORM ABSENSI" & "KELOLA ABSENSI" DI HALAMAN UTAMA
   // =========================================================================
   function injectTrainerCopyLinkButton() {
+    const params = new URLSearchParams(window.location.search);
+    const mode = params.get('mode');
+    if (mode === 'student' || mode === 'staff' || mode === 'absensi' || document.body.classList.contains('student-only')) {
+      document.getElementById('btn-copy-absensi-link')?.remove();
+      return;
+    }
+
     const studentBtn = document.getElementById('btn-copy-student-link');
     if (!studentBtn || document.getElementById('btn-copy-absensi-link')) return;
 
@@ -1311,16 +1318,22 @@
     btn.type = 'button';
     btn.className = studentBtn.className;
     btn.title = 'Salin link khusus form absensi staff';
-    btn.textContent = 'Salin Link Absensi';
+    btn.innerHTML = `
+      <svg class="ui-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+      <span>Link Absensi</span>
+    `;
 
     btn.addEventListener('click', async () => {
       const baseUrl = window.location.origin + window.location.pathname;
       const absUrl = `${baseUrl}?mode=absensi`;
+      const origHtml = btn.innerHTML;
       try {
         await navigator.clipboard.writeText(absUrl);
-        const orig = btn.textContent;
-        btn.textContent = 'Link Absensi Tersalin!';
-        setTimeout(() => { btn.textContent = orig; }, 2000);
+        btn.innerHTML = `
+          <svg class="ui-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+          <span>Link Tersalin!</span>
+        `;
+        setTimeout(() => { btn.innerHTML = origHtml; }, 2000);
       } catch (_) {
         window.prompt('Salin link absensi staff berikut:', absUrl);
       }
@@ -1748,8 +1761,13 @@
 
   function initAbsensiModule() {
     const params = new URLSearchParams(window.location.search);
-    if (params.get('mode') === 'absensi') {
+    const mode = params.get('mode');
+    if (mode === 'absensi') {
       renderStandaloneAbsensiMode();
+      return;
+    }
+    if (mode === 'student' || mode === 'staff') {
+      document.getElementById('btn-copy-absensi-link')?.remove();
       return;
     }
 

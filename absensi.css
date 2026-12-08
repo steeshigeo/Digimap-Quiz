@@ -269,3 +269,8 @@ body.light-mode .abs-materi-item {
 #abs-banner-crop-bar {
   margin-bottom: 16px;
 }
+
+/* Sembunyikan tombol Link Absensi pada Quiz Staff Mode */
+body.student-only #btn-copy-absensi-link {
+  display: none !important;
+}
