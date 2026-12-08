@@ -3187,7 +3187,7 @@ html body .pemadanan-sync-status-tight {
   }
 }
 
-/* v87 True 50% Smaller Sync Status Text */
+/* v88 Scale Sync Status Text to 75% of Current Size */
 html body #iphone-sync-inline-pair .iphone-sync-meta-col,
 html body #iphone-sync-inline-pair .iphone-sync-meta-col > *,
 html body #iphone-sync-inline-pair .iphone-sync-meta-col span,
@@ -3197,8 +3197,8 @@ html body #iphone-sync-inline-pair .iphone-sync-meta-col small,
 html body .v85-sync-small-text {
   -webkit-text-size-adjust: none !important;
   text-size-adjust: none !important;
-  font-size: 7.5px !important;
-  line-height: 1.25 !important;
+  font-size: 5.5px !important;
+  line-height: 1.2 !important;
   letter-spacing: 0 !important;
 }
 
@@ -3209,7 +3209,7 @@ html body .v85-sync-small-text {
     align-items: flex-start !important;
     justify-content: flex-start !important;
     width: 100% !important;
-    gap: 8px !important;
+    gap: 6px !important;
   }
 
   html body #iphone-sync-inline-pair > .iphone-sync-meta-col {
@@ -3229,8 +3229,8 @@ html body .v85-sync-small-text {
   html body .v85-sync-small-text {
     -webkit-text-size-adjust: none !important;
     text-size-adjust: none !important;
-    font-size: 7.5px !important;
-    line-height: 1.25 !important;
+    font-size: 5.5px !important;
+    line-height: 1.2 !important;
   }
 
   html body #btn-sync-sheet,
