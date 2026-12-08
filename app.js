@@ -4007,4 +4007,62 @@ init();
 })();
 // --- V60 SYNCED CAPSULE ALIGNMENT END ---
 
+
+
+// --- V62 FORCE SYNCED CAPSULE BOX START ---
+(() => {
+  function applySyncedCapsuleBox() {
+    // Cari elemen spesifik yang teksnya dimulai dengan Synced / Syncing / Offline / Menyinkronkan
+    const allNodes = document.querySelectorAll('span, div, p, small, strong, label');
+    allNodes.forEach((el) => {
+      if (el.tagName === 'BUTTON' || el.closest('button')) return;
+      // Hanya target elemen terdalam (leaf atau hanya punya 1 dot span kecil)
+      const hasComplexChild = Array.from(el.children).some((c) => c.tagName !== 'SPAN' || c.textContent.trim().length > 2);
+      if (hasComplexChild) return;
+
+      const txt = (el.textContent || '').trim();
+      if (!/^(Synced|Syncing|Offline|Menyinkronkan)(\s*•.*)?$/i.test(txt)) return;
+
+      el.classList.add('synced-capsule-box');
+
+      // Samakan tinggi & warna dengan tombol Refresh jika berada di baris yang sama
+      const row = el.parentElement;
+      if (row) {
+        row.classList.add('synced-capsule-parent-row');
+        const refreshBtn = row.querySelector('button') || row.parentElement?.querySelector('button');
+        if (refreshBtn) {
+          const cs = window.getComputedStyle(refreshBtn);
+          const rect = refreshBtn.getBoundingClientRect();
+          if (rect.height >= 28 && rect.height <= 48) {
+            el.style.setProperty('height', `${Math.round(rect.height)}px`, 'important');
+            el.style.setProperty('min-height', `${Math.round(rect.height)}px`, 'important');
+          }
+          if (cs.backgroundColor && cs.backgroundColor !== 'rgba(0, 0, 0, 0)') {
+            el.style.setProperty('background-color', cs.backgroundColor, 'important');
+          }
+          if (cs.borderWidth && cs.borderWidth !== '0px' && cs.borderStyle !== 'none') {
+            el.style.setProperty('border', cs.border, 'important');
+          }
+        }
+      }
+    });
+  }
+
+  const obs = new MutationObserver(() => applySyncedCapsuleBox());
+
+  function startSyncedCapsuleWatcher() {
+    applySyncedCapsuleBox();
+    obs.observe(document.body, { childList: true, subtree: true, characterData: true });
+    setTimeout(applySyncedCapsuleBox, 250);
+    setTimeout(applySyncedCapsuleBox, 900);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', startSyncedCapsuleWatcher);
+  } else {
+    startSyncedCapsuleWatcher();
+  }
+})();
+// --- V62 FORCE SYNCED CAPSULE BOX END ---
+
 })();

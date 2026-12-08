@@ -2952,3 +2952,46 @@ html body .synced-toolbar-aligned > div > button {
   margin: 0 !important;
 }
 
+/* v62 Force Rounded Capsule Box on Synced Status */
+html body .synced-capsule-box {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  width: fit-content !important;
+  min-width: max-content !important;
+  max-width: 100% !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  padding: 0 16px !important;
+  border-radius: 999px !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  background-color: rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+  box-sizing: border-box !important;
+  margin: 0 !important;
+  flex: 0 0 auto !important;
+  vertical-align: middle !important;
+}
+
+html[data-theme="light"] body .synced-capsule-box,
+body.light-mode .synced-capsule-box {
+  background: rgba(15, 23, 42, 0.06) !important;
+  background-color: rgba(15, 23, 42, 0.06) !important;
+  border: 1px solid rgba(15, 23, 42, 0.14) !important;
+  box-shadow: none !important;
+}
+
+html body .synced-capsule-parent-row {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+
