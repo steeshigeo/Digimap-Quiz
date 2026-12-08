@@ -837,7 +837,7 @@
       btn.disabled = true;
       btn.textContent = 'Menyinkronkan...';
       await syncFromCloud(false);
-      $('#sync-status-desc').textContent = `Terhubung ke Pemadanan Server (${state.participants.length} data staff).`;
+      $('#sync-status-desc').textContent = `Terhubung ke Pemadanan Server.`;
       btn.disabled = false;
       btn.innerHTML = prev;
     });
@@ -1841,7 +1841,7 @@
     $('#set-title').value = c.title;
     $('#set-description').value = c.description;
     $('#set-adminPin').value = c.adminPin;
-    $('#sync-status-desc').textContent = `Terhubung ke Pemadanan Server (${state.participants.length} data staff).`;
+    $('#sync-status-desc').textContent = `Terhubung ke Pemadanan Server.`;
     $$('.swatch').forEach((s) => s.classList.toggle('active', s.dataset.color === c.themeColor));
   }
 
