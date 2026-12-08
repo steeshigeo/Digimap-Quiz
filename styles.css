@@ -2892,3 +2892,63 @@ html body :has(> .toggle-switch > #set-requirePreTestForPostTest) {
   padding-right: 0 !important;
 }
 
+/* v60 Adaptive Rounded Capsule & Alignment for Synced Pill */
+html body .synced-status-capsule,
+html body #recap-sync-status,
+html body #sync-status-text,
+html body .recap-sync-status {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: fit-content !important;
+  min-width: max-content !important;
+  max-width: 100% !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  padding: 0 15px !important;
+  border-radius: 999px !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  box-sizing: border-box !important;
+  vertical-align: middle !important;
+  margin: 0 !important;
+  flex: 0 0 auto !important;
+}
+
+html[data-theme="light"] body .synced-status-capsule,
+html[data-theme="light"] body #recap-sync-status,
+html[data-theme="light"] body #sync-status-text,
+html[data-theme="light"] body .recap-sync-status,
+body.light-mode .synced-status-capsule,
+body.light-mode #recap-sync-status,
+body.light-mode #sync-status-text,
+body.light-mode .recap-sync-status {
+  background: rgba(15, 23, 42, 0.05) !important;
+  border-color: rgba(15, 23, 42, 0.14) !important;
+}
+
+html body .synced-toolbar-aligned {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+
+html body .synced-toolbar-aligned > button,
+html body .synced-toolbar-aligned > .btn,
+html body .synced-toolbar-aligned > .dropdown,
+html body .synced-toolbar-aligned > div > button {
+  height: 38px !important;
+  min-height: 38px !important;
+  border-radius: 999px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  margin: 0 !important;
+}
+

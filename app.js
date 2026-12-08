@@ -3967,4 +3967,42 @@ init();
 })();
 // --- V56 COMPACT AKSI CEK POPUP END ---
 
+
+
+// --- V60 SYNCED CAPSULE ALIGNMENT START ---
+(() => {
+  function styleSyncedStatusPill() {
+    const candidates = document.querySelectorAll('span, div, p, small');
+    candidates.forEach((el) => {
+      if (el.children.length > 0) return;
+      const txt = (el.textContent || '').trim();
+      if (!/^(Synced|Syncing|Offline|Menyinkronkan)/i.test(txt)) return;
+
+      el.classList.add('synced-status-capsule');
+      const parent = el.parentElement;
+      if (parent && /Refresh|Export/i.test(parent.textContent || '')) {
+        parent.classList.add('synced-toolbar-aligned');
+      }
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
+      styleSyncedStatusPill();
+      setTimeout(styleSyncedStatusPill, 350);
+      setTimeout(styleSyncedStatusPill, 1200);
+    });
+  } else {
+    styleSyncedStatusPill();
+    setTimeout(styleSyncedStatusPill, 350);
+    setTimeout(styleSyncedStatusPill, 1200);
+  }
+
+  document.addEventListener('click', () => {
+    setTimeout(styleSyncedStatusPill, 60);
+    setTimeout(styleSyncedStatusPill, 350);
+  });
+})();
+// --- V60 SYNCED CAPSULE ALIGNMENT END ---
+
 })();
