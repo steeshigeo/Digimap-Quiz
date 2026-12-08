@@ -143,3 +143,30 @@ body.light-mode .abs-table td {
   letter-spacing: 0.03em;
   opacity: 0.75;
 }
+/* v3 Stacking & Dropdown Layer Fix agar suggest-dropdown tidak tertutup card bawahnya */
+#abs-participant-card {
+  position: relative !important;
+  z-index: 25 !important;
+  overflow: visible !important;
+}
+
+#abs-participant-card.dropdown-active {
+  z-index: 80 !important;
+}
+
+#abs-autocomplete-wrap {
+  position: relative !important;
+  z-index: 85 !important;
+}
+
+#abs-suggest-dropdown {
+  z-index: 999 !important;
+  max-height: 290px !important;
+  overflow-y: auto !important;
+}
+
+#abs-attendance-form,
+#abs-result-card {
+  position: relative !important;
+  z-index: 1 !important;
+}

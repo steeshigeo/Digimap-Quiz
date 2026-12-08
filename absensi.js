@@ -361,18 +361,49 @@
       }
     }
 
+    const participantCard = document.getElementById('abs-participant-card');
+
+    function closeDropdown() {
+      dropdown.classList.add('hidden');
+      searchInput.setAttribute('aria-expanded', 'false');
+      if (participantCard) participantCard.classList.remove('dropdown-active');
+    }
+
     function openSuggestions(queryText) {
       const q = String(queryText || '').trim().toLowerCase();
       if (!q) {
-        dropdown.classList.add('hidden');
-        searchInput.setAttribute('aria-expanded', 'false');
+        closeDropdown();
         return;
       }
 
-      const matches = store.participants.filter((p) => {
-        const hay = `${p.nama} ${p.nik} ${p.store} ${p.positions}`.toLowerCase();
-        return hay.includes(q);
-      }).slice(0, 25);
+      const scored = [];
+      for (let i = 0; i < store.participants.length; i++) {
+        const p = store.participants[i];
+        const namaLower = String(p.nama || '').trim().toLowerCase();
+        const nikLower = String(p.nik || '').trim().toLowerCase();
+        const storeLower = String(p.store || '').trim().toLowerCase();
+        const words = namaLower.split(/\s+/);
+
+        let rank = 99;
+        if (namaLower.startsWith(q)) {
+          rank = 1; // Prioritas 1: Nama depan diawali huruf/kata yang diketik
+        } else if (words.some((w, idx) => idx > 0 && w.startsWith(q))) {
+          rank = 2; // Prioritas 2: Nama tengah/belakang diawali kata yang diketik
+        } else if (namaLower.includes(q)) {
+          rank = 3; // Prioritas 3: Nama mengandung kata yang diketik
+        } else if (nikLower.startsWith(q) || (q.length >= 2 && (nikLower.includes(q) || storeLower.includes(q)))) {
+          rank = 4; // Prioritas 4: NIK atau Store cocok
+        }
+
+        if (rank < 99) {
+          scored.push({ p, rank, namaLower });
+        }
+      }
+
+      scored.sort((a, b) => (a.rank - b.rank) || a.namaLower.localeCompare(b.namaLower));
+      const matches = scored.slice(0, 30).map((item) => item.p);
+
+      if (participantCard) participantCard.classList.add('dropdown-active');
 
       if (matches.length === 0) {
         dropdown.innerHTML = `<div class="suggest-empty" style="padding:12px 14px;opacity:0.75;font-size:13px;">Nama tidak ditemukan di data Recap.</div>`;
@@ -396,8 +427,7 @@
           const picked = matches[Number(itemEl.dataset.idx)];
           if (!picked) return;
           searchInput.value = picked.nama;
-          dropdown.classList.add('hidden');
-          searchInput.setAttribute('aria-expanded', 'false');
+          closeDropdown();
           renderAutofillCard(picked);
         };
         itemEl.addEventListener('mousedown', (e) => { e.preventDefault(); pick(); });
@@ -423,15 +453,14 @@
 
     document.addEventListener('click', (e) => {
       if (!e.target.closest('#abs-autocomplete-wrap')) {
-        dropdown.classList.add('hidden');
-        searchInput.setAttribute('aria-expanded', 'false');
+        closeDropdown();
       }
     });
 
     const clearSelection = () => {
       searchInput.value = '';
       renderAutofillCard(null);
-      dropdown.classList.add('hidden');
+      closeDropdown();
       searchInput.focus();
     };
 
