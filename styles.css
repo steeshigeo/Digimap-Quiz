@@ -3253,22 +3253,39 @@ html body .v85-sync-small-text {
   }
 }
 
-/* v90 Exact Tab Capsule Scroll Edge Spacing */
-.tabs, .tab-list {
-  padding-left: 8px !important;
-  padding-right: 8px !important;
-  scroll-padding-left: 8px !important;
-  scroll-padding-right: 8px !important;
+/* v91 Inset Scroll Track Inside Tab Capsule */
+html body .v91-tab-outer-shell {
+  display: flex !important;
+  align-items: center !important;
+  padding: 4px 8px !important;
+  overflow: hidden !important;
   box-sizing: border-box !important;
 }
 
-/* Spacer ujung kanan agar Safari iOS tetap menyisakan jarak saat scroll mentok kanan */
- {
-  content: "" !important;
-  display: block !important;
-  flex: 0 0 8px !important;
-  width: 8px !important;
-  min-width: 8px !important;
-  height: 1px !important;
+html body .v91-tab-scroll-track {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 4px !important;
+  width: 100% !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  border-radius: 999px !important;
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+  -webkit-overflow-scrolling: touch !important;
+  padding: 0 2px !important;
+  box-sizing: border-box !important;
+}
+
+html body .v91-tab-scroll-track::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+html body .v91-tab-scroll-track > button {
+  flex: 0 0 auto !important;
+  white-space: nowrap !important;
 }
 

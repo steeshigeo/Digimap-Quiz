@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=90" />
+  <link rel="stylesheet" href="./styles.css?v=91" />
 </head>
 <body>
   <div class="app-shell" id="app">
@@ -43,8 +43,7 @@
     </header>
 
     <!-- Segmented Glass Navigation -->
-    <nav class="nav-tabs" id="nav-tabs" aria-label="Menu Utama">
-      <button class="tab-btn active" data-tab="form" type="button">
+    <nav class="nav-tabs v91-tab-outer-shell" id="nav-tabs" aria-label="Menu Utama"><div class="v91-tab-scroll-track"><button class="tab-btn active" data-tab="form" type="button">
         <svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>
         <span>View Form Kuis</span>
       </button>
@@ -60,7 +59,7 @@
         <svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
         <span>Hasil &amp; Rekap</span>
       </button>
-    </nav>
+    </div></nav>
 
     <!-- Sticky Timer & Live Progress Banner -->
     <div class="timer-bar hidden" id="timer-bar" role="status" aria-live="polite">
@@ -563,7 +562,7 @@
     <div id="toast" class="toast hidden" role="status"></div>
   </div>
 
-  <script src="./app.js?v=90"></script>
+  <script src="./app.js?v=91"></script>
 
 <div id="export-popup-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="export-popup-title">
   <div class="modal-card export-popup-card">

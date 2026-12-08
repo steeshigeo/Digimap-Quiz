@@ -4443,4 +4443,30 @@ init();
 })();
 // --- V81 UNIFIED GLITCH-FREE PREFERENCES SYNC END ---
 
+
+
+// --- V91 INSET TAB TRACK START ---
+(() => {
+  function ensureInsetTabTrack() {
+    if (document.querySelector('.v91-tab-scroll-track')) return;
+    const tabBtns = Array.from(document.querySelectorAll('button')).filter((b) =>
+      /^(Form Kuis|Kelola Soal|Hasil & Rekap|Preferences)$/i.test((b.textContent || '').trim())
+    );
+    if (tabBtns.length < 2) return;
+    const outer = tabBtns[0].parentElement;
+    if (!outer || outer.classList.contains('v91-tab-scroll-track')) return;
+    outer.classList.add('v91-tab-outer-shell');
+    const track = document.createElement('div');
+    track.className = 'v91-tab-scroll-track';
+    tabBtns.forEach((btn) => track.appendChild(btn));
+    outer.appendChild(track);
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', ensureInsetTabTrack);
+  } else {
+    ensureInsetTabTrack();
+  }
+})();
+// --- V91 INSET TAB TRACK END ---
+
 })();
