@@ -3253,14 +3253,14 @@ html body .v85-sync-small-text {
   }
 }
 
-/* v92 Touch-Scrollable Inset Track & Inner Frame Padding */
+/* v93 Adaptive Desktop Tab Capsule & Mobile Inset Scroll */
 html body .v91-tab-outer-shell {
-  display: flex !important;
+  display: inline-flex !important;
   flex-direction: row !important;
   align-items: center !important;
-  width: 100% !important;
+  width: fit-content !important;
   max-width: 100% !important;
-  padding: 5px 10px !important;
+  padding: 5px 8px !important;
   overflow: hidden !important;
   border-radius: 999px !important;
   box-sizing: border-box !important;
@@ -3272,8 +3272,8 @@ html body .v91-tab-scroll-track {
   flex-wrap: nowrap !important;
   align-items: center !important;
   gap: 6px !important;
-  flex: 1 1 0% !important;
-  width: 100% !important;
+  flex: 0 1 auto !important;
+  width: auto !important;
   min-width: 0 !important;
   max-width: 100% !important;
   overflow-x: auto !important;
@@ -3299,5 +3299,18 @@ html body .v91-tab-scroll-track > button {
   flex: 0 0 auto !important;
   white-space: nowrap !important;
   touch-action: pan-x !important;
+}
+
+@media (max-width: 768px) {
+  html body .v91-tab-outer-shell {
+    display: flex !important;
+    width: 100% !important;
+    padding: 5px 10px !important;
+  }
+
+  html body .v91-tab-scroll-track {
+    flex: 1 1 0% !important;
+    width: 100% !important;
+  }
 }
 
