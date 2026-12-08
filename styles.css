@@ -3151,7 +3151,7 @@ html body .pemadanan-sync-action-row > button {
   flex: 0 0 auto !important;
 }
 
-/* v79 Visible & Aligned Sync Berhasil + Last Success + Adaptive Sync Now Pill */
+/* v80 Mobile Stacked Sync Now Below Sync Berhasil */
 .iphone-sync-inline-pair {
   display: flex !important;
   flex-direction: row !important;
@@ -3209,30 +3209,28 @@ html body .pemadanan-sync-action-row > button {
 
 @media (max-width: 768px) {
   html body .iphone-sync-inline-pair {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    justify-content: flex-start !important;
     gap: 8px !important;
   }
 
   html body .iphone-sync-meta-col {
+    width: 100% !important;
     font-size: 12px !important;
   }
 
   html body .iphone-sync-inline-pair button,
   html body .iphone-sync-inline-pair .btn,
   html body .iphone-sync-inline-pair > button {
-    max-width: 48% !important;
-    height: 32px !important;
-    min-height: 32px !important;
-    padding: 0 11px !important;
-    font-size: 11px !important;
-    letter-spacing: -0.01em !important;
-    flex: 0 1 auto !important;
-  }
-
-  html body .iphone-sync-inline-pair button svg,
-  html body .iphone-sync-inline-pair button i {
-    width: 12px !important;
-    height: 12px !important;
-    flex-shrink: 0 !important;
+    width: fit-content !important;
+    max-width: 100% !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    padding: 0 13px !important;
+    font-size: 12px !important;
+    flex: 0 0 auto !important;
+    margin-top: 2px !important;
   }
 }
 
