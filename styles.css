@@ -3151,7 +3151,7 @@ html body .pemadanan-sync-action-row > button {
   flex: 0 0 auto !important;
 }
 
-/* v78 Adaptive Inline Sync Button on iPhone */
+/* v79 Visible & Aligned Sync Berhasil + Last Success + Adaptive Sync Now Pill */
 .iphone-sync-inline-pair {
   display: flex !important;
   flex-direction: row !important;
@@ -3159,8 +3159,10 @@ html body .pemadanan-sync-action-row > button {
   justify-content: space-between !important;
   gap: 10px !important;
   width: 100% !important;
-  margin-top: 6px !important;
+  margin-top: 8px !important;
   margin-bottom: 10px !important;
+  visibility: visible !important;
+  opacity: 1 !important;
 }
 
 .iphone-sync-meta-col {
@@ -3171,35 +3173,59 @@ html body .pemadanan-sync-action-row > button {
   gap: 2px !important;
   flex: 1 1 auto !important;
   min-width: 0 !important;
+  visibility: visible !important;
+  opacity: 1 !important;
 }
 
-.iphone-sync-meta-col > * {
+.iphone-sync-meta-col > *,
+.iphone-sync-meta-col > .pemadanan-hidden-node {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
   margin: 0 !important;
   padding: 0 !important;
-  line-height: 1.32 !important;
+  line-height: 1.35 !important;
+}
+
+.iphone-sync-inline-pair button,
+.iphone-sync-inline-pair .btn,
+.iphone-sync-inline-pair > button {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  width: auto !important;
+  min-width: 0 !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 14px !important;
+  border-radius: 999px !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  white-space: nowrap !important;
+  flex: 0 0 auto !important;
+  margin: 0 !important;
 }
 
 @media (max-width: 768px) {
+  html body .iphone-sync-inline-pair {
+    gap: 8px !important;
+  }
+
+  html body .iphone-sync-meta-col {
+    font-size: 12px !important;
+  }
+
   html body .iphone-sync-inline-pair button,
   html body .iphone-sync-inline-pair .btn,
   html body .iphone-sync-inline-pair > button {
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    gap: 5px !important;
-    width: auto !important;
-    min-width: 0 !important;
     max-width: 48% !important;
     height: 32px !important;
     min-height: 32px !important;
     padding: 0 11px !important;
-    border-radius: 999px !important;
     font-size: 11px !important;
-    font-weight: 600 !important;
     letter-spacing: -0.01em !important;
-    white-space: nowrap !important;
     flex: 0 1 auto !important;
-    margin: 0 !important;
   }
 
   html body .iphone-sync-inline-pair button svg,
@@ -3207,10 +3233,6 @@ html body .pemadanan-sync-action-row > button {
     width: 12px !important;
     height: 12px !important;
     flex-shrink: 0 !important;
-  }
-
-  html body .iphone-sync-meta-col {
-    font-size: 12px !important;
   }
 }
 

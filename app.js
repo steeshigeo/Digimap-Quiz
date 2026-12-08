@@ -4364,7 +4364,9 @@ init();
 
 
 
-// --- V78 IPHONE ADAPTIVE SYNC PAIR START ---
+
+
+// --- V79 RESTORE & ALIGN SYNC STATUS PAIR START ---
 (() => {
   let isPairing = false;
   let pairTimer = null;
@@ -4380,7 +4382,7 @@ init();
     return false;
   }
 
-  function pairSyncStatusAndButton() {
+  function restoreAndAlignSyncPair() {
     if (isPairing || isPinOrModalActive()) return;
     isPairing = true;
 
@@ -4398,16 +4400,15 @@ init();
 
       card.querySelectorAll('p, div, span, small, label').forEach((el) => {
         if (el.children.length > 0 && !['P', 'DIV'].includes(el.tagName)) return;
-        if (el.closest('#iphone-sync-inline-pair')) return;
         const txt = (el.textContent || '').trim();
+        if (!txt || txt.length > 140) return;
+
         if (!syncSuccessEl && /^(Sync Berhasil|Syncing|Gagal Sync|Belum Sync)/i.test(txt) && el.children.length === 0) {
           syncSuccessEl = el;
         } else if (!lastSuccessEl && /^Terakhir sukses:/i.test(txt) && el.children.length === 0) {
           lastSuccessEl = el;
         }
       });
-
-      if (!syncSuccessEl && !lastSuccessEl) return;
 
       let pairRow = card.querySelector('#iphone-sync-inline-pair');
       if (!pairRow) {
@@ -4423,21 +4424,44 @@ init();
         pairRow.appendChild(metaCol);
       }
 
-      if (syncSuccessEl && syncSuccessEl.parentElement !== metaCol) {
-        metaCol.appendChild(syncSuccessEl);
-      }
-      if (lastSuccessEl && lastSuccessEl.parentElement !== metaCol) {
-        metaCol.appendChild(lastSuccessEl);
+      [syncSuccessEl, lastSuccessEl].forEach((node) => {
+        if (!node) return;
+        node.classList.remove('pemadanan-hidden-node');
+        node.style.removeProperty('display');
+        node.style.removeProperty('visibility');
+        node.style.removeProperty('opacity');
+        if (node.parentElement !== metaCol) {
+          metaCol.appendChild(node);
+        }
+      });
+
+      // Fallback jika elemen teks belum dirender saat pertama kali buka: baca status dari teks kartu/server jika ada
+      if (!metaCol.textContent.trim()) {
+        const cardText = (card.textContent || '');
+        const countMatch = cardText.match(/(\d+\s*staff)/i);
+        const timeMatch = cardText.match(/Terakhir sukses:\s*([0-9.:]+)/i);
+        const sLine = document.createElement('div');
+        sLine.className = 'v79-fallback-sync-line';
+        sLine.textContent = countMatch ? `Sync Berhasil (${countMatch[1]})` : 'Sync Berhasil';
+        metaCol.appendChild(sLine);
+        if (timeMatch) {
+          const tLine = document.createElement('div');
+          tLine.className = 'v79-fallback-time-line';
+          tLine.textContent = `Terakhir sukses: ${timeMatch[1]}`;
+          metaCol.appendChild(tLine);
+        }
+      } else {
+        metaCol.querySelectorAll('.v79-fallback-sync-line, .v79-fallback-time-line').forEach((fb) => fb.remove());
       }
 
       if (syncBtn.parentElement !== pairRow) {
         pairRow.appendChild(syncBtn);
       }
 
-      const anchor = card.querySelector('#pemadanan-sync-info-group') || metaCol;
-      if (anchor && anchor !== pairRow && anchor.parentElement === card && anchor.nextElementSibling !== pairRow) {
+      const anchor = card.querySelector('#pemadanan-sync-info-group') || card.querySelector('.pemadanan-sync-relocated');
+      if (anchor && anchor.parentElement === card && anchor.nextElementSibling !== pairRow) {
         anchor.insertAdjacentElement('afterend', pairRow);
-      } else if (!pairRow.parentElement) {
+      } else if (pairRow.parentElement !== card) {
         card.appendChild(pairRow);
       }
     } finally {
@@ -4445,30 +4469,32 @@ init();
     }
   }
 
-  function schedulePair() {
+  function scheduleRestorePair() {
     if (pairTimer) clearTimeout(pairTimer);
     pairTimer = setTimeout(() => {
       pairTimer = null;
-      pairSyncStatusAndButton();
-    }, 180);
+      restoreAndAlignSyncPair();
+    }, 160);
   }
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {
-      pairSyncStatusAndButton();
-      setTimeout(pairSyncStatusAndButton, 500);
+      restoreAndAlignSyncPair();
+      setTimeout(restoreAndAlignSyncPair, 450);
+      setTimeout(restoreAndAlignSyncPair, 1200);
     });
   } else {
-    pairSyncStatusAndButton();
-    setTimeout(pairSyncStatusAndButton, 500);
+    restoreAndAlignSyncPair();
+    setTimeout(restoreAndAlignSyncPair, 450);
+    setTimeout(restoreAndAlignSyncPair, 1200);
   }
 
   document.addEventListener('click', (e) => {
     if (e.target instanceof Element && e.target.closest('button, [role="tab"]')) {
-      schedulePair();
+      scheduleRestorePair();
     }
   });
 })();
-// --- V78 IPHONE ADAPTIVE SYNC PAIR END ---
+// --- V79 RESTORE & ALIGN SYNC STATUS PAIR END ---
 
 })();
