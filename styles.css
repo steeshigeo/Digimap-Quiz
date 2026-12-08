@@ -2952,12 +2952,8 @@ html body .synced-toolbar-aligned > div > button {
   margin: 0 !important;
 }
 
-/* v63 Persistent Adaptive Rounded Sync Capsule */
-html body .synced-capsule-box,
-html body #recap-sync-status,
-html body #sync-status-text,
-html body .recap-sync-status,
-html body .sync-status-pill {
+/* v64 Single Non-Overlapping Adaptive Sync Capsule */
+html body .synced-capsule-box {
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -2984,16 +2980,21 @@ html body .sync-status-pill {
   transition: background-color 0.2s ease, border-color 0.2s ease !important;
 }
 
+/* Netralkan elemen anak di dalam kapsul agar tidak pernah membentuk kapsul kedua yang menumpuk */
+html body .synced-capsule-box > * {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  height: auto !important;
+  min-height: 0 !important;
+  border-radius: 0 !important;
+}
+
 html[data-theme="light"] body .synced-capsule-box,
-html[data-theme="light"] body #recap-sync-status,
-html[data-theme="light"] body #sync-status-text,
-html[data-theme="light"] body .recap-sync-status,
-html[data-theme="light"] body .sync-status-pill,
-body.light-mode .synced-capsule-box,
-body.light-mode #recap-sync-status,
-body.light-mode #sync-status-text,
-body.light-mode .recap-sync-status,
-body.light-mode .sync-status-pill {
+body.light-mode .synced-capsule-box {
   background: var(--sync-pill-bg, rgba(15, 23, 42, 0.06)) !important;
   background-color: var(--sync-pill-bg, rgba(15, 23, 42, 0.06)) !important;
   border: var(--sync-pill-border, 1px solid rgba(15, 23, 42, 0.14)) !important;

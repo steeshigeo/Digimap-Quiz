@@ -4011,39 +4011,50 @@ init();
 
 
 
-// --- V63 PERSISTENT ADAPTIVE SYNC CAPSULE START ---
+
+
+// --- V64 SINGLE SYNC CAPSULE START ---
 (() => {
   function applySyncedCapsuleBox() {
     const refreshBtn = Array.from(document.querySelectorAll('button')).find((b) =>
       /^\s*Refresh\s*$/i.test(b.textContent || '')
     );
 
-    // 1. Cek elemen saudara langsung di dalam toolbar Refresh / Export / Reset
-    const candidates = new Set();
+    const rawCandidates = [];
     if (refreshBtn && refreshBtn.parentElement) {
       Array.from(refreshBtn.parentElement.children).forEach((el) => {
         if (el.tagName !== 'BUTTON' && !el.querySelector('button')) {
-          candidates.add(el);
+          const txt = (el.textContent || '').trim();
+          if (/(Synced|Syncing|Offline|Menyinkronkan|Gagal sync)/i.test(txt)) {
+            rawCandidates.push(el);
+          }
         }
       });
     }
 
-    // 2. Cek elemen lain yang menampilkan status Synced / Syncing / Offline / Menyinkronkan
-    document.querySelectorAll('span, div, p, small, strong, label').forEach((el) => {
-      if (el.tagName === 'BUTTON' || el.closest('button')) return;
-      if (el.querySelector('button, input, select, table')) return;
-      const txt = (el.textContent || '').trim();
-      if (/^(Synced|Syncing|Offline|Menyinkronkan|Gagal sync)(\s*[•.…].*)?$/i.test(txt)) {
-        candidates.add(el);
-      }
+    if (!rawCandidates.length) {
+      document.querySelectorAll('span, div, p, small, strong, label').forEach((el) => {
+        if (el.tagName === 'BUTTON' || el.closest('button')) return;
+        if (el.querySelector('button, input, select, table')) return;
+        const txt = (el.textContent || '').trim();
+        if (/^(Synced|Syncing|Offline|Menyinkronkan|Gagal sync)(\s*[•.…].*)?$/i.test(txt)) {
+          rawCandidates.push(el);
+        }
+      });
+    }
+
+    // Filter hanya elemen terluar (buang elemen anak jika induknya juga masuk kandidat)
+    const uniqueTargets = rawCandidates.filter(
+      (el) => !rawCandidates.some((other) => other !== el && other.contains(el))
+    );
+
+    // Bersihkan kelas kapsul ganda pada elemen anak jika sempat terpasang
+    document.querySelectorAll('.synced-capsule-box .synced-capsule-box').forEach((nested) => {
+      nested.classList.remove('synced-capsule-box');
     });
 
-    candidates.forEach((el) => {
-      const txt = (el.textContent || '').trim();
-      if (!txt) return;
-      // Hindari membungkus kontainer pembungkus jika anaknya sudah menjadi kapsul
-      if (el.querySelector('.synced-capsule-box')) return;
-
+    uniqueTargets.forEach((el) => {
+      el.querySelectorAll('.synced-capsule-box').forEach((child) => child.classList.remove('synced-capsule-box'));
       if (!el.classList.contains('synced-capsule-box')) {
         el.classList.add('synced-capsule-box');
       }
@@ -4058,27 +4069,19 @@ init();
           const cs = window.getComputedStyle(refBtn);
           const rect = refBtn.getBoundingClientRect();
           if (rect.height >= 28 && rect.height <= 48) {
-            const hVal = `${Math.round(rect.height)}px`;
-            if (el.style.getPropertyValue('--sync-pill-h') !== hVal) {
-              el.style.setProperty('--sync-pill-h', hVal);
-            }
+            el.style.setProperty('--sync-pill-h', `${Math.round(rect.height)}px`);
           }
           if (cs.backgroundColor && cs.backgroundColor !== 'rgba(0, 0, 0, 0)') {
-            if (el.style.getPropertyValue('--sync-pill-bg') !== cs.backgroundColor) {
-              el.style.setProperty('--sync-pill-bg', cs.backgroundColor);
-            }
+            el.style.setProperty('--sync-pill-bg', cs.backgroundColor);
           }
           if (cs.borderWidth && cs.borderWidth !== '0px' && cs.borderStyle !== 'none') {
-            if (el.style.getPropertyValue('--sync-pill-border') !== cs.border) {
-              el.style.setProperty('--sync-pill-border', cs.border);
-            }
+            el.style.setProperty('--sync-pill-border', cs.border);
           }
         }
       }
     });
   }
 
-  // Kaitkan langsung ke fungsi state sync bawaan app.js jika ada
   ['updateSyncState', 'startSyncProgress', 'finishSyncSuccess', 'finishSyncError'].forEach((fnName) => {
     try {
       const origFn = eval(`typeof ${fnName} === 'function' ? ${fnName} : null`);
@@ -4109,6 +4112,6 @@ init();
     startSyncedCapsuleWatcher();
   }
 })();
-// --- V63 PERSISTENT ADAPTIVE SYNC CAPSULE END ---
+// --- V64 SINGLE SYNC CAPSULE END ---
 
 })();
