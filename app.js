@@ -4136,18 +4136,38 @@ init();
 
 
 
-// --- V76 REMOVE LAST SUCCESS & SYNCED PILL START ---
+
+
+// --- V77 FAST PIN-SAFE PREFERENCES SYNC START ---
 (() => {
   const OLD_SUB = 'Atur timer pengerjaan, jadwal buka/tutup, syarat wajib Pre-Test sebelum Post-Test, dan sinkronisasi data Recap';
   const NEW_SUB = 'Atur timer pengerjaan, jadwal buka/tutup, syarat wajib Pre-Test sebelum Post-Test, dan sinkronisasi data pemadanan';
 
   let isArranging = false;
-  let scheduledTimer = null;
+  let rafId = null;
   let obs = null;
+  let lastRunTs = 0;
+
+  function isPinOrModalActive() {
+    const active = document.activeElement;
+    if (active && active.tagName === 'INPUT') {
+      const idOrName = `${active.id || ''} ${active.name || ''} ${active.placeholder || ''} ${active.type || ''}`.toLowerCase();
+      if (/pin|sandi|password|passcode|auth|login|unlock/.test(idOrName) || active.type === 'password') {
+        return true;
+      }
+    }
+    const openModal = document.querySelector('.modal.is-open, .modal.open, .modal.active, .dialog.is-open, [role="dialog"]:not([style*="display: none"])');
+    if (openModal && openModal.id !== 'aksi-cek-backdrop') return true;
+    return false;
+  }
 
   function arrangePreferencesHeaderAndSync() {
-    if (isArranging) return;
+    if (isArranging || isPinOrModalActive()) return;
+    const now = performance.now();
+    if (now - lastRunTs < 250) return;
+
     isArranging = true;
+    lastRunTs = now;
     if (obs) obs.disconnect();
 
     try {
@@ -4158,51 +4178,39 @@ init();
       let syncSuccessEl = null;
       const toHideNodes = [];
 
-      document.querySelectorAll('h1, h2, h3, h4, p, div, span, small, label').forEach((el) => {
-        if (el.closest('#aksi-cek-backdrop, #quiz-banner-crop-bar')) return;
-        if (el.children.length > 0 && !['H1', 'H2', 'H3', 'H4', 'P', 'DIV'].includes(el.tagName)) return;
+      const headingsAndTexts = document.querySelectorAll('h1, h2, h3, h4, p, div, span, small, label');
+      for (let i = 0; i < headingsAndTexts.length; i++) {
+        const el = headingsAndTexts[i];
+        if (el.closest('#aksi-cek-backdrop, #quiz-banner-crop-bar')) continue;
+        if (el.children.length > 0 && !['H1', 'H2', 'H3', 'H4', 'P', 'DIV'].includes(el.tagName)) continue;
         const txt = (el.textContent || '').trim();
+        if (!txt || txt.length > 180) continue;
 
-        if (/^Menu Set:\s*Waktu,\s*Aturan\s*&\s*Tampilan$/i.test(txt) && el.children.length === 0) {
+        if (!menuSetTitleEl && /^Menu Set:\s*Waktu,\s*Aturan\s*&\s*Tampilan$/i.test(txt) && el.children.length === 0) {
           menuSetTitleEl = el;
-        }
-
-        if (txt.includes(OLD_SUB) && el.children.length === 0) {
+        } else if (el.children.length === 0 && txt.includes(OLD_SUB)) {
           el.textContent = txt.replace(OLD_SUB, NEW_SUB);
           targetSubtitleEl = el;
-        } else if (txt.includes(NEW_SUB) && el.children.length === 0) {
+        } else if (!targetSubtitleEl && el.children.length === 0 && txt.includes(NEW_SUB)) {
           targetSubtitleEl = el;
-        }
-
-        if (/^Sinkronisasi Data Staff(\s*\(Tab Recap\))?$/i.test(txt) && el.children.length === 0) {
-          if (txt !== 'Sinkronisasi Data Staff') {
-            el.textContent = 'Sinkronisasi Data Staff';
-          }
+        } else if (!syncHeadingEl && /^Sinkronisasi Data Staff(\s*\(Tab Recap\))?$/i.test(txt) && el.children.length === 0) {
+          if (txt !== 'Sinkronisasi Data Staff') el.textContent = 'Sinkronisasi Data Staff';
           syncHeadingEl = el;
-        }
-
-        if (/Terhubung ke Pemadanan Server/i.test(txt) && el.children.length === 0) {
+        } else if (!syncStatusEl && /Terhubung ke Pemadanan Server/i.test(txt) && el.children.length === 0) {
           const cleaned = txt.replace(/Terhubung ke Pemadanan Server\s*\([^)]*\)/gi, 'Terhubung ke Pemadanan Server');
-          if (txt !== cleaned) {
-            el.textContent = cleaned;
-          }
+          if (txt !== cleaned) el.textContent = cleaned;
           syncStatusEl = el;
-        }
-
-        if (/^(Sync Berhasil|Syncing|Gagal Sync|Belum Sync)/i.test(txt) && el.children.length === 0) {
+        } else if (!syncSuccessEl && /^(Sync Berhasil|Syncing|Gagal Sync|Belum Sync)/i.test(txt) && el.children.length === 0) {
           syncSuccessEl = el;
-        }
-
-        if (/^Terakhir sukses:/i.test(txt) && el.children.length === 0) {
+        } else if (/^Terakhir sukses:/i.test(txt) && el.children.length === 0) {
           toHideNodes.push(el);
         }
-      });
+      }
 
       const syncNowBtn = Array.from(document.querySelectorAll('button')).find((b) =>
         /Sinkronisasi Sekarang/i.test((b.textContent || '').trim())
       );
 
-      // Tombol "Simpan Pengaturan" sejajar di pojok kanan atas dengan "Menu Set: Waktu, Aturan & Tampilan"
       if (menuSetTitleEl) {
         const cardContainer = menuSetTitleEl.closest('.card, .glass-card, .panel, section') || menuSetTitleEl.parentElement?.parentElement;
         const saveBtn = cardContainer
@@ -4243,12 +4251,8 @@ init();
       }
       syncWrapper.className = 'pemadanan-sync-relocated';
 
-      if (syncHeadingEl.parentElement !== syncWrapper) {
-        syncWrapper.appendChild(syncHeadingEl);
-      }
-      if (syncStatusEl && syncStatusEl.parentElement !== syncWrapper) {
-        syncWrapper.appendChild(syncStatusEl);
-      }
+      if (syncHeadingEl.parentElement !== syncWrapper) syncWrapper.appendChild(syncHeadingEl);
+      if (syncStatusEl && syncStatusEl.parentElement !== syncWrapper) syncWrapper.appendChild(syncStatusEl);
 
       let dividerWrap = document.querySelector('#pemadanan-adaptive-divider-wrap');
       if (!dividerWrap) {
@@ -4271,12 +4275,10 @@ init();
         }
       }
 
-      // 1. Sinkronisasi Data Staff & Terhubung ke Pemadanan Server.
       if (dividerWrap.nextElementSibling !== syncWrapper) {
         dividerWrap.insertAdjacentElement('afterend', syncWrapper);
       }
 
-      // 2. Sync Berhasil (...) tepat di bawahnya (tanpa Terakhir sukses)
       let successGroup = document.querySelector('#pemadanan-sync-berhasil-box');
       if (syncSuccessEl) {
         if (!successGroup) {
@@ -4284,17 +4286,16 @@ init();
           successGroup.id = 'pemadanan-sync-berhasil-box';
         }
         successGroup.className = 'pemadanan-sync-berhasil-box';
-        if (syncSuccessEl.parentElement !== successGroup) {
-          successGroup.appendChild(syncSuccessEl);
-        }
+        if (syncSuccessEl.parentElement !== successGroup) successGroup.appendChild(syncSuccessEl);
         if (syncWrapper.nextElementSibling !== successGroup) {
           syncWrapper.insertAdjacentElement('afterend', successGroup);
         }
       }
 
-      toHideNodes.forEach((node) => node.classList.add('pemadanan-hidden-node'));
+      for (let i = 0; i < toHideNodes.length; i++) {
+        toHideNodes[i].classList.add('pemadanan-hidden-node');
+      }
 
-      // 3. Tombol Sinkronisasi Sekarang di bawahnya (tanpa kapsul Synced di area Preferences)
       if (syncNowBtn) {
         let actionRow = document.querySelector('#pemadanan-sync-action-row');
         if (!actionRow) {
@@ -4323,27 +4324,42 @@ init();
   }
 
   function scheduleArrange() {
-    if (isArranging) return;
-    if (scheduledTimer) clearTimeout(scheduledTimer);
-    scheduledTimer = setTimeout(() => {
-      scheduledTimer = null;
+    if (isArranging || isPinOrModalActive() || rafId) return;
+    rafId = requestAnimationFrame(() => {
+      rafId = null;
       arrangePreferencesHeaderAndSync();
-    }, 120);
+    });
   }
 
   obs = new MutationObserver(() => scheduleArrange());
 
-  function initV76() {
+  // Saat mengetik di input PIN/sandi, tunda arrangement agar input 1234 langsung responsif
+  document.addEventListener('focusin', (e) => {
+    if (e.target instanceof HTMLInputElement) {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    }
+  }, true);
+
+  document.addEventListener('focusout', () => {
+    setTimeout(() => {
+      if (!isPinOrModalActive()) scheduleArrange();
+    }, 150);
+  }, true);
+
+  function initV77() {
     arrangePreferencesHeaderAndSync();
-    setTimeout(arrangePreferencesHeaderAndSync, 400);
+    setTimeout(arrangePreferencesHeaderAndSync, 450);
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initV76);
+    document.addEventListener('DOMContentLoaded', initV77);
   } else {
-    initV76();
+    initV77();
   }
 })();
-// --- V76 REMOVE LAST SUCCESS & SYNCED PILL END ---
+// --- V77 FAST PIN-SAFE PREFERENCES SYNC END ---
 
 })();
