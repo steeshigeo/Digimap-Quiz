@@ -4122,7 +4122,9 @@ init();
 
 
 
-// --- V69 RELOCATE SYNC ACTION UNDER PEMADANAN START ---
+
+
+// --- V70 SYNC BERHASIL UNDER PEMADANAN START ---
 (() => {
   const OLD_SUB = 'Atur timer pengerjaan, jadwal buka/tutup, syarat wajib Pre-Test sebelum Post-Test, dan sinkronisasi data Recap';
   const NEW_SUB = 'Atur timer pengerjaan, jadwal buka/tutup, syarat wajib Pre-Test sebelum Post-Test, dan sinkronisasi data pemadanan';
@@ -4132,7 +4134,8 @@ init();
     let targetSubtitleEl = null;
     let syncHeadingEl = null;
     let syncStatusEl = null;
-    let syncNowBtn = null;
+    let syncSuccessEl = null;
+    let lastSuccessEl = null;
 
     document.querySelectorAll('h1, h2, h3, h4, p, div, span, small, label').forEach((el) => {
       if (el.children.length > 0 && !['H1', 'H2', 'H3', 'H4', 'P', 'DIV'].includes(el.tagName)) return;
@@ -4163,9 +4166,17 @@ init();
         }
         syncStatusEl = el;
       }
+
+      if (/^(Sync Berhasil|Syncing|Gagal Sync|Belum Sync)/i.test(txt) && el.children.length === 0) {
+        syncSuccessEl = el;
+      }
+
+      if (/^Terakhir sukses:/i.test(txt) && el.children.length === 0) {
+        lastSuccessEl = el;
+      }
     });
 
-    syncNowBtn = Array.from(document.querySelectorAll('button')).find((b) =>
+    const syncNowBtn = Array.from(document.querySelectorAll('button')).find((b) =>
       /Sinkronisasi Sekarang/i.test((b.textContent || '').trim())
     );
 
@@ -4198,9 +4209,9 @@ init();
       }
     }
 
-    // 2. Pastikan blok "Sinkronisasi Data Staff / Terhubung ke Pemadanan Server." berada di bawah subjudul dengan garis adaptif
     if (!targetSubtitleEl || !syncHeadingEl) return;
 
+    // 2. Pastikan blok "Sinkronisasi Data Staff / Terhubung ke Pemadanan Server." berada di bawah subjudul dengan garis adaptif
     syncHeadingEl.classList.add('pemadanan-sync-title-inline');
     if (syncStatusEl) syncStatusEl.classList.add('pemadanan-sync-status-tight');
 
@@ -4229,40 +4240,51 @@ init();
       lineEl.style.setProperty('--sync-title-w', `${Math.round(titleRect.width)}px`);
     }
 
-    // 3. Temukan kontainer terkecil yang membungkus "Sync Berhasil (...) / Terakhir sukses / Sinkronisasi Sekarang" lalu pindahkan tepat ke bawah syncWrapper
-    if (syncNowBtn) {
-      let actionContainer = syncNowBtn.parentElement;
-      while (
-        actionContainer &&
-        actionContainer.parentElement &&
-        !/(Sync Berhasil|Terakhir sukses|Sinkronisasi)/i.test(actionContainer.textContent || '')
-      ) {
-        actionContainer = actionContainer.parentElement;
-      }
-
-      // Pastikan mencakup "Sync Berhasil" & "Terakhir sukses" jika berada di pembungkus luar satu tingkat di atas tombol
+    // 3. Pindahkan secara spesifik node "Sync Berhasil (...)" & "Terakhir sukses: ..." tepat ke bawah "Terhubung ke Pemadanan Server."
+    let successGroup = null;
+    if (syncSuccessEl) {
+      const parentOfSuccess = syncSuccessEl.parentElement;
       if (
-        actionContainer &&
-        actionContainer.parentElement &&
-        !actionContainer.parentElement.contains(syncWrapper) &&
-        !actionContainer.parentElement.querySelector('input, select') &&
-        /(Sync Berhasil|Terakhir sukses)/i.test(actionContainer.parentElement.textContent || '')
+        parentOfSuccess &&
+        lastSuccessEl &&
+        parentOfSuccess.contains(lastSuccessEl) &&
+        !parentOfSuccess.contains(syncWrapper) &&
+        !parentOfSuccess.querySelector('input, select, button')
       ) {
-        actionContainer = actionContainer.parentElement;
+        successGroup = parentOfSuccess;
+      } else {
+        successGroup = document.querySelector('#pemadanan-sync-berhasil-box');
+        if (!successGroup) {
+          successGroup = document.createElement('div');
+          successGroup.id = 'pemadanan-sync-berhasil-box';
+        }
+        if (syncSuccessEl.parentElement !== successGroup) successGroup.appendChild(syncSuccessEl);
+        if (lastSuccessEl && lastSuccessEl.parentElement !== successGroup) successGroup.appendChild(lastSuccessEl);
       }
 
-      if (actionContainer && !actionContainer.contains(syncWrapper) && !actionContainer.querySelector('input, select')) {
-        actionContainer.classList.add('pemadanan-sync-action-relocated');
-        if (syncWrapper.nextElementSibling !== actionContainer) {
-          syncWrapper.insertAdjacentElement('afterend', actionContainer);
-        }
+      successGroup.classList.add('pemadanan-sync-berhasil-box');
+      if (syncWrapper.nextElementSibling !== successGroup) {
+        syncWrapper.insertAdjacentElement('afterend', successGroup);
+      }
+    }
+
+    // 4. Pastikan tombol "Sinkronisasi Sekarang" berada tepat di bawah "Sync Berhasil / Terakhir sukses"
+    if (syncNowBtn) {
+      let btnWrap = syncNowBtn.parentElement;
+      if (!btnWrap || btnWrap.contains(syncWrapper) || btnWrap.querySelector('input, select')) {
+        btnWrap = syncNowBtn;
+      }
+      btnWrap.classList.add('pemadanan-sync-action-relocated');
+      const anchorEl = successGroup || syncWrapper;
+      if (anchorEl.nextElementSibling !== btnWrap) {
+        anchorEl.insertAdjacentElement('afterend', btnWrap);
       }
     }
   }
 
   const obs = new MutationObserver(() => arrangePreferencesHeaderAndSync());
 
-  function initV69() {
+  function initV70() {
     arrangePreferencesHeaderAndSync();
     obs.observe(document.body, { childList: true, subtree: true, characterData: true });
     window.addEventListener('resize', arrangePreferencesHeaderAndSync);
@@ -4271,11 +4293,11 @@ init();
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initV69);
+    document.addEventListener('DOMContentLoaded', initV70);
   } else {
-    initV69();
+    initV70();
   }
 })();
-// --- V69 RELOCATE SYNC ACTION UNDER PEMADANAN END ---
+// --- V70 SYNC BERHASIL UNDER PEMADANAN END ---
 
 })();
