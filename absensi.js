@@ -1302,6 +1302,32 @@
   // =========================================================================
   // MODE 2: INTEGRASI TAB "VIEW FORM ABSENSI" & "KELOLA ABSENSI" DI HALAMAN UTAMA
   // =========================================================================
+  function renameStudentLinkToQuiz() {
+    const studentBtn = document.getElementById('btn-copy-student-link');
+    if (!studentBtn || studentBtn.dataset.quizLabelBound) return;
+    studentBtn.dataset.quizLabelBound = '1';
+
+    const syncLabel = () => {
+      const walker = document.createTreeWalker(studentBtn, NodeFilter.SHOW_TEXT, null);
+      let node;
+      while ((node = walker.nextNode())) {
+        if (/Link\s*Staff/i.test(node.nodeValue)) {
+          node.nodeValue = node.nodeValue.replace(/Link\s*Staff/gi, 'Link Quiz');
+        }
+      }
+      if (studentBtn.title && /staff/i.test(studentBtn.title)) {
+        studentBtn.title = studentBtn.title.replace(/staff/gi, 'quiz');
+      }
+    };
+
+    syncLabel();
+    new MutationObserver(syncLabel).observe(studentBtn, {
+      childList: true,
+      characterData: true,
+      subtree: true
+    });
+  }
+
   function injectTrainerCopyLinkButton() {
     const params = new URLSearchParams(window.location.search);
     const mode = params.get('mode');
@@ -1772,11 +1798,13 @@
     }
 
     bindDynamicTopbarPrefix();
+    renameStudentLinkToQuiz();
     injectTrainerCopyLinkButton();
     injectMainNavigationTabs();
     setTimeout(() => {
       bindDynamicTopbarPrefix();
-      injectTrainerCopyLinkButton();
+      renameStudentLinkToQuiz();
+    injectTrainerCopyLinkButton();
       injectMainNavigationTabs();
     }, 600);
 
